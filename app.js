@@ -1,0 +1,388 @@
+const STORAGE_KEY = "ryadom_listings_v3";
+const FAVORITES_KEY = "ryadom_favorites_v1";
+const USERS_KEY = "ryadom_users_v1";
+const SESSION_KEY = "ryadom_session_v1";
+const MESSAGES_KEY = "ryadom_messages_v1";
+const starterListings = [
+  {id:"demo1",title:"Смартфон в хорошем состоянии",price:12500,category:"Электроника",description:"Телефон полностью исправен. Всё работает, можно проверить при встрече.",phone:"",photo:"",date:"Сегодня"},
+  {id:"demo2",title:"Уютное кресло для дома",price:4500,category:"Для дома",description:"Удобное кресло, аккуратное состояние.",phone:"",photo:"",date:"Сегодня"},
+  {id:"demo3",title:"Велосипед взрослый",price:8000,category:"Транспорт",description:"Хороший вариант для прогулок. Подробности при общении.",phone:"",photo:"",date:"Вчера"}
+];
+let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
+let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
+let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null;
+function normalizeListing(item){if(!item.status)item.status="active";if(typeof item.views!=="number")item.views=0;return item}
+listings=listings.map(normalizeListing);
+const $=id=>document.getElementById(id), listingsEl=$("listings");
+function loadJSON(key,fallback){try{const x=JSON.parse(localStorage.getItem(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites));localStorage.setItem(USERS_KEY,JSON.stringify(users));localStorage.setItem(MESSAGES_KEY,JSON.stringify(messages));}
+function currentUser(){return users.find(u=>u.id===session)||null}
+
+// Уменьшает фотографию на устройстве до сохранения в браузере.
+async function compressImage(file, maxSide=1600, targetBytes=650*1024){
+ if(!file || !file.type.startsWith("image/")) throw new Error("Выбери файл изображения.");
+ let bitmap;
+ try { bitmap = await createImageBitmap(file); }
+ catch(e) {
+  bitmap = await new Promise((resolve,reject)=>{ const img=new Image(), url=URL.createObjectURL(file); img.onload=()=>{URL.revokeObjectURL(url);resolve(img)}; img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Не удалось открыть фотографию."))}; img.src=url; });
+ }
+ const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+ const canvas=document.createElement("canvas");
+ canvas.width=Math.max(1,Math.round(bitmap.width*scale)); canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+ const ctx=canvas.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+ if(bitmap.close) bitmap.close();
+ let quality=0.84, data=canvas.toDataURL("image/jpeg",quality);
+ while(data.length*0.75>targetBytes && quality>0.48){quality-=0.08;data=canvas.toDataURL("image/jpeg",quality)}
+ if(data.length*0.75>targetBytes*1.35){
+  const smaller=document.createElement("canvas"); smaller.width=Math.max(1,Math.round(canvas.width*0.75)); smaller.height=Math.max(1,Math.round(canvas.height*0.75));
+  smaller.getContext("2d").drawImage(canvas,0,0,smaller.width,smaller.height); data=smaller.toDataURL("image/jpeg",0.58);
+ }
+ return data;
+}
+function money(v){return Number(v).toLocaleString("ru-RU")+" ₽"}
+function escapeHtml(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+const CHUVASHIA_CITIES=["Алатырь","Канаш","Козловка","Мариинский Посад","Новочебоксарск","Цивильск","Чебоксары","Шумерля","Ядрин"];
+const CATEGORY_SUBCATEGORIES={
+ "Электроника":[
+  {name:"Телефоны и планшеты",terms:["телефон","смартфон","iphone","айфон","samsung","самсунг","планшет","ipad","айпад"]},
+  {name:"Компьютеры и ноутбуки",terms:["компьютер","ноутбук","пк","монитор","клавиатура","мышь","системный блок"]},
+  {name:"Телевизоры и видео",terms:["телевизор","тв","tv","проектор","приставка","монитор"]},
+  {name:"Аудио и акустика",terms:["наушник","колонка","акустика","микрофон","усилитель","саундбар"]},
+  {name:"Фото и видеотехника",terms:["фотоаппарат","камера","объектив","видеокамера","экшн-камера"]},
+  {name:"Игры и приставки",terms:["playstation","xbox","приставка","игровой","геймпад","nintendo"]},
+  {name:"Аксессуары",terms:["зарядка","кабель","чехол","адаптер","флешка","карта памяти"]}
+ ],
+ "Для дома":[
+  {name:"Мебель",terms:["диван","кресло","стол","стул","шкаф","кровать","комод"]},
+  {name:"Бытовая техника",terms:["холодильник","стиральная","пылесос","микроволновка","плита","чайник"]},
+  {name:"Посуда и кухня",terms:["посуда","сковорода","кастрюля","тарелка","кухонный"]},
+  {name:"Интерьер и декор",terms:["декор","картина","ваза","светильник","штора"]},
+  {name:"Текстиль и домашний уют",terms:["плед","постельное","подушка","ковер","полотенце"]},
+  {name:"Ремонт и инструменты",terms:["дрель","шуруповерт","инструмент","краска","ремонт"]},
+  {name:"Сад и дача",terms:["сад","дача","рассада","теплица","газон"]}
+ ],
+ "Одежда":[
+  {name:"Женская одежда",terms:["женская","платье","юбка","блузка"]},
+  {name:"Мужская одежда",terms:["мужская","рубашка","брюки","костюм"]},
+  {name:"Детская одежда",terms:["детская","детский","для ребенка"]},
+  {name:"Куртки и верхняя одежда",terms:["куртка","пальто","пуховик","ветровка","плащ"]},
+  {name:"Обувь",terms:["обувь","ботинки","кроссовки","туфли","сапоги","кеды"]},
+  {name:"Сумки и рюкзаки",terms:["сумка","рюкзак","портфель"]},
+  {name:"Спортивная одежда",terms:["спортивная одежда","спортивный костюм"]},
+  {name:"Аксессуары и украшения",terms:["ремень","шарф","шапка","украшение","часы"]}
+ ],
+ "Транспорт":[
+  {name:"Легковые автомобили",terms:["автомобиль","машина","седан","хэтчбек","универсал"]},
+  {name:"LADA",terms:["лада","ваз","гранта","веста","нива","приора","калина"]},
+  {name:"Toyota",terms:["toyota","тойота","camry","corolla","rav4"]},
+  {name:"Kia и Hyundai",terms:["kia","киа","hyundai","хендай","солярис","рио"]},
+  {name:"Volkswagen и Skoda",terms:["volkswagen","фольксваген","skoda","шкода"]},
+  {name:"BMW и Mercedes-Benz",terms:["bmw","бмв","mercedes","мерседес"]},
+  {name:"Renault и Nissan",terms:["renault","рено","nissan","ниссан"]},
+  {name:"Другие марки автомобилей",terms:["авто","машина","автомобиль"]},
+  {name:"Мотоциклы и мототехника",terms:["мотоцикл","скутер","мопед","квадроцикл"]},
+  {name:"Запчасти и аксессуары",terms:["запчасть","деталь","автозапчасть","автоаксессуар"]},
+  {name:"Шины и диски",terms:["шины","диски","резина"]},
+  {name:"Велосипеды и самокаты",terms:["велосипед","самокат"]},
+  {name:"Коммерческий транспорт",terms:["грузовик","фургон","газель","автобус"]}
+ ],
+ "Услуги":[
+  {name:"Фотограф",terms:["фотограф","фотосессия","фотосъемка","фотосъёмка"]},
+  {name:"Видеограф и видеосъёмка",terms:["видеограф","видеосъемка","видеосъёмка","видеоролик"]},
+  {name:"Ремонт и строительство",terms:["ремонт","строительство","отделка","мастер"]},
+  {name:"Сантехник и электрик",terms:["сантехник","электрик","проводка","трубы"]},
+  {name:"Красота и уход",terms:["парикмахер","маникюр","визажист","брови","макияж"]},
+  {name:"Перевозки и доставка",terms:["перевозка","доставка","грузчики","переезд"]},
+  {name:"Обучение и репетиторы",terms:["репетитор","обучение","уроки","занятия"]},
+  {name:"Уборка и помощь по дому",terms:["уборка","клининг","няня","помощь по дому"]},
+  {name:"Ремонт техники",terms:["ремонт телефона","ремонт компьютера","ремонт техники"]},
+  {name:"Автоуслуги",terms:["автосервис","автомойка","шиномонтаж","эвакуатор"]},
+  {name:"Дизайн и интернет",terms:["дизайн","сайт","монтаж","программирование"]},
+  {name:"Другое",terms:[]}
+ ],
+ "Другое":[
+  {name:"Животные",terms:["животное","собака","кошка","котенок","щенок"]},
+  {name:"Детские товары",terms:["детская коляска","игрушка","кроватка"]},
+  {name:"Хобби и творчество",terms:["хобби","рукоделие","коллекция","творчество"]},
+  {name:"Спорт и отдых",terms:["спорт","туризм","рыбалка","охота"]},
+  {name:"Работа",terms:["работа","вакансия","подработка"]},
+  {name:"Отдам даром",terms:["даром","бесплатно"]},
+  {name:"Прочее",terms:[]}
+ ]
+};
+function categorySubcategories(category){return CATEGORY_SUBCATEGORIES[category]||[];}
+function selectedCityFilter(){
+ const main=$("cityFilter").value;
+ if(main==="__custom__")return $("customCityFilter").value.trim().toLocaleLowerCase("ru-RU");
+ return main.trim().toLocaleLowerCase("ru-RU");
+}
+function listingTime(item){return Number(item.bumpedAt||item.createdAt||String(item.id||"").match(/(\d{10,})/)?.[1]||0)}
+function render(){
+ const query=$("searchInput").value.trim().toLowerCase(), user=currentUser();
+ const city=selectedCityFilter(), min=$("priceMin").value, max=$("priceMax").value;
+ const minPrice=min===""?null:Number(min), maxPrice=max===""?null:Number(max);
+ let shown=listings.filter(item=>{
+  const haystack=(item.title+" "+(item.description||"")).toLocaleLowerCase("ru-RU");
+  const text=haystack.includes(query);
+  const subcategoryMatch=!currentSubcategory||item.subcategory===currentSubcategory||!!categorySubcategories(currentCategory).find(x=>x.name===currentSubcategory)?.terms?.some(term=>haystack.includes(term));
+  const price=Number(item.price)||0;
+  return text&&subcategoryMatch&&(currentCategory==="Все"||item.category===currentCategory)&&(!city||(item.city||"").trim().toLocaleLowerCase("ru-RU")===city)&&(minPrice===null||price>=minPrice)&&(maxPrice===null||price<=maxPrice)&&(currentView!=="favorites"||favorites.includes(item.id))&&(currentView!=="mine"?(item.status!=="paused"):(user&&item.ownerId===user.id));
+ });
+ const sort=$("sortSelect").value;
+ if(sort==="cheap")shown.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
+ else if(sort==="expensive")shown.sort((a,b)=>(Number(b.price)||0)-(Number(a.price)||0));
+ else shown.sort((a,b)=>listingTime(b)-listingTime(a));
+ $("listTitle").textContent=currentView==="favorites"?"Избранное":currentView==="mine"?"Мои объявления":"Свежие объявления";
+ $("resultCount").textContent=shown.length?shown.length+" объявлений":""; $("favCount").textContent=favorites.length;
+ const profileButton=$("openAccount"), profileLabel=$("topProfileLabel"), profileAvatar=$("topProfileAvatar");
+ if(profileButton&&profileLabel&&profileAvatar){
+  profileLabel.textContent=user?user.name:"Войти";
+  profileAvatar.innerHTML=user&&user.avatar?`<img src="${user.avatar}" alt="">`:escapeHtml(user?(user.name||"Р").trim().charAt(0).toUpperCase():"♙");
+  profileButton.setAttribute("aria-label",user?"Профиль пользователя":"Войти в профиль");
+ }
+ updateMessageCount();
+ document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===currentView));
+ listingsEl.innerHTML="";
+ shown.forEach(item=>{
+  const card=document.createElement("article");card.className="listing listing-redesign";const saved=favorites.includes(item.id);
+  card.innerHTML=`${item.status==="paused"?`<span class="status-pill paused">Снято с публикации</span>`:""}<div class="listing-photo-wrap">${item.photo?`<img class="listing-photo" src="${item.photo}" alt="${escapeHtml(item.title)}">`:`<div class="listing-photo listing-photo-empty"><span>＋</span></div>`}<button class="favorite listing-favorite ${saved?"saved":""}" aria-label="${saved?"Убрать из избранного":"В избранное"}">${saved?"♥":"♡"}</button></div><div class="listing-info"><div class="listing-category">${escapeHtml(item.category||"Другое")}${item.subcategory?` <span>· ${escapeHtml(item.subcategory)}</span>`:""}</div><div class="listing-price">${money(item.price)}</div><div class="listing-title">${escapeHtml(item.title)}</div><div class="listing-footer"><span class="listing-city">${escapeHtml(item.city||"Местоположение не указано")}</span><span class="listing-date">${escapeHtml(item.date||"Недавно")}</span></div></div>`;
+  card.querySelector(".favorite").addEventListener("click",e=>{e.stopPropagation();toggleFavorite(item.id)});card.addEventListener("click",()=>{
+   const params=new URLSearchParams({
+    listing:String(item.id),category:currentCategory,subcategory:currentSubcategory,view:currentView,
+    q:$("searchInput").value,city:$("cityFilter").value,customCity:$("customCityFilter").value,
+    min:$("priceMin").value,max:$("priceMax").value,sort:$("sortSelect").value,scroll:String(window.scrollY)
+   });
+   const target=location.href.split("#")[0]+"#"+params.toString();window.open(target,"_blank");
+  });listingsEl.appendChild(card);
+ });
+ $("emptyState").classList.toggle("hidden",shown.length>0);
+ if(!shown.length){$("emptyTitle").textContent=currentView==="favorites"?"В избранном пока пусто":currentView==="mine"?"У тебя пока нет объявлений":"Ничего не найдено";$("emptyText").textContent=currentView==="favorites"?"Нажимай на сердечко у понравившихся объявлений.":currentView==="mine"?"Размести первое объявление — оно появится здесь.":"Попробуй изменить запрос или выбери другую категорию.";$("emptyAction").classList.toggle("hidden",currentView==="favorites");}
+}
+function toggleFavorite(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];save();render()}
+const cityMapCenters={
+ "Чебоксары":[56.1439,47.2489],"Новочебоксарск":[56.1095,47.4791],"Канаш":[55.5069,47.4914],"Алатырь":[54.8398,46.5812],"Шумерля":[55.4992,46.4129],"Цивильск":[55.8697,47.4787],"Ядрин":[55.9407,46.2021],"Мариинский Посад":[56.1124,47.7180],"Козловка":[55.8403,48.2578]
+};
+function mapCenter(city){const c=cityMapCenters[city];return c?`${c[1]},${c[0]}`:""}
+function mapBounds(city){const c=cityMapCenters[city];if(!c)return "";const d=.035;return `${c[1]-d},${c[0]-d},${c[1]+d},${c[0]+d}`}
+function mapEmbedUrl(city){const center=mapCenter(city);if(center)return `https://www.openstreetmap.org/export/embed.html?bbox=${mapBounds(city)}&layer=mapnik&marker=${center}`;return `https://www.openstreetmap.org/search?query=${encodeURIComponent(city+', Чувашия, Россия')}`}
+function showDetails(item){
+ item.views=(item.views||0)+1;save();
+ const user=currentUser(),mine=user&&item.ownerId===user.id;
+ const seller=users.find(u=>u.id===item.ownerId);
+ const page=$("detailPage");
+ const returnCategory=(detailReturnState?.category&&detailReturnState.category!=="Все")?detailReturnState.category:(item.category||"Все");
+ const returnSubcategory=detailReturnState?.subcategory||item.subcategory||"";
+ page.innerHTML=`<button class="category-crumb" id="categoryCrumb" type="button">${escapeHtml(returnCategory||"Категория")} <span aria-hidden="true">›</span> <small>${escapeHtml(returnSubcategory||"Все объявления категории")}</small></button>
+ <div class="detail-layout">
+  <div class="detail-main">
+   <div class="detail-image-wrap">${item.photo?`<img class="detail-page-photo" src="${item.photo}" alt="${escapeHtml(item.title)}">`:`<div class="detail-no-photo">Фото не добавлено</div>`}</div>
+   <div class="detail-page-content">
+    <p class="eyebrow">${escapeHtml(item.category||"ОБЪЯВЛЕНИЕ")}${item.subcategory?` / ${escapeHtml(item.subcategory)}`:""}</p>
+    <h1 class="detail-page-title">${escapeHtml(item.title)}</h1>
+    <div class="detail-page-price">${money(item.price)}</div>
+    <h3>Описание</h3>
+    <p class="detail-page-description">${escapeHtml(item.description||"Описание не добавлено.")}</p>
+    ${item.city?`<section class="listing-location-card"><div class="listing-location-heading"><span class="location-pin">⌖</span><div><b>Местоположение</b><button class="location-city-toggle" id="toggleListingMap" type="button" aria-expanded="false">${escapeHtml(item.city)} <span aria-hidden="true">⌄</span></button></div></div><div class="listing-map-popover hidden" id="listingMapPanel"><iframe class="listing-map" title="Карта местоположения: ${escapeHtml(item.city)}" loading="lazy" allowfullscreen src="${mapEmbedUrl(item.city)}"></iframe><a class="listing-map-open" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(item.city+', Чувашия, Россия')}" target="_blank" rel="noopener">Открыть карту отдельно ↗</a></div></section>`:""}
+    <div class="detail-stats" aria-label="Информация об объявлении"><span>Опубликовано: ${escapeHtml(item.date||"Недавно")}</span><span>${item.views||0} просмотров</span></div>
+   </div>
+  </div>
+  <aside class="detail-sidebar">
+   <div class="seller-card">
+    <p class="eyebrow">ПРОДАВЕЦ</p>
+    <div class="seller-name">${escapeHtml(seller?.name||"Частное лицо")}</div>
+    <p class="muted">Объявление размещено на «Рядом»</p>
+    ${!mine?`<div class="seller-contact-actions ${item.phone?"":"single-action"}">${item.phone?`<button class="detail-phone" id="revealPhone" type="button"><span aria-hidden="true">☎</span><b>Позвонить</b></button>`:""}<button class="message-seller" id="contactSeller" type="button"><span aria-hidden="true">✉</span><b>Написать</b></button></div>${item.phone?`<div class="seller-phone hidden" id="sellerPhoneRevealed"><a href="tel:${escapeHtml(item.phone.replace(/[^+\d]/g,""))}">${escapeHtml(item.phone)}</a></div>`:`<p class="muted">Телефон продавца не указан.</p>`}`:""}
+
+    <button class="primary full" id="detailFavorite">${favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"}</button>
+   </div>
+   ${mine?`<div class="seller-card owner-card"><p class="eyebrow">УПРАВЛЕНИЕ</p><button class="secondary full" id="editListing">Редактировать</button><button class="secondary full" id="toggleStatus">${item.status==="paused"?"Вернуть в публикацию":"Снять с публикации"}</button><button class="primary full" id="bumpListing">Поднять объявление</button><button class="danger full" id="deleteListing">Удалить объявление</button></div>`:""}
+  </aside>
+ </div>`;
+ document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState").forEach(el=>el.classList.add("hidden"));
+ page.classList.remove("hidden");
+ $("categoryCrumb").onclick=()=>{
+  const savedState=detailReturnState||{view:"all",category:"Все",subcategory:"",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"};
+  // Если список был открыт из «Все категории» или без выбранного подраздела,
+  // возвращаем к категории и подразделу именно этого объявления.
+  const state={...savedState,category:returnCategory,subcategory:returnSubcategory};
+  currentView=["all","favorites","mine"].includes(state.view)?state.view:"all";
+  currentCategory=state.category||item.category||"Все";
+  currentSubcategory=state.subcategory||"";
+  $("searchInput").value=state.q||"";
+  $("cityFilter").value=state.city||"";
+  $("customCityFilter").value=state.customCity||"";
+  $("customCityFilter").classList.toggle("hidden",$("cityFilter").value!=="__custom__");
+  $("priceMin").value=state.min||"";
+  $("priceMax").value=state.max||"";
+  $("sortSelect").value=state.sort||"new";
+  if($("categoryFilter"))$("categoryFilter").value=currentCategory;
+  populateSubcategoryFilter();
+  if($("subcategoryFilter"))$("subcategoryFilter").value=currentSubcategory;
+  document.querySelectorAll(".category").forEach(b=>b.classList.toggle("active",b.dataset.category===currentCategory));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===currentView));
+  const panel=$("electronicsSubcategories");
+  if(panel){panel.classList.toggle("hidden",currentCategory==="Все"||!categorySubcategories(currentCategory).length);if(currentCategory!=="Все")renderElectronicsSubcategories();}
+  closeDetailPage();
+  render();
+  const y=Math.max(0,Number(state.scroll)||0);
+  requestAnimationFrame(()=>window.scrollTo({top:y,behavior:"instant"}));
+ };
+ const mapToggle=$("toggleListingMap"), mapPanel=$("listingMapPanel");
+ if(mapToggle&&mapPanel){
+  const setMapOpen=open=>{mapPanel.classList.toggle("hidden",!open);mapToggle.setAttribute("aria-expanded",String(open));mapToggle.querySelector("span").textContent=open?"⌃":"⌄";};
+  mapToggle.addEventListener("click",()=>setMapOpen(mapPanel.classList.contains("hidden")));
+  const locationCard=mapToggle.closest(".listing-location-card");
+  if(locationCard&&window.matchMedia&&window.matchMedia("(hover: hover) and (pointer: fine)").matches){locationCard.addEventListener("mouseenter",()=>setMapOpen(true));locationCard.addEventListener("mouseleave",()=>setMapOpen(false));}
+ }
+ $("detailFavorite").onclick=()=>{toggleFavorite(item.id);$("detailFavorite").textContent=favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"};
+ const revealPhone=$("revealPhone"), revealedPhone=$("sellerPhoneRevealed");
+ if(revealPhone&&revealedPhone)revealPhone.onclick=()=>{revealedPhone.classList.remove("hidden");revealPhone.textContent="Номер телефона";revealPhone.disabled=true};
+ if(!mine){$("contactSeller").onclick=()=>{if(!currentUser()){openAccount();return}if(!item.ownerId){alert("Автор этого демонстрационного объявления пока не подключён к сообщениям. Для новых объявлений переписка доступна.");return}openChat(item.id,item.ownerId)}}
+ if(mine){
+  $("toggleStatus").onclick=()=>{item.status=item.status==="paused"?"active":"paused";save();closeDetailPage();render()};
+  $("bumpListing").onclick=()=>{item.bumpedAt=Date.now();listings=listings.filter(x=>x.id!==item.id);listings.unshift(item);save();closeDetailPage();render();alert("Объявление поднято в начало списка.")};
+  $("editListing").onclick=()=>{closeDetailPage();openForm(item)};
+  $("deleteListing").onclick=()=>{if(confirm("Удалить это объявление?")){listings=listings.filter(x=>x.id!==item.id);favorites=favorites.filter(x=>x!==item.id);save();closeDetailPage();render()}};
+ }
+ window.scrollTo({top:0,behavior:"instant"});
+}
+function closeDetailPage(){
+ if(location.hash.startsWith("#listing=" ) || location.hash.startsWith("#listing&")) history.replaceState(null,"",location.pathname+location.search);
+ $("detailPage").classList.add("hidden");
+ document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState").forEach(el=>el.classList.remove("hidden"));
+}
+
+function updateMessageCount(){
+ const u=currentUser();const count=u?messages.filter(m=>m.toId===u.id&&!m.read).length:0;
+ const badge=$("messageCount");if(badge){badge.textContent=count;badge.classList.toggle("hidden",!count)}
+}
+function chatKey(listingId,a,b){return [listingId,...[a,b].sort()].join("::")}
+function getChatMessages(listingId,a,b){const key=chatKey(listingId,a,b);return messages.filter(m=>m.chatKey===key).sort((x,y)=>x.createdAt-y.createdAt)}
+function buildChatList(u){
+ const map=new Map();
+ messages.filter(m=>m.fromId===u.id||m.toId===u.id).sort((a,b)=>a.createdAt-b.createdAt).forEach(m=>{
+  const old=map.get(m.chatKey);if(!old||m.createdAt>old.last.createdAt){const otherId=m.fromId===u.id?m.toId:m.fromId;map.set(m.chatKey,{key:m.chatKey,last:m,other:users.find(x=>x.id===otherId),listing:listings.find(x=>x.id===m.listingId),unread:0})}
+ });
+ map.forEach(c=>{c.unread=messages.filter(m=>m.chatKey===c.key&&m.toId===u.id&&!m.read).length});
+ if(activeChat&&!map.has(chatKey(activeChat.listingId,u.id,activeChat.otherId))){const key=chatKey(activeChat.listingId,u.id,activeChat.otherId);map.set(key,{key,last:{text:"Начни переписку",createdAt:Date.now(),fromId:u.id,toId:activeChat.otherId,listingId:activeChat.listingId},other:users.find(x=>x.id===activeChat.otherId),listing:listings.find(x=>x.id===activeChat.listingId),unread:0})}
+ return [...map.values()].sort((a,b)=>b.last.createdAt-a.last.createdAt);
+}
+function renderMessagesPage(){
+ const u=currentUser();if(!u)return;
+ const chats=buildChatList(u), page=$("messagesPage");
+ const activeKey=activeChat?chatKey(activeChat.listingId,u.id,activeChat.otherId):"";
+ const selected=chats.find(c=>c.key===activeKey);
+ page.innerHTML=`<div class="messages-top"><button class="messages-back" id="messagesBack">← На главную</button><div><p class="eyebrow">ЛИЧНОЕ ОБЩЕНИЕ</p><h1>Сообщения</h1></div><span class="messages-user">${escapeHtml(u.name)}</span></div>
+ <div class="messages-workspace ${activeChat&&!mobileChatList?"chat-active":""}">
+  <aside class="messages-sidebar"><div class="messages-sidebar-title">Диалоги <span>${chats.length}</span></div><div class="chat-list">${chats.length?chats.map(c=>`<button class="chat-preview ${c.key===activeKey?"selected":""}" data-key="${escapeHtml(c.key)}"><span class="chat-avatar">${escapeHtml((c.other?.name||"П").trim().charAt(0).toUpperCase())}</span><span class="chat-preview-main"><b>${escapeHtml(c.other?.name||"Пользователь")}</b><small>${escapeHtml(c.listing?.title||"Объявление удалено")}</small><span>${escapeHtml(c.last.text)}</span></span><span class="chat-preview-side">${c.unread?`<i>${c.unread}</i>`:""}<small>${new Date(c.last.createdAt).toLocaleDateString("ru-RU")}</small></span></button>`).join(""):`<div class="messages-empty"><div>✉</div><b>Пока нет диалогов</b><p>Открой объявление и нажми «Написать продавцу».</p></div>`}</div></aside>
+  <section class="messages-conversation">${selected?renderConversation(selected,u):`<div class="conversation-placeholder"><div>✉</div><h2>Выбери диалог</h2><p>Здесь появится переписка с продавцом или покупателем.</p></div>`}</section>
+ </div>`;
+ $("messagesBack").onclick=closeMessagesPage;
+ page.querySelectorAll(".chat-preview").forEach(btn=>btn.onclick=()=>{const c=chats.find(x=>x.key===btn.dataset.key);if(c){const otherId=c.last.fromId===u.id?c.last.toId:c.last.fromId;activeChat={listingId:c.last.listingId,otherId};mobileChatList=false;messages.forEach(m=>{if(m.chatKey===c.key&&m.toId===u.id)m.read=true});save();updateMessageCount();renderMessagesPage()}});
+ const form=$("chatFormPage");if(form)form.onsubmit=e=>{e.preventDefault();const field=$("chatInputPage"),value=field.value.trim();if(!value||!activeChat)return;const {listingId,otherId}=activeChat;messages.push({id:"msg_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),chatKey:chatKey(listingId,u.id,otherId),listingId,fromId:u.id,toId:otherId,text:value,createdAt:Date.now(),read:false});try{save()}catch(err){messages.pop();alert("Не хватило места в памяти браузера.");return}renderMessagesPage()};
+ const back=$("backToDialogs");if(back)back.onclick=()=>{mobileChatList=true;renderMessagesPage()};
+ const thread=$("chatThreadPage");if(thread)thread.scrollTop=thread.scrollHeight;
+}
+function renderConversation(c,u){
+ const otherId=c.last.fromId===u.id?c.last.toId:c.last.fromId;
+ const listingId=c.last.listingId;
+ const thread=getChatMessages(listingId,u.id,otherId);
+ const other=c.other||users.find(x=>x.id===otherId),listing=c.listing||listings.find(x=>x.id===listingId);
+ return `<div class="conversation-head"><button class="back-to-dialogs" id="backToDialogs">← Диалоги</button><div class="chat-avatar large">${escapeHtml((other?.name||"П").trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(other?.name||"Пользователь")}</b><small>${escapeHtml(listing?.title||"Объявление удалено")}</small></div></div><div class="conversation-listing">Объявление: <b>${escapeHtml(listing?.title||"Объявление удалено")}</b></div><div class="chat-thread" id="chatThreadPage">${thread.length?thread.map(m=>`<div class="chat-bubble ${m.fromId===u.id?"mine":"theirs"}"><div>${escapeHtml(m.text)}</div><small>${new Date(m.createdAt).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small></div>`).join(""):`<p class="messages-empty">Начни переписку — напиши первое сообщение.</p>`}</div><form id="chatFormPage" class="chat-form"><input id="chatInputPage" maxlength="1000" required placeholder="Напиши сообщение…" autocomplete="off"><button class="primary" type="submit">Отправить</button></form><p class="small-note">Тестовый чат: сообщения сохраняются в этом браузере.</p>`;
+}
+function openMessages(){if(!currentUser()){openAccount();return}activeChat=null;mobileChatList=true;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");renderMessagesPage()}
+function openChat(listingId,otherId){const u=currentUser();if(!u)return;const other=users.find(x=>x.id===otherId),listing=listings.find(x=>x.id===listingId);if(!other||!listing){alert("Не удалось открыть этот диалог.");return}activeChat={listingId,otherId};mobileChatList=false;messages.forEach(m=>{if(m.chatKey===chatKey(listingId,u.id,otherId)&&m.toId===u.id)m.read=true});save();updateMessageCount();document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");renderMessagesPage()}
+function closeMessagesPage(){document.body.classList.remove("messages-open");$("messagesPage").classList.add("hidden");activeChat=null;mobileChatList=false}
+
+function openForm(item=null){
+ if(!currentUser()){openAccount();return}
+ editingId=item?item.id:"";
+ $("listingForm").reset();$("editingId").value=editingId;$("formError").textContent="";
+ $("titleInput").value=item?.title||"";$("priceInput").value=item?.price??"";$("categoryInput").value=item?.category||"Электроника";
+ populateListingSubcategories(item?.subcategory||"");
+ const city=item?.city||"";const knownCity=CHUVASHIA_CITIES.find(c=>c.toLocaleLowerCase("ru-RU")===city.toLocaleLowerCase("ru-RU"));
+ $("citySelect").value=knownCity|| (city?"__custom__":"");$("cityOtherInput").value=knownCity?"":city;$("cityOtherInput").classList.toggle("hidden",!!knownCity||!city);$("cityOtherInput").required=!knownCity&&!!city;
+ $("descriptionInput").value=item?.description||"";$("phoneInput").value=item?.phone||"";$("photoInput").required=false;
+ $("formModal").querySelector(".eyebrow").textContent=item?"РЕДАКТИРОВАНИЕ":"НОВОЕ ОБЪЯВЛЕНИЕ";$("formModal").querySelector("h2").textContent=item?"Измени объявление":"Что продаёшь или предлагаешь?";$("listingForm").querySelector("button[type=submit]").textContent=item?"Сохранить изменения":"Опубликовать объявление";$("formModal").classList.remove("hidden")
+}
+function closeForm(){$("formModal").classList.add("hidden");editingId=""}
+function openAccount(){renderAccount();$("accountModal").classList.remove("hidden")}
+function renderAccount(){const u=currentUser();if(u){$("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button><button class="secondary full" id="logout">Выйти из аккаунта</button>`;$("profileForm").onsubmit=async e=>{e.preventDefault();const f=$("avatarInput").files[0];if(f&&f.size>50*1024*1024){$("profileError").textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}let avatar=u.avatar||"";if(f){try{avatar=await compressImage(f,512,180*1024)}catch(err){$("profileError").textContent=err.message||"Не удалось обработать фото.";return}}u.name=$("profileName").value.trim();u.phone=$("profilePhone").value.trim();u.avatar=avatar;try{save();$("accountModal").classList.add("hidden");render()}catch(err){$("profileError").textContent="Не хватило памяти браузера. Выбери фото поменьше."}};$("goMine").onclick=()=>{$("accountModal").classList.add("hidden");currentView="mine";currentCategory="Все";render()};$("logout").onclick=()=>{session="";localStorage.removeItem(SESSION_KEY);$("accountModal").classList.add("hidden");render()};return}
+ $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister">Регистрация</button><button class="auth-choice" id="showLogin">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="4" required placeholder="Не менее 4 символов"></label><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><p class="small-note">Данные хранятся только в этом браузере. Это тестовый аккаунт, не вводи настоящий пароль от других сервисов.</p>`;
+ let mode="register";const setMode=m=>{mode=m;$("authTitle").textContent=m==="register"?"Создать аккаунт":"Войти в аккаунт";$("nameLabel").classList.toggle("hidden",m==="login");$("authName").required=m==="register";$("showRegister").classList.toggle("active",m==="register");$("showLogin").classList.toggle("active",m==="login");$("authForm").querySelector("button[type=submit]").textContent=m==="register"?"Зарегистрироваться":"Войти"};$("showRegister").onclick=()=>setMode("register");$("showLogin").onclick=()=>setMode("login");
+ $("authForm").onsubmit=e=>{e.preventDefault();const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value,name=$("authName").value.trim();let found=users.find(x=>x.email===email);if(mode==="register"){if(found){$("authError").textContent="Этот email уже зарегистрирован. Попробуй войти.";return}const user={id:"u_"+Date.now(),name,email,password,phone:"",avatar:""};users.push(user);session=user.id}else{if(!found||found.password!==password){$("authError").textContent="Неверная почта или пароль.";return}session=found.id}localStorage.setItem(SESSION_KEY,session);save();$("accountModal").classList.add("hidden");render()};
+}
+// Поиск — главный элемент. Дополнительные параметры собраны в раскрываемых фильтрах.
+const filtersPanel=document.querySelector(".filters-panel");
+filtersPanel.id="filtersPanel";filtersPanel.classList.add("filters-collapsed");
+function populateSubcategoryFilter(){
+ const select=$("subcategoryFilter");
+ const options=categorySubcategories(currentCategory).map(x=>x.name);
+ select.innerHTML='<option value="">Все разделы</option>'+options.map(name=>`<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("");
+ if(options.includes(currentSubcategory))select.value=currentSubcategory;else{currentSubcategory="";select.value=""}
+ select.disabled=options.length===0;
+}
+populateSubcategoryFilter();
+$("toggleFilters").onclick=()=>{const open=filtersPanel.classList.toggle("filters-collapsed")===false;$("toggleFilters").setAttribute("aria-expanded",String(open));$("toggleFilters").classList.toggle("active",open)};
+$("cityFilter").addEventListener("change",()=>{const custom=$("cityFilter").value==="__custom__";$("customCityFilter").classList.toggle("hidden",!custom);if(!custom){$("customCityFilter").value="";render()}else{$("customCityFilter").focus();render()}});
+$("customCityFilter").addEventListener("input",render);
+$("categoryFilter").addEventListener("change",()=>{currentCategory=$("categoryFilter").value;currentSubcategory="";populateSubcategoryFilter();document.querySelectorAll(".category").forEach(b=>b.classList.toggle("active",b.dataset.category===currentCategory));const panel=$("electronicsSubcategories");panel.classList.toggle("hidden",currentCategory==="Все"||!categorySubcategories(currentCategory).length);if(currentCategory!=="Все")renderElectronicsSubcategories();render()});
+$("subcategoryFilter").addEventListener("change",()=>{currentSubcategory=$("subcategoryFilter").value;renderElectronicsSubcategories();render()});
+function populateListingSubcategories(selected=""){
+ const category=$("categoryInput").value, options=categorySubcategories(category), field=$("subcategoryField");
+ field.classList.toggle("hidden",options.length===0);
+ field.innerHTML=`Раздел<select id="subcategoryInput"><option value="">Выбери раздел</option>${options.map(x=>`<option value="${escapeHtml(x.name)}">${escapeHtml(x.name)}</option>`).join("")}</select>`;
+ if(options.some(x=>x.name===selected))$("subcategoryInput").value=selected;
+}
+$("categoryInput").addEventListener("change",()=>populateListingSubcategories());
+$("citySelect").addEventListener("change",()=>{const other=$("citySelect").value==="__custom__";$("cityOtherInput").classList.toggle("hidden",!other);$("cityOtherInput").required=other;if(!other){$("cityOtherInput").value=""}else{$("cityOtherInput").focus()}});
+$("openMessages").onclick=openMessages;$("openAccount").onclick=openAccount;$("closeAccount").onclick=()=>$("accountModal").classList.add("hidden");$("openFormTop").onclick=()=>openForm();$("emptyAction").onclick=()=>openForm();$("closeForm").onclick=closeForm;$("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
+$("homeLink").onclick=e=>{e.preventDefault();if(location.hash.startsWith("#listing")){history.replaceState(null,"",location.pathname+location.search)}closeDetailPage();currentView="all";currentCategory="Все";currentSubcategory="";if($("categoryFilter"))$("categoryFilter").value="Все";if($("subcategoryFilter")){$("subcategoryFilter").value="";populateSubcategoryFilter()}document.querySelectorAll(".category").forEach(b=>b.classList.toggle("active",b.dataset.category==="Все"));const panel=$("electronicsSubcategories");if(panel)panel.classList.add("hidden");render();window.scrollTo({top:0,behavior:"instant"})};$("searchInput").oninput=render;
+["cityFilter","priceMin","priceMax","sortSelect"].forEach(id=>$(id).addEventListener("input",render));
+["cityFilter","sortSelect"].forEach(id=>$(id).addEventListener("change",render));
+$("resetFilters").onclick=()=>{$("searchInput").value="";$("cityFilter").value="";$("customCityFilter").value="";$("customCityFilter").classList.add("hidden");$("categoryFilter").value="Все";currentCategory="Все";currentSubcategory="";populateSubcategoryFilter();$("priceMin").value="";$("priceMax").value="";$("sortSelect").value="new";$("electronicsSubcategories").classList.add("hidden");document.querySelectorAll(".category").forEach(b=>b.classList.toggle("active",b.dataset.category==="Все"));render()};
+document.querySelectorAll(".tab").forEach(tab=>tab.onclick=()=>{if(tab.dataset.view==="mine"&&!currentUser()){openAccount();return}currentView=tab.dataset.view;render()});
+function renderElectronicsSubcategories(){
+ const panel=$("electronicsSubcategories");
+ panel.innerHTML=`<button type="button" class="subcategory-chip ${currentSubcategory===""?"active":""}" data-subcategory="">Все в категории</button>`+categorySubcategories(currentCategory).map(x=>`<button type="button" class="subcategory-chip ${currentSubcategory===x.name?"active":""}" data-subcategory="${escapeHtml(x.name)}">${escapeHtml(x.name)}</button>`).join("");
+ panel.querySelectorAll(".subcategory-chip").forEach(btn=>btn.onclick=()=>{currentSubcategory=btn.dataset.subcategory;$("subcategoryFilter").value=currentSubcategory;renderElectronicsSubcategories();render()});
+}
+document.querySelectorAll(".category").forEach(btn=>btn.onclick=()=>{
+ currentCategory=btn.dataset.category;currentSubcategory="";
+ $("categoryFilter").value=currentCategory;populateSubcategoryFilter();
+ document.querySelectorAll(".category").forEach(b=>{b.classList.toggle("active",b===btn);if(b.dataset.category==="Электроника")b.setAttribute("aria-expanded",String(b===btn&&currentCategory==="Электроника"))});
+ const panel=$("electronicsSubcategories");panel.classList.toggle("hidden",currentCategory==="Все"||!categorySubcategories(currentCategory).length);if(currentCategory!=="Все")renderElectronicsSubcategories();render();
+});
+$("listingForm").onsubmit=async e=>{e.preventDefault();$("formError").textContent="";const file=$("photoInput").files[0];if(file&&file.size>50*1024*1024){$("formError").textContent="Фотография больше 50 МБ. Выбери файл поменьше.";return}let photo="";if(file){try{photo=await compressImage(file,1600,650*1024)}catch(err){$("formError").textContent=err.message||"Не удалось обработать фотографию.";return}}const user=currentUser();if(!user){$("formError").textContent="Сначала войди в аккаунт.";return}const data={title:$("titleInput").value.trim(),price:Number($("priceInput").value),category:$("categoryInput").value,subcategory:$("subcategoryInput")?.value||"",city:$("citySelect").value==="__custom__"?$("cityOtherInput").value.trim():$("citySelect").value,description:$("descriptionInput").value.trim(),phone:$("phoneInput").value.trim()||user.phone||""};if(editingId){const old=listings.find(x=>x.id===editingId);if(old&&old.ownerId===user.id)Object.assign(old,data,{photo:photo||old.photo,date:"Обновлено"})}else{listings.unshift({id:"user_"+Date.now(),...data,photo,date:"Только что",createdAt:Date.now(),ownerId:user.id,status:"active",views:0})}try{save()}catch(err){$("formError").textContent="Не хватило места в памяти браузера. Попробуй фото поменьше.";return}closeForm();$("listingForm").reset();currentView="mine";render()};
+// Восстанавливаем контекст списка до первого отображения страницы объявления.
+const listingHash=new URLSearchParams(location.hash.slice(1));
+const listingId=listingHash.get("listing");
+if(listingId){
+ detailReturnState={
+  view:listingHash.get("view")||"all",category:listingHash.get("category")||"Все",subcategory:listingHash.get("subcategory")||"",
+  q:listingHash.get("q")||"",city:listingHash.get("city")||"",customCity:listingHash.get("customCity")||"",
+  min:listingHash.get("min")||"",max:listingHash.get("max")||"",sort:listingHash.get("sort")||"new",scroll:listingHash.get("scroll")||"0"
+ };
+ currentView=["all","favorites","mine"].includes(detailReturnState.view)?detailReturnState.view:"all";
+ currentCategory=detailReturnState.category;
+ currentSubcategory=detailReturnState.subcategory;
+ $("searchInput").value=detailReturnState.q;
+ $("cityFilter").value=detailReturnState.city;
+ $("customCityFilter").value=detailReturnState.customCity;
+ $("customCityFilter").classList.toggle("hidden",detailReturnState.city!=="__custom__");
+ $("priceMin").value=detailReturnState.min;
+ $("priceMax").value=detailReturnState.max;
+ $("sortSelect").value=detailReturnState.sort;
+ $("categoryFilter").value=currentCategory;
+ populateSubcategoryFilter();
+ $("subcategoryFilter").value=currentSubcategory;
+ document.querySelectorAll(".category").forEach(b=>b.classList.toggle("active",b.dataset.category===currentCategory));
+ document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===currentView));
+ const panel=$("electronicsSubcategories");panel.classList.toggle("hidden",currentCategory==="Все"||!categorySubcategories(currentCategory).length);
+ if(currentCategory!=="Все")renderElectronicsSubcategories();
+}
+render();updateMessageCount();
+if(listingId){
+ const linkedListing=listings.find(x=>String(x.id)===listingId);
+ if(linkedListing)showDetails(linkedListing);
+}

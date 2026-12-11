@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5c400">
+  <title>Рядом — объявления</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" id="homeLink"><span class="brand-mark">Р</span><span>рядом</span></a>
+    <nav class="top-actions" aria-label="Основные действия"><button class="top-icon-action messages-top-action" id="openMessages" aria-label="Сообщения"><span class="top-action-icon" aria-hidden="true">✉</span><span class="top-action-label">Сообщения</span><span id="messageCount" class="message-count hidden">0</span></button><button class="top-icon-action profile-top-action" id="openAccount" aria-label="Профиль"><span class="profile-top-avatar" id="topProfileAvatar" aria-hidden="true">В</span><span class="top-action-label" id="topProfileLabel">Войти</span><span class="top-action-chevron" aria-hidden="true">⌄</span></button><button class="post-top" id="openFormTop"><span aria-hidden="true">＋</span><span>Создать объявление</span></button></nav>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">ДОСКА ОБЪЯВЛЕНИЙ</p>
+        <h1>Находи нужное.<br><span>Продавай легко.</span></h1>
+        <p class="hero-note">Объявления людей рядом — просто и удобно.</p>
+      </div>
+      <div class="hero-symbol">Р.</div>
+    </section>
+
+    <div class="search-line">
+      <span>⌕</span>
+      <input id="searchInput" type="search" placeholder="Что ищем? Например, велосипед">
+      <button class="filter-toggle" id="toggleFilters" type="button" aria-expanded="false">Фильтры</button>
+    </div>
+
+    <div class="filters-panel filters-collapsed" aria-label="Фильтры объявлений">
+      <label class="filter-field">Город или населённый пункт
+        <select id="cityFilter" aria-label="Выбрать город"><option value="">Все города и сёла</option><option>Алатырь</option><option>Канаш</option><option>Козловка</option><option>Мариинский Посад</option><option>Новочебоксарск</option><option>Цивильск</option><option>Чебоксары</option><option>Шумерля</option><option>Ядрин</option><option value="__custom__">Другое село или деревня…</option></select>
+        <input id="customCityFilter" class="custom-city-filter hidden" type="search" maxlength="70" placeholder="Название села или деревни">
+      </label>
+      <label class="filter-field">Категория
+        <select id="categoryFilter"><option value="Все">Все категории</option><option>Электроника</option><option>Для дома</option><option>Одежда</option><option>Транспорт</option><option>Услуги</option><option>Другое</option></select>
+      </label>
+      <label class="filter-field">Раздел
+        <select id="subcategoryFilter"><option value="">Все разделы</option></select>
+      </label>
+      <label class="filter-field">Цена от, ₽<input id="priceMin" type="number" min="0" inputmode="numeric" placeholder="Минимальная цена"></label>
+      <label class="filter-field">Цена до, ₽<input id="priceMax" type="number" min="0" inputmode="numeric" placeholder="Максимальная цена"></label>
+      <label class="filter-field sort-filter">Сортировка
+        <select id="sortSelect"><option value="new">Сначала новые</option><option value="cheap">Сначала дешевле</option><option value="expensive">Сначала дороже</option></select>
+      </label>
+      <button class="reset-filters" id="resetFilters" type="button">Сбросить фильтры</button>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab active" data-view="all">Все объявления</button>
+      <button class="tab" data-view="favorites">♡ Избранное <span id="favCount">0</span></button>
+      <button class="tab" data-view="mine" id="mineTab">Мои объявления</button>
+    </nav>
+
+    <section class="category-panel" aria-label="Категории объявлений">
+      <div class="category-panel-head"><div><h2>Категории</h2><p>Выбери, что хочешь найти</p></div><span class="category-hint">Нажми на раздел</span></div>
+      <div class="categories">
+      <button class="category active" data-category="Все"><span class="category-icon">▦</span><span>Все объявления</span></button>
+      <button class="category" data-category="Электроника" aria-expanded="false"><span class="category-icon">▣</span><span>Электроника</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Для дома"><span class="category-icon">⌂</span><span>Для дома</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Одежда"><span class="category-icon">◇</span><span>Одежда</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Транспорт"><span class="category-icon">↗</span><span>Транспорт</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Услуги"><span class="category-icon">⚒</span><span>Услуги</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Другое"><span class="category-icon">＋</span><span>Другое</span><span class="category-chevron">⌄</span></button>
+      </div>
+      <div class="subcategory-panel hidden" id="electronicsSubcategories" aria-label="Подразделы выбранной категории"></div>
+    </section>
+
+    <div class="section-heading">
+      <h2 id="listTitle">Свежие объявления</h2>
+      <span id="resultCount" class="muted"></span>
+    </div>
+    <section id="listings" class="listings"></section>
+    <section id="emptyState" class="empty hidden">
+      <div class="empty-icon">♡</div>
+      <h3 id="emptyTitle">Пока здесь пусто</h3>
+      <p id="emptyText">Добавь первое объявление — оно появится на этой странице.</p>
+      <button class="primary" id="emptyAction">Разместить объявление</button>
+    </section>
+    <section id="detailPage" class="detail-page hidden" aria-live="polite"></section>
+  </main>
+
+  <footer>Рядом <span>·</span> демонстрационная версия</footer>
+
+  <div class="modal hidden" id="formModal">
+    <div class="modal-card">
+      <button class="close" id="closeForm" aria-label="Закрыть">×</button>
+      <p class="eyebrow">НОВОЕ ОБЪЯВЛЕНИЕ</p>
+      <h2>Что продаёшь или предлагаешь?</h2>
+      <form id="listingForm">
+        <label>Название
+          <input id="titleInput" maxlength="70" required placeholder="Например, велосипед">
+        </label>
+        <label>Цена, ₽
+          <input id="priceInput" type="number" min="0" required placeholder="Например, 5000">
+        </label>
+        <label>Город, село или деревня
+          <select id="citySelect" required>
+            <option value="">Выбери город</option>
+            <option>Алатырь</option><option>Канаш</option><option>Козловка</option>
+            <option>Мариинский Посад</option><option>Новочебоксарск</option><option>Цивильск</option>
+            <option>Чебоксары</option><option>Шумерля</option><option>Ядрин</option>
+            <option value="__custom__">Другое село, деревня или посёлок…</option>
+          </select>
+          <input id="cityOtherInput" class="custom-city-filter hidden" maxlength="70" placeholder="Впиши название своего населённого пункта" autocomplete="off">
+          <span class="muted">Выбери город из списка. Если живёшь в селе или деревне — выбери последний пункт и впиши название.</span>
+        </label>
+        <label>Категория
+          <select id="categoryInput">
+            <option>Электроника</option><option>Для дома</option><option>Одежда</option>
+            <option>Транспорт</option><option>Услуги</option><option>Другое</option>
+          </select>
+        </label>
+        <label id="subcategoryField" class="hidden">Подраздел
+          <select id="subcategoryInput">
+            <option value="">Выбери раздел</option>
+            <option>Телефоны и планшеты</option><option>Компьютеры и ноутбуки</option>
+            <option>Телевизоры и видео</option><option>Аудио и акустика</option>
+            <option>Фото и видеотехника</option><option>Игры и приставки</option><option>Аксессуары</option>
+          </select>
+        </label>
+        <label>Описание
+          <textarea id="descriptionInput" maxlength="600" rows="4" placeholder="Расскажи о товаре или услуге"></textarea>
+        </label>
+        <label>Телефон для связи
+          <input id="phoneInput" type="tel" maxlength="25" placeholder="+7 900 000-00-00">
+        </label>
+        <label>Фотография <span class="muted">(до 50 МБ, сжатие автоматически)</span>
+          <input id="photoInput" type="file" accept="image/*">
+        </label>
+        <p class="form-error" id="formError"></p>
+        <input type="hidden" id="editingId">
+        <button class="primary full" type="submit">Опубликовать объявление</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="detailModal">
+    <div class="modal-card detail-card">
+      <button class="close" id="closeDetail" aria-label="Закрыть">×</button>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+
+  <section class="messages-page hidden" id="messagesPage" aria-label="Личные сообщения"></section>
+
+  <div class="modal hidden" id="accountModal">
+    <div class="modal-card">
+      <button class="close" id="closeAccount" aria-label="Закрыть">×</button>
+      <div id="accountContent"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
