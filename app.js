@@ -401,6 +401,28 @@ function resetTurnstile(){
  if(turnstileWidgetId!==null&&window.turnstile){try{window.turnstile.reset(turnstileWidgetId)}catch(e){}}
  const note=$("turnstileNote");if(note)note.textContent="Подтверди проверку, чтобы продолжить.";
 }
+function showPasswordRecoveryForm(){
+ $("accountModal").classList.remove("hidden");
+ $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2>Новый пароль</h2><p class="small-note">Придумай новый пароль длиной не менее 8 символов.</p><form id="passwordRecoveryForm"><label>Новый пароль<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Не менее 8 символов"></label><label>Повтори пароль<input id="repeatPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Повтори новый пароль"></label><p class="form-error" id="passwordRecoveryError"></p><button class="primary full" type="submit">Сохранить новый пароль</button></form>`;
+ $("passwordRecoveryForm").onsubmit=async e=>{
+  e.preventDefault();
+  const errorBox=$("passwordRecoveryError"),button=$("passwordRecoveryForm").querySelector('button[type="submit"]');
+  const password=$("newPassword").value,repeat=$("repeatPassword").value;
+  errorBox.textContent="";
+  if(password.length<8){errorBox.textContent="Пароль должен содержать не менее 8 символов.";return;}
+  if(password!==repeat){errorBox.textContent="Пароли не совпадают.";return;}
+  button.disabled=true;button.textContent="Сохраняем…";
+  try{
+   const {error}=await supabaseClient.auth.updateUser({password});
+   if(error)throw error;
+   $("accountContent").innerHTML='<p class="eyebrow">ГОТОВО</p><h2>Пароль изменён</h2><p class="small-note">Теперь можешь войти на сайт с новым паролем.</p><button class="primary full" id="recoveryDone" type="button">Продолжить</button>';
+   $("recoveryDone").onclick=()=>{$("accountModal").classList.add("hidden");renderAccount();};
+  }catch(err){
+   errorBox.textContent=err.message||"Не удалось изменить пароль. Запроси новое письмо.";
+   button.disabled=false;button.textContent="Сохранить новый пароль";
+  }
+ };
+}
 function openAccount(){renderAccount();$("accountModal").classList.remove("hidden")}
 function renderAccount(){
  const u=currentUser();
@@ -411,10 +433,24 @@ function renderAccount(){
   $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("accountModal").classList.add("hidden");render()};
   return;
  }
- $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><div class="turnstile-wrap"><div id="turnstileWidget"></div><p class="small-note" id="turnstileNote">Подтверди проверку, чтобы продолжить.</p></div><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
+ $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><div class="turnstile-wrap"><div id="turnstileWidget"></div><p class="small-note" id="turnstileNote">Подтверди проверку, чтобы продолжить.</p></div><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><button id="forgotPassword" type="button" class="small-note" style="display:none;background:none;border:0;padding:10px 0;color:#6b5b00;text-decoration:underline;cursor:pointer">Забыли пароль?</button><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
  let mode="register";
- const setMode=m=>{mode=m;$("authTitle").textContent=m==="register"?"Создать аккаунт":"Войти в аккаунт";$("nameLabel").classList.toggle("hidden",m==="login");$("authName").required=m==="register";$("authPassword").autocomplete=m==="register"?"new-password":"current-password";$("showRegister").classList.toggle("active",m==="register");$("showLogin").classList.toggle("active",m==="login");$("authForm").querySelector("button[type=submit]").textContent=m==="register"?"Зарегистрироваться":"Войти"};
+ const setMode=m=>{mode=m;$("authTitle").textContent=m==="register"?"Создать аккаунт":"Войти в аккаунт";$("nameLabel").classList.toggle("hidden",m==="login");$("authName").required=m==="register";$("authPassword").autocomplete=m==="register"?"new-password":"current-password";$("showRegister").classList.toggle("active",m==="register");$("showLogin").classList.toggle("active",m==="login");$("authForm").querySelector("button[type=submit]").textContent=m==="register"?"Зарегистрироваться":"Войти";$("forgotPassword").style.display=m==="login"?"inline-block":"none"};
  $("showRegister").onclick=()=>setMode("register");$("showLogin").onclick=()=>setMode("login");
+ $("forgotPassword").onclick=async()=>{
+  const email=$("authEmail").value.trim().toLowerCase(),errorBox=$("authError"),button=$("forgotPassword");
+  errorBox.textContent="";
+  if(!email||!$("authEmail").checkValidity()){$("authEmail").reportValidity();return;}
+  if(!turnstileToken){errorBox.textContent="Сначала пройди проверку Cloudflare.";return;}
+  const captchaToken=turnstileToken;
+  button.disabled=true;button.textContent="Отправляем…";
+  try{
+   const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname,captchaToken});
+   if(error)throw error;
+   errorBox.textContent="Если аккаунт с этой почтой существует, письмо для восстановления отправлено. Проверь также папку «Спам».";
+  }catch(err){errorBox.textContent=err.message||"Не удалось отправить письмо. Попробуй позже.";}
+  finally{resetTurnstile();button.disabled=false;button.textContent="Забыли пароль?";}
+ };
  mountTurnstile();
  $("authForm").onsubmit=async e=>{
   e.preventDefault();
@@ -556,8 +592,9 @@ async function initializeSupabaseAuth(){
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   syncAuthUser(data.session?.user||null);
-  supabaseClient.auth.onAuthStateChange(async (_event,sessionData)=>{
+  supabaseClient.auth.onAuthStateChange(async (event,sessionData)=>{
    syncAuthUser(sessionData?.user||null);
+   if(event==="PASSWORD_RECOVERY")showPasswordRecoveryForm();
    try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err)}
    render();updateMessageCount();
   });
