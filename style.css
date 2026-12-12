@@ -1036,3 +1036,18 @@ body.photo-viewer-open{overflow:hidden}
 .photo-manager-filename{margin:7px 1px 2px;color:#303936;font-size:11px;line-height:1.35;overflow-wrap:anywhere;min-height:30px}
 .photo-upload-status{min-height:18px;margin:6px 0 12px;color:#276B68;font-size:12px;line-height:1.4}
 .photo-upload-status:empty{display:none}
+
+/* Компактный вид блока фотографий на телефонах */
+.photo-manager{margin:6px 0 8px}
+.photo-manager-count{margin:5px 0;color:#285d57;font-size:11px;font-weight:600}
+.photo-manager-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.photo-manager-item,.photo-manager-item.is-main{padding:4px;border-radius:8px}
+.photo-manager-item.is-main{padding:3px}
+.photo-manager-item>img{height:76px;border-radius:5px}
+.photo-manager-number{top:7px;left:7px;padding:2px 5px;font-size:9px}
+.photo-manager-filename{margin:5px 0 2px;font-size:9px;line-height:1.2;min-height:23px;max-height:24px;overflow:hidden;overflow-wrap:anywhere}
+.photo-manager-actions{gap:4px;margin-top:4px}
+.photo-manager-actions button{min-height:27px;padding:4px 3px;border-radius:6px;font-size:9px;line-height:1.15}
+.photo-upload-status{min-height:15px;margin:4px 0 8px;font-size:10px;line-height:1.3}
+#photoInput{width:100%;max-width:100%;font-size:12px;padding:6px}
+@media(min-width:520px){.photo-manager-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
