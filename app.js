@@ -433,10 +433,24 @@ function renderAccount(){
   $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("accountModal").classList.add("hidden");render()};
   return;
  }
- $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><div class="turnstile-wrap"><div id="turnstileWidget"></div><p class="small-note" id="turnstileNote">Подтверди проверку, чтобы продолжить.</p></div><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><button id="forgotPassword" type="button" class="small-note" style="display:none;background:none;border:0;padding:10px 0;color:#6b5b00;text-decoration:underline;cursor:pointer">Забыли пароль?</button><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
+ $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><div class="turnstile-wrap"><div id="turnstileWidget"></div><p class="small-note" id="turnstileNote">Подтверди проверку, чтобы продолжить.</p></div><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><button id="resendConfirmation" type="button" class="secondary full" style="display:none;margin-top:10px">Отправить письмо подтверждения ещё раз</button><button id="forgotPassword" type="button" class="small-note" style="display:none;background:none;border:0;padding:10px 0;color:#6b5b00;text-decoration:underline;cursor:pointer">Забыли пароль?</button><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
  let mode="register";
  const setMode=m=>{mode=m;$("authTitle").textContent=m==="register"?"Создать аккаунт":"Войти в аккаунт";$("nameLabel").classList.toggle("hidden",m==="login");$("authName").required=m==="register";$("authPassword").autocomplete=m==="register"?"new-password":"current-password";$("showRegister").classList.toggle("active",m==="register");$("showLogin").classList.toggle("active",m==="login");$("authForm").querySelector("button[type=submit]").textContent=m==="register"?"Зарегистрироваться":"Войти";$("forgotPassword").style.display=m==="login"?"inline-block":"none"};
  $("showRegister").onclick=()=>setMode("register");$("showLogin").onclick=()=>setMode("login");
+ $("resendConfirmation").onclick=async()=>{
+  const email=$("authEmail").value.trim().toLowerCase(),errorBox=$("authError"),button=$("resendConfirmation");
+  errorBox.textContent="";
+  if(!email||!$("authEmail").checkValidity()){$("authEmail").reportValidity();return;}
+  if(!turnstileToken){errorBox.textContent="Пройди проверку Cloudflare, чтобы повторно отправить письмо.";return;}
+  const captchaToken=turnstileToken;
+  button.disabled=true;button.textContent="Отправляем…";
+  try{
+   const {error}=await supabaseClient.auth.resend({type:"signup",email,options:{emailRedirectTo:window.location.origin+window.location.pathname,captchaToken}});
+   if(error)throw error;
+   errorBox.textContent="Письмо подтверждения отправлено повторно. Проверь входящие и папку «Спам».";
+  }catch(err){errorBox.textContent=err.message||"Не удалось отправить письмо. Попробуй позже.";}
+  finally{resetTurnstile();button.disabled=false;button.textContent="Отправить письмо подтверждения ещё раз";}
+ };
  $("forgotPassword").onclick=async()=>{
   const email=$("authEmail").value.trim().toLowerCase(),errorBox=$("authError"),button=$("forgotPassword");
   errorBox.textContent="";
@@ -465,7 +479,8 @@ function renderAccount(){
     const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:window.location.origin+window.location.pathname,captchaToken}});
     if(error)throw error;
     if(data.session&&data.user){syncAuthUser(data.user);$("accountModal").classList.add("hidden");render();return;}
-    errorBox.textContent="Аккаунт создан. Проверь почту и перейди по ссылке подтверждения, затем войди на сайт. Если письма нет во входящих, проверь папку «Спам».";
+    errorBox.textContent="Аккаунт создан. Проверь почту и перейди по ссылке подтверждения, затем войди на сайт. Если письма нет во входящих, проверь папку «Спам». Для повторной отправки письма пройди проверку и нажми кнопку ниже.";
+    $("resendConfirmation").style.display="block";
     setMode("login");
    }else{
     const {data,error}=await supabaseClient.auth.signInWithPassword({email,password,options:{captchaToken}});
