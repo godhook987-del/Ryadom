@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#2F7772">
+  <meta name="theme-color" content="#276B68">
   <title>Рядом — объявления</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" id="homeLink"><span class="brand-mark">Р</span><span>рядом</span></a>
+    <a class="brand" href="#" id="homeLink"><span>Рядом</span></a>
     <nav class="top-actions" aria-label="Основные действия"><button class="top-icon-action messages-top-action" id="openMessages" aria-label="Сообщения"><span class="top-action-icon" aria-hidden="true">✉</span><span class="top-action-label">Сообщения</span><span id="messageCount" class="message-count hidden">0</span></button><button class="top-icon-action profile-top-action" id="openAccount" aria-label="Профиль"><span class="profile-top-avatar" id="topProfileAvatar" aria-hidden="true">В</span><span class="top-action-label" id="topProfileLabel">Войти</span><span class="top-action-chevron" aria-hidden="true">⌄</span></button><button class="post-top" id="openFormTop"><span aria-hidden="true">＋</span><span>Создать объявление</span></button></nav>
   </header>
 
@@ -20,7 +20,6 @@
         <h1>Находи нужное.<br><span>Продавай легко.</span></h1>
         <p class="hero-note">Объявления людей рядом — просто и удобно.</p>
       </div>
-      <div class="hero-symbol">Р.</div>
     </section>
 
     <div class="search-line">
@@ -57,13 +56,13 @@
     <section class="category-panel" aria-label="Категории объявлений">
       <div class="category-panel-head"><div><h2>Категории</h2><p>Выбери, что хочешь найти</p></div><span class="category-hint">Нажми на раздел</span></div>
       <div class="categories">
-      <button class="category active" data-category="Все"><span class="category-icon">▦</span><span>Все объявления</span></button>
-      <button class="category" data-category="Электроника" aria-expanded="false"><span class="category-icon">▣</span><span>Электроника</span><span class="category-chevron">⌄</span></button>
+      <button class="category active" data-category="Все"><span class="category-icon">⌕</span><span>Все объявления</span></button>
+      <button class="category" data-category="Электроника" aria-expanded="false"><span class="category-icon">▤</span><span>Электроника</span><span class="category-chevron">⌄</span></button>
       <button class="category" data-category="Для дома"><span class="category-icon">⌂</span><span>Для дома</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Одежда"><span class="category-icon">◇</span><span>Одежда</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Транспорт"><span class="category-icon">↗</span><span>Транспорт</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Услуги"><span class="category-icon">⚒</span><span>Услуги</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Другое"><span class="category-icon">＋</span><span>Другое</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Одежда"><span class="category-icon">♧</span><span>Одежда</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Транспорт"><span class="category-icon">➤</span><span>Транспорт</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Услуги"><span class="category-icon">✳</span><span>Услуги</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Другое"><span class="category-icon">•••</span><span>Другое</span><span class="category-chevron">⌄</span></button>
       </div>
       <div class="subcategory-panel hidden" id="electronicsSubcategories" aria-label="Подразделы выбранной категории"></div>
     </section>
@@ -123,9 +122,6 @@
         </label>
         <label>Описание
           <textarea id="descriptionInput" maxlength="600" rows="4" placeholder="Расскажи о товаре или услуге"></textarea>
-        </label>
-        <label>Телефон для связи
-          <input id="phoneInput" type="tel" maxlength="25" placeholder="+7 900 000-00-00">
         </label>
         <label>Фотография <span class="muted">(до 50 МБ, сжатие автоматически)</span>
           <input id="photoInput" type="file" accept="image/*">

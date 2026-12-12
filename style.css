@@ -883,3 +883,62 @@ form input:focus,form textarea:focus,form select:focus{outline-color:#2F7772}
 .reset-filters:active{background:#DCEBE5}
 .account-stats{background:#F1F5F2}
 @media(hover:hover){.post-top:hover,.primary:hover{filter:brightness(.97)}}
+
+
+/* RYADOM — возвращён морской дизайн; жёлтые акценты и обводки убраны */
+:root{
+ --yellow:#276B68;
+ --ink:#303638;
+ --muted:#737D7B;
+ --line:#E4E9E5;
+ --paper:#FFFFFF;
+ --surface:#F7F7F3;
+ --ryadom-primary:#276B68;
+ --ryadom-primary-dark:#205B58;
+ --ryadom-soft:#EAF2EE;
+}
+html,body{background:#F7F7F3!important;color:#303638!important}
+.topbar{background:#fff!important;border-bottom-color:#E4E9E5!important}
+.brand{font-size:25px!important;font-weight:850!important;letter-spacing:-1.1px!important;color:#245B58!important;gap:0!important}
+.brand-mark,.hero-symbol{display:none!important}
+.hero{background:#276B68!important;color:#fff!important;border-radius:18px!important;box-shadow:none!important}
+.hero .eyebrow,h1 span{color:#D8E9E3!important}
+.hero-note{color:#E2EFEB!important}
+.post-top,.primary,.detail-phone,.messages-conversation .chat-form button{background:#276B68!important;color:#fff!important;border-color:#276B68!important;box-shadow:none!important}
+.post-top:hover,.primary:hover,.detail-phone:hover,.messages-conversation .chat-form button:hover{background:#205B58!important;border-color:#205B58!important}
+.tab.active{color:#276B68!important;border-color:#276B68!important}
+.category-panel{background:#fff!important;border-color:#E4E9E5!important;border-radius:16px!important;box-shadow:0 3px 14px rgba(34,58,54,.035)!important}
+.category,.category:hover,.category.active{border-color:#DCE5E0!important;background:#fff!important;color:#35413F!important;box-shadow:none!important}
+.category:hover{background:#F4F8F5!important}
+.category.active{background:#EAF2EE!important;border-color:#A9C6BD!important;color:#245B58!important}
+.category-icon,.category.active .category-icon{background:transparent!important;color:inherit!important;border:0!important}
+.category-chevron,.category.active .category-chevron{color:#71817E!important}
+.subcategory-chip,.subcategory-chip:hover,.subcategory-chip.active{border-color:#DCE5E0!important;background:#F7F9F7!important;color:#35413F!important}
+.subcategory-chip:hover,.subcategory-chip.active{border-color:#A9C6BD!important;background:#EAF2EE!important;color:#245B58!important}
+.category-crumb:hover{color:#276B68!important}
+form input:focus,form textarea:focus,form select:focus,.filters-panel .filter-field input:focus,.filters-panel .filter-field select:focus{border-color:#7FA99E!important;outline-color:#7FA99E!important;box-shadow:0 0 0 2px rgba(39,107,104,.12)!important}
+.avatar{border-color:#A9C6BD!important}
+.avatar-empty,.chat-avatar,.profile-top-avatar{background:#EAF2EE!important;color:#276B68!important}
+.message-count,.chat-preview-side i{background:#DCEBE5!important;color:#245B58!important}
+.messages-conversation .chat-bubble.mine,.chat-bubble.mine{background:#E5F0EB!important;color:#29443F!important;border-color:#D1E4DA!important}
+.messages-back:hover{border-color:#A9C6BD!important;background:#F3F8F5!important}
+.chat-preview:hover,.chat-preview.selected,.messages-sidebar .chat-preview:hover,.messages-sidebar .chat-preview.selected{background:#F1F6F3!important}
+.conversation-placeholder>div{background:#EAF2EE!important;color:#276B68!important}
+.status-pill{background:#EAF2EE!important;color:#276B68!important}
+.reset-filters:active,.filter-toggle.active{background:#EAF2EE!important;border-color:#A9C6BD!important;color:#245B58!important}
+.message-seller,.seller-contact-actions .message-seller,.seller-card .seller-contact-actions>.message-seller{background:#276B68!important;border:1px solid #276B68!important;color:#fff!important}
+.message-seller:hover,.seller-contact-actions .message-seller:hover,.seller-card .seller-contact-actions>.message-seller:hover{background:#205B58!important;border-color:#205B58!important}
+.filters-panel .filter-field input:focus,.filters-panel .filter-field select:focus{border-color:#7FA99E!important;box-shadow:0 0 0 3px rgba(39,107,104,.12)!important}
+.detail-page-content>.eyebrow{background:#EAF2EE!important;color:#276B68!important}
+.detail-page-price{border-color:#DCE8E2!important;background:#F4F8F5!important}
+.seller-card .primary.full{background:#276B68!important;color:#fff!important}
+.profile-top-avatar{color:#276B68!important}
+footer span{color:#276B68!important}
+
+/* Финальная нейтрализация оставшихся жёлтых состояний */
+.map-link{border-color:#C9DDD5!important;background:#EAF2EE!important;color:#245B58!important}
+.conversation-placeholder>div,.messages-page .messages-empty>div{background:#EAF2EE!important;color:#276B68!important}
+.detail-page-content>.eyebrow{background:#EAF2EE!important;color:#276B68!important}
+.detail-page-price{border-color:#DCE8E2!important;background:#F4F8F5!important}
+.top-icon-action:hover{background:#F4F8F5!important;border-color:#C9DDD5!important}
+.seller-card .primary.full{background:#276B68!important;color:#fff!important}

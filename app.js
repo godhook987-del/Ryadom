@@ -3,6 +3,11 @@ const FAVORITES_KEY = "ryadom_favorites_v1";
 const USERS_KEY = "ryadom_users_v1";
 const SESSION_KEY = "ryadom_session_v1";
 const MESSAGES_KEY = "ryadom_messages_v1";
+// Supabase Auth: public project URL and publishable browser key.
+const SUPABASE_URL = "https://hdxnuoogaoyzijgnbzql.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qFQEQxydh75UkFyy_ae0Gg_rwq2FKEO";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let authUser = null;
 const starterListings = [
   {id:"demo1",title:"Смартфон в хорошем состоянии",price:12500,category:"Электроника",description:"Телефон полностью исправен. Всё работает, можно проверить при встрече.",phone:"",photo:"",date:"Сегодня"},
   {id:"demo2",title:"Уютное кресло для дома",price:4500,category:"Для дома",description:"Удобное кресло, аккуратное состояние.",phone:"",photo:"",date:"Сегодня"},
@@ -11,12 +16,41 @@ const starterListings = [
 let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
 let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null;
-function normalizeListing(item){if(!item.status)item.status="active";if(typeof item.views!=="number")item.views=0;return item}
+function normalizeListing(item){if(typeof item.views!=="number")item.views=0;return item}
+function listingFromRow(row){return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:"",views:0})}
+async function loadListingsFromSupabase(){
+ const {data,error}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at").order("created_at",{ascending:false});
+ if(error)throw error;
+ listings=(data||[]).map(listingFromRow);
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));}catch(e){}
+ render();
+}
+
 listings=listings.map(normalizeListing);
 const $=id=>document.getElementById(id), listingsEl=$("listings");
 function loadJSON(key,fallback){try{const x=JSON.parse(localStorage.getItem(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
 function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites));localStorage.setItem(USERS_KEY,JSON.stringify(users));localStorage.setItem(MESSAGES_KEY,JSON.stringify(messages));}
-function currentUser(){return users.find(u=>u.id===session)||null}
+function currentUser(){
+ if(!authUser)return null;
+ let profile=users.find(u=>u.id===authUser.id);
+ if(!profile){
+  profile={id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:"",avatar:""};
+  users.push(profile);
+ }
+ return profile;
+}
+function syncAuthUser(user){
+ authUser=user||null;
+ session=authUser?.id||"";
+ if(authUser){
+  const profile=users.find(u=>u.id===authUser.id);
+  if(profile){profile.email=authUser.email||profile.email;profile.name=authUser.user_metadata?.display_name||profile.name||authUser.email?.split("@")[0]||"Пользователь";delete profile.password;}
+  else users.push({id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:"",avatar:""});
+ }
+ // Remove passwords left by the former local-only demo login.
+ users.forEach(u=>{if(Object.prototype.hasOwnProperty.call(u,"password"))delete u.password;});
+ try{save()}catch(e){}
+}
 
 // Уменьшает фотографию на устройстве до сохранения в браузере.
 async function compressImage(file, maxSide=1600, targetBytes=650*1024){
@@ -126,7 +160,8 @@ function render(){
   const text=haystack.includes(query);
   const subcategoryMatch=!currentSubcategory||item.subcategory===currentSubcategory||!!categorySubcategories(currentCategory).find(x=>x.name===currentSubcategory)?.terms?.some(term=>haystack.includes(term));
   const price=Number(item.price)||0;
-  return text&&subcategoryMatch&&(currentCategory==="Все"||item.category===currentCategory)&&(!city||(item.city||"").trim().toLocaleLowerCase("ru-RU")===city)&&(minPrice===null||price>=minPrice)&&(maxPrice===null||price<=maxPrice)&&(currentView!=="favorites"||favorites.includes(item.id))&&(currentView!=="mine"?(item.status!=="paused"):(user&&item.ownerId===user.id));
+  const visibleToUser=currentView==="mine"?(user&&item.ownerId===user.id):(item.status==="published");
+  return visibleToUser&&text&&subcategoryMatch&&(currentCategory==="Все"||item.category===currentCategory)&&(!city||(item.city||"").trim().toLocaleLowerCase("ru-RU")===city)&&(minPrice===null||price>=minPrice)&&(maxPrice===null||price<=maxPrice)&&(currentView!=="favorites"||favorites.includes(item.id));
  });
  const sort=$("sortSelect").value;
  if(sort==="cheap")shown.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
@@ -145,7 +180,7 @@ function render(){
  listingsEl.innerHTML="";
  shown.forEach(item=>{
   const card=document.createElement("article");card.className="listing listing-redesign";const saved=favorites.includes(item.id);
-  card.innerHTML=`${item.status==="paused"?`<span class="status-pill paused">Снято с публикации</span>`:""}<div class="listing-photo-wrap">${item.photo?`<img class="listing-photo" src="${item.photo}" alt="${escapeHtml(item.title)}">`:`<div class="listing-photo listing-photo-empty"><span>＋</span></div>`}<button class="favorite listing-favorite ${saved?"saved":""}" aria-label="${saved?"Убрать из избранного":"В избранное"}">${saved?"♥":"♡"}</button></div><div class="listing-info"><div class="listing-category">${escapeHtml(item.category||"Другое")}${item.subcategory?` <span>· ${escapeHtml(item.subcategory)}</span>`:""}</div><div class="listing-price">${money(item.price)}</div><div class="listing-title">${escapeHtml(item.title)}</div><div class="listing-footer"><span class="listing-city">${escapeHtml(item.city||"Местоположение не указано")}</span><span class="listing-date">${escapeHtml(item.date||"Недавно")}</span></div></div>`;
+  card.innerHTML=`${item.status==="pending_review"?`<span class="status-pill">На проверке</span>`:item.status==="rejected"?`<span class="status-pill paused">Отклонено</span>`:""}<div class="listing-photo-wrap">${item.photo?`<img class="listing-photo" src="${item.photo}" alt="${escapeHtml(item.title)}">`:`<div class="listing-photo listing-photo-empty"><span>＋</span></div>`}<button class="favorite listing-favorite ${saved?"saved":""}" aria-label="${saved?"Убрать из избранного":"В избранное"}">${saved?"♥":"♡"}</button></div><div class="listing-info"><div class="listing-category">${escapeHtml(item.category||"Другое")}${item.subcategory?` <span>· ${escapeHtml(item.subcategory)}</span>`:""}</div><div class="listing-price">${money(item.price)}</div><div class="listing-title">${escapeHtml(item.title)}</div><div class="listing-footer"><span class="listing-city">${escapeHtml(item.city||"Местоположение не указано")}</span><span class="listing-date">${escapeHtml(item.date||"Недавно")}</span></div></div>`;
   card.querySelector(".favorite").addEventListener("click",e=>{e.stopPropagation();toggleFavorite(item.id)});card.addEventListener("click",()=>{
    const params=new URLSearchParams({
     listing:String(item.id),category:currentCategory,subcategory:currentSubcategory,view:currentView,
@@ -302,15 +337,46 @@ function openForm(item=null){
  populateListingSubcategories(item?.subcategory||"");
  const city=item?.city||"";const knownCity=CHUVASHIA_CITIES.find(c=>c.toLocaleLowerCase("ru-RU")===city.toLocaleLowerCase("ru-RU"));
  $("citySelect").value=knownCity|| (city?"__custom__":"");$("cityOtherInput").value=knownCity?"":city;$("cityOtherInput").classList.toggle("hidden",!!knownCity||!city);$("cityOtherInput").required=!knownCity&&!!city;
- $("descriptionInput").value=item?.description||"";$("phoneInput").value=item?.phone||"";$("photoInput").required=false;
+ $("descriptionInput").value=item?.description||"";$("photoInput").required=false;
  $("formModal").querySelector(".eyebrow").textContent=item?"РЕДАКТИРОВАНИЕ":"НОВОЕ ОБЪЯВЛЕНИЕ";$("formModal").querySelector("h2").textContent=item?"Измени объявление":"Что продаёшь или предлагаешь?";$("listingForm").querySelector("button[type=submit]").textContent=item?"Сохранить изменения":"Опубликовать объявление";$("formModal").classList.remove("hidden")
 }
 function closeForm(){$("formModal").classList.add("hidden");editingId=""}
 function openAccount(){renderAccount();$("accountModal").classList.remove("hidden")}
-function renderAccount(){const u=currentUser();if(u){$("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button><button class="secondary full" id="logout">Выйти из аккаунта</button>`;$("profileForm").onsubmit=async e=>{e.preventDefault();const f=$("avatarInput").files[0];if(f&&f.size>50*1024*1024){$("profileError").textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}let avatar=u.avatar||"";if(f){try{avatar=await compressImage(f,512,180*1024)}catch(err){$("profileError").textContent=err.message||"Не удалось обработать фото.";return}}u.name=$("profileName").value.trim();u.phone=$("profilePhone").value.trim();u.avatar=avatar;try{save();$("accountModal").classList.add("hidden");render()}catch(err){$("profileError").textContent="Не хватило памяти браузера. Выбери фото поменьше."}};$("goMine").onclick=()=>{$("accountModal").classList.add("hidden");currentView="mine";currentCategory="Все";render()};$("logout").onclick=()=>{session="";localStorage.removeItem(SESSION_KEY);$("accountModal").classList.add("hidden");render()};return}
- $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister">Регистрация</button><button class="auth-choice" id="showLogin">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="4" required placeholder="Не менее 4 символов"></label><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><p class="small-note">Данные хранятся только в этом браузере. Это тестовый аккаунт, не вводи настоящий пароль от других сервисов.</p>`;
- let mode="register";const setMode=m=>{mode=m;$("authTitle").textContent=m==="register"?"Создать аккаунт":"Войти в аккаунт";$("nameLabel").classList.toggle("hidden",m==="login");$("authName").required=m==="register";$("showRegister").classList.toggle("active",m==="register");$("showLogin").classList.toggle("active",m==="login");$("authForm").querySelector("button[type=submit]").textContent=m==="register"?"Зарегистрироваться":"Войти"};$("showRegister").onclick=()=>setMode("register");$("showLogin").onclick=()=>setMode("login");
- $("authForm").onsubmit=e=>{e.preventDefault();const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value,name=$("authName").value.trim();let found=users.find(x=>x.email===email);if(mode==="register"){if(found){$("authError").textContent="Этот email уже зарегистрирован. Попробуй войти.";return}const user={id:"u_"+Date.now(),name,email,password,phone:"",avatar:""};users.push(user);session=user.id}else{if(!found||found.password!==password){$("authError").textContent="Неверная почта или пароль.";return}session=found.id}localStorage.setItem(SESSION_KEY,session);save();$("accountModal").classList.add("hidden");render()};
+function renderAccount(){
+ const u=currentUser();
+ if(u){
+  $("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button><button class="secondary full" id="logout">Выйти из аккаунта</button>`;
+  $("profileForm").onsubmit=async e=>{e.preventDefault();const f=$("avatarInput").files[0];if(f&&f.size>50*1024*1024){$("profileError").textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}let avatar=u.avatar||"";if(f){try{avatar=await compressImage(f,512,180*1024)}catch(err){$("profileError").textContent=err.message||"Не удалось обработать фото.";return}}u.name=$("profileName").value.trim();u.phone=$("profilePhone").value.trim();u.avatar=avatar;try{save();$("accountModal").classList.add("hidden");render()}catch(err){$("profileError").textContent="Не хватило памяти браузера. Выбери фото поменьше."}};
+  $("goMine").onclick=()=>{$("accountModal").classList.add("hidden");currentView="mine";currentCategory="Все";render()};
+  $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("accountModal").classList.add("hidden");render()};
+  return;
+ }
+ $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
+ let mode="register";
+ const setMode=m=>{mode=m;$("authTitle").textContent=m==="register"?"Создать аккаунт":"Войти в аккаунт";$("nameLabel").classList.toggle("hidden",m==="login");$("authName").required=m==="register";$("authPassword").autocomplete=m==="register"?"new-password":"current-password";$("showRegister").classList.toggle("active",m==="register");$("showLogin").classList.toggle("active",m==="login");$("authForm").querySelector("button[type=submit]").textContent=m==="register"?"Зарегистрироваться":"Войти"};
+ $("showRegister").onclick=()=>setMode("register");$("showLogin").onclick=()=>setMode("login");
+ $("authForm").onsubmit=async e=>{
+  e.preventDefault();
+  const errorBox=$("authError"),submit=$("authForm").querySelector("button[type=submit]");
+  errorBox.textContent="";submit.disabled=true;submit.textContent=mode==="register"?"Создаём аккаунт…":"Входим…";
+  const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value,name=$("authName").value.trim();
+  try{
+   if(mode==="register"){
+    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:window.location.origin+window.location.pathname}});
+    if(error)throw error;
+    if(data.session&&data.user){syncAuthUser(data.user);$("accountModal").classList.add("hidden");render();return;}
+    errorBox.textContent="Аккаунт создан. Проверь почту и перейди по ссылке подтверждения, затем войди на сайт.";
+    setMode("login");
+   }else{
+    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    syncAuthUser(data.user);$("accountModal").classList.add("hidden");render();
+   }
+  }catch(err){
+   const msg=String(err?.message||"Неизвестная ошибка");
+   errorBox.textContent=msg.toLowerCase().includes("invalid login credentials")?"Неверная почта или пароль.":msg.toLowerCase().includes("email not confirmed")?"Сначала подтверди электронную почту по ссылке из письма.":msg;
+  }finally{submit.disabled=false;submit.textContent=mode==="register"?"Зарегистрироваться":"Войти";}
+ };
 }
 // Поиск — главный элемент. Дополнительные параметры собраны в раскрываемых фильтрах.
 const filtersPanel=document.querySelector(".filters-panel");
@@ -353,7 +419,30 @@ document.querySelectorAll(".category").forEach(btn=>btn.onclick=()=>{
  document.querySelectorAll(".category").forEach(b=>{b.classList.toggle("active",b===btn);if(b.dataset.category==="Электроника")b.setAttribute("aria-expanded",String(b===btn&&currentCategory==="Электроника"))});
  const panel=$("electronicsSubcategories");panel.classList.toggle("hidden",currentCategory==="Все"||!categorySubcategories(currentCategory).length);if(currentCategory!=="Все")renderElectronicsSubcategories();render();
 });
-$("listingForm").onsubmit=async e=>{e.preventDefault();$("formError").textContent="";const file=$("photoInput").files[0];if(file&&file.size>50*1024*1024){$("formError").textContent="Фотография больше 50 МБ. Выбери файл поменьше.";return}let photo="";if(file){try{photo=await compressImage(file,1600,650*1024)}catch(err){$("formError").textContent=err.message||"Не удалось обработать фотографию.";return}}const user=currentUser();if(!user){$("formError").textContent="Сначала войди в аккаунт.";return}const data={title:$("titleInput").value.trim(),price:Number($("priceInput").value),category:$("categoryInput").value,subcategory:$("subcategoryInput")?.value||"",city:$("citySelect").value==="__custom__"?$("cityOtherInput").value.trim():$("citySelect").value,description:$("descriptionInput").value.trim(),phone:$("phoneInput").value.trim()||user.phone||""};if(editingId){const old=listings.find(x=>x.id===editingId);if(old&&old.ownerId===user.id)Object.assign(old,data,{photo:photo||old.photo,date:"Обновлено"})}else{listings.unshift({id:"user_"+Date.now(),...data,photo,date:"Только что",createdAt:Date.now(),ownerId:user.id,status:"active",views:0})}try{save()}catch(err){$("formError").textContent="Не хватило места в памяти браузера. Попробуй фото поменьше.";return}closeForm();$("listingForm").reset();currentView="mine";render()};
+$("listingForm").onsubmit=async e=>{
+ e.preventDefault();$("formError").textContent="";
+ const user=currentUser();if(!user){$("formError").textContent="Сначала войди в аккаунт.";return}
+ const file=$("photoInput").files[0];
+ if(file){$("formError").textContent="Сохранение фотографий в облако подключим следующим этапом. Сейчас объявление можно отправить без фото.";return}
+ const payload={owner_id:user.id,title:$("titleInput").value.trim(),price:Number($("priceInput").value),category:$("categoryInput").value,subcategory:$("subcategoryInput")?.value||"",city:$("citySelect").value==="__custom__"?$("cityOtherInput").value.trim():$("citySelect").value,description:$("descriptionInput").value.trim()};
+ const submit=$("listingForm").querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Сохраняем…";
+ try{
+  let result;
+  const wasEditing=Boolean(editingId);
+  if(editingId){
+   const old=listings.find(x=>String(x.id)===String(editingId));
+   if(!old||old.ownerId!==user.id)throw new Error("Это объявление нельзя изменить.");
+   result=await supabaseClient.from("listings").update({title:payload.title,price:payload.price,category:payload.category,subcategory:payload.subcategory,city:payload.city,description:payload.description}).eq("id",editingId).eq("owner_id",user.id).select("id").single();
+  }else{
+   result=await supabaseClient.from("listings").insert(payload).select("id").single();
+  }
+  if(result.error)throw result.error;
+  await loadListingsFromSupabase();
+  closeForm();$("listingForm").reset();currentView="mine";render();
+  alert(wasEditing?"Изменения сохранены.":"Объявление отправлено на проверку модератору.");
+ }catch(err){console.error("Listing save failed",err);$("formError").textContent="Не удалось сохранить объявление в Supabase: "+(err.message||"неизвестная ошибка");}
+ finally{submit.disabled=false;submit.textContent=editingId?"Сохранить изменения":"Опубликовать объявление";}
+};
 // Восстанавливаем контекст списка до первого отображения страницы объявления.
 const listingHash=new URLSearchParams(location.hash.slice(1));
 const listingId=listingHash.get("listing");
@@ -381,8 +470,22 @@ if(listingId){
  const panel=$("electronicsSubcategories");panel.classList.toggle("hidden",currentCategory==="Все"||!categorySubcategories(currentCategory).length);
  if(currentCategory!=="Все")renderElectronicsSubcategories();
 }
-render();updateMessageCount();
-if(listingId){
- const linkedListing=listings.find(x=>String(x.id)===listingId);
- if(linkedListing)showDetails(linkedListing);
+async function initializeSupabaseAuth(){
+ try{
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error)throw error;
+  syncAuthUser(data.session?.user||null);
+  supabaseClient.auth.onAuthStateChange(async (_event,sessionData)=>{
+   syncAuthUser(sessionData?.user||null);
+   try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err)}
+   render();updateMessageCount();
+  });
+ }catch(err){
+  console.error("Supabase Auth initialization failed:",err);
+  alert("Не удалось подключиться к авторизации. Проверь подключение к интернету и настройки Supabase.");
+ }
+ try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err);alert("Не удалось загрузить объявления из базы: "+(err.message||"проверь RLS-политики таблицы listings."))}
+ render();updateMessageCount();
+ if(listingId){const linkedListing=listings.find(x=>String(x.id)===listingId);if(linkedListing)showDetails(linkedListing);}
 }
+initializeSupabaseAuth();
