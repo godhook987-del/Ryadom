@@ -126,7 +126,9 @@
         <label>Фотографии <span class="muted">(до 10 снимков, каждый до 50 МБ; сжатие автоматически)</span>
           <input id="photoInput" type="file" accept="image/*" multiple>
         </label>
+        <p id="photoManagerCount" class="photo-manager-count">Выбрано 0 из 10 фотографий</p>
         <div id="photoManager" class="photo-manager" aria-live="polite"></div>
+        <p id="photoUploadStatus" class="photo-upload-status" role="status" aria-live="polite"></p>
         <p class="small-note">Можно выбрать до 10 фотографий. При редактировании можно удалить старые снимки и выбрать главное фото.</p>
         <p class="form-error" id="formError"></p>
         <input type="hidden" id="editingId">
