@@ -3,6 +3,11 @@ const FAVORITES_KEY = "ryadom_favorites_v1";
 const USERS_KEY = "ryadom_users_v1";
 const SESSION_KEY = "ryadom_session_v1";
 const MESSAGES_KEY = "ryadom_messages_v1";
+// Supabase Auth: public project URL and publishable browser key.
+const SUPABASE_URL = "https://hdxnuoogaoyzijgnbzql.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qFQEQxydh75UkFyy_ae0Gg_rwq2FKEO";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let authUser = null;
 const starterListings = [
   {id:"demo1",title:"Смартфон в хорошем состоянии",price:12500,category:"Электроника",description:"Телефон полностью исправен. Всё работает, можно проверить при встрече.",phone:"",photo:"",date:"Сегодня"},
   {id:"demo2",title:"Уютное кресло для дома",price:4500,category:"Для дома",description:"Удобное кресло, аккуратное состояние.",phone:"",photo:"",date:"Сегодня"},
@@ -16,7 +21,27 @@ listings=listings.map(normalizeListing);
 const $=id=>document.getElementById(id), listingsEl=$("listings");
 function loadJSON(key,fallback){try{const x=JSON.parse(localStorage.getItem(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
 function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites));localStorage.setItem(USERS_KEY,JSON.stringify(users));localStorage.setItem(MESSAGES_KEY,JSON.stringify(messages));}
-function currentUser(){return users.find(u=>u.id===session)||null}
+function currentUser(){
+ if(!authUser)return null;
+ let profile=users.find(u=>u.id===authUser.id);
+ if(!profile){
+  profile={id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:"",avatar:""};
+  users.push(profile);
+ }
+ return profile;
+}
+function syncAuthUser(user){
+ authUser=user||null;
+ session=authUser?.id||"";
+ if(authUser){
+  const profile=users.find(u=>u.id===authUser.id);
+  if(profile){profile.email=authUser.email||profile.email;profile.name=authUser.user_metadata?.display_name||profile.name||authUser.email?.split("@")[0]||"Пользователь";delete profile.password;}
+  else users.push({id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:"",avatar:""});
+ }
+ // Remove passwords left by the former local-only demo login.
+ users.forEach(u=>{if(Object.prototype.hasOwnProperty.call(u,"password"))delete u.password;});
+ try{save()}catch(e){}
+}
 
 // Уменьшает фотографию на устройстве до сохранения в браузере.
 async function compressImage(file, maxSide=1600, targetBytes=650*1024){
@@ -307,10 +332,41 @@ function openForm(item=null){
 }
 function closeForm(){$("formModal").classList.add("hidden");editingId=""}
 function openAccount(){renderAccount();$("accountModal").classList.remove("hidden")}
-function renderAccount(){const u=currentUser();if(u){$("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button><button class="secondary full" id="logout">Выйти из аккаунта</button>`;$("profileForm").onsubmit=async e=>{e.preventDefault();const f=$("avatarInput").files[0];if(f&&f.size>50*1024*1024){$("profileError").textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}let avatar=u.avatar||"";if(f){try{avatar=await compressImage(f,512,180*1024)}catch(err){$("profileError").textContent=err.message||"Не удалось обработать фото.";return}}u.name=$("profileName").value.trim();u.phone=$("profilePhone").value.trim();u.avatar=avatar;try{save();$("accountModal").classList.add("hidden");render()}catch(err){$("profileError").textContent="Не хватило памяти браузера. Выбери фото поменьше."}};$("goMine").onclick=()=>{$("accountModal").classList.add("hidden");currentView="mine";currentCategory="Все";render()};$("logout").onclick=()=>{session="";localStorage.removeItem(SESSION_KEY);$("accountModal").classList.add("hidden");render()};return}
- $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister">Регистрация</button><button class="auth-choice" id="showLogin">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="4" required placeholder="Не менее 4 символов"></label><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><p class="small-note">Данные хранятся только в этом браузере. Это тестовый аккаунт, не вводи настоящий пароль от других сервисов.</p>`;
- let mode="register";const setMode=m=>{mode=m;$("authTitle").textContent=m==="register"?"Создать аккаунт":"Войти в аккаунт";$("nameLabel").classList.toggle("hidden",m==="login");$("authName").required=m==="register";$("showRegister").classList.toggle("active",m==="register");$("showLogin").classList.toggle("active",m==="login");$("authForm").querySelector("button[type=submit]").textContent=m==="register"?"Зарегистрироваться":"Войти"};$("showRegister").onclick=()=>setMode("register");$("showLogin").onclick=()=>setMode("login");
- $("authForm").onsubmit=e=>{e.preventDefault();const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value,name=$("authName").value.trim();let found=users.find(x=>x.email===email);if(mode==="register"){if(found){$("authError").textContent="Этот email уже зарегистрирован. Попробуй войти.";return}const user={id:"u_"+Date.now(),name,email,password,phone:"",avatar:""};users.push(user);session=user.id}else{if(!found||found.password!==password){$("authError").textContent="Неверная почта или пароль.";return}session=found.id}localStorage.setItem(SESSION_KEY,session);save();$("accountModal").classList.add("hidden");render()};
+function renderAccount(){
+ const u=currentUser();
+ if(u){
+  $("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button><button class="secondary full" id="logout">Выйти из аккаунта</button>`;
+  $("profileForm").onsubmit=async e=>{e.preventDefault();const f=$("avatarInput").files[0];if(f&&f.size>50*1024*1024){$("profileError").textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}let avatar=u.avatar||"";if(f){try{avatar=await compressImage(f,512,180*1024)}catch(err){$("profileError").textContent=err.message||"Не удалось обработать фото.";return}}u.name=$("profileName").value.trim();u.phone=$("profilePhone").value.trim();u.avatar=avatar;try{save();$("accountModal").classList.add("hidden");render()}catch(err){$("profileError").textContent="Не хватило памяти браузера. Выбери фото поменьше."}};
+  $("goMine").onclick=()=>{$("accountModal").classList.add("hidden");currentView="mine";currentCategory="Все";render()};
+  $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("accountModal").classList.add("hidden");render()};
+  return;
+ }
+ $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
+ let mode="register";
+ const setMode=m=>{mode=m;$("authTitle").textContent=m==="register"?"Создать аккаунт":"Войти в аккаунт";$("nameLabel").classList.toggle("hidden",m==="login");$("authName").required=m==="register";$("authPassword").autocomplete=m==="register"?"new-password":"current-password";$("showRegister").classList.toggle("active",m==="register");$("showLogin").classList.toggle("active",m==="login");$("authForm").querySelector("button[type=submit]").textContent=m==="register"?"Зарегистрироваться":"Войти"};
+ $("showRegister").onclick=()=>setMode("register");$("showLogin").onclick=()=>setMode("login");
+ $("authForm").onsubmit=async e=>{
+  e.preventDefault();
+  const errorBox=$("authError"),submit=$("authForm").querySelector("button[type=submit]");
+  errorBox.textContent="";submit.disabled=true;submit.textContent=mode==="register"?"Создаём аккаунт…":"Входим…";
+  const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value,name=$("authName").value.trim();
+  try{
+   if(mode==="register"){
+    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:window.location.origin+window.location.pathname}});
+    if(error)throw error;
+    if(data.session&&data.user){syncAuthUser(data.user);$("accountModal").classList.add("hidden");render();return;}
+    errorBox.textContent="Аккаунт создан. Проверь почту и перейди по ссылке подтверждения, затем войди на сайт.";
+    setMode("login");
+   }else{
+    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    syncAuthUser(data.user);$("accountModal").classList.add("hidden");render();
+   }
+  }catch(err){
+   const msg=String(err?.message||"Неизвестная ошибка");
+   errorBox.textContent=msg.toLowerCase().includes("invalid login credentials")?"Неверная почта или пароль.":msg.toLowerCase().includes("email not confirmed")?"Сначала подтверди электронную почту по ссылке из письма.":msg;
+  }finally{submit.disabled=false;submit.textContent=mode==="register"?"Зарегистрироваться":"Войти";}
+ };
 }
 // Поиск — главный элемент. Дополнительные параметры собраны в раскрываемых фильтрах.
 const filtersPanel=document.querySelector(".filters-panel");
@@ -381,8 +437,20 @@ if(listingId){
  const panel=$("electronicsSubcategories");panel.classList.toggle("hidden",currentCategory==="Все"||!categorySubcategories(currentCategory).length);
  if(currentCategory!=="Все")renderElectronicsSubcategories();
 }
-render();updateMessageCount();
-if(listingId){
- const linkedListing=listings.find(x=>String(x.id)===listingId);
- if(linkedListing)showDetails(linkedListing);
+async function initializeSupabaseAuth(){
+ try{
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error)throw error;
+  syncAuthUser(data.session?.user||null);
+  supabaseClient.auth.onAuthStateChange((_event,sessionData)=>{
+   syncAuthUser(sessionData?.user||null);
+   render();updateMessageCount();
+  });
+ }catch(err){
+  console.error("Supabase Auth initialization failed:",err);
+  alert("Не удалось подключиться к авторизации. Проверь подключение к интернету и настройки Supabase.");
+ }
+ render();updateMessageCount();
+ if(listingId){const linkedListing=listings.find(x=>String(x.id)===listingId);if(linkedListing)showDetails(linkedListing);}
 }
+initializeSupabaseAuth();
