@@ -428,16 +428,17 @@ function openForm(item=null){
  const city=item?.city||"";const knownCity=CHUVASHIA_CITIES.find(c=>c.toLocaleLowerCase("ru-RU")===city.toLocaleLowerCase("ru-RU"));
  $("citySelect").value=knownCity|| (city?"__custom__":"");$("cityOtherInput").value=knownCity?"":city;$("cityOtherInput").classList.toggle("hidden",!!knownCity||!city);$("cityOtherInput").required=!knownCity&&!!city;
  $("descriptionInput").value=item?.description||"";$("photoInput").required=false;$("photoInput").value="";
- renderListingPhotoManager();
+ renderListingPhotoManager();if($("photoUploadStatus"))$("photoUploadStatus").textContent="";
  $("formModal").querySelector(".eyebrow").textContent=item?"РЕДАКТИРОВАНИЕ":"НОВОЕ ОБЪЯВЛЕНИЕ";$("formModal").querySelector("h2").textContent=item?"Измени объявление":"Что продаёшь или предлагаешь?";$("listingForm").querySelector("button[type=submit]").textContent=item?"Сохранить изменения":"Опубликовать объявление";$("formModal").classList.remove("hidden")
 }
 function closeForm(){$("formModal").classList.add("hidden");editingId="";formExistingPhotos=[];formSelectedFiles=[];formMainPhotoKey="";formPreviewUrls.forEach(url=>URL.revokeObjectURL(url));formPreviewUrls=[]}
 function renderListingPhotoManager(){
  const box=$("photoManager");if(!box)return;
  formPreviewUrls.forEach(url=>URL.revokeObjectURL(url));formPreviewUrls=[];
- const entries=[...formExistingPhotos.map(p=>({...p})),...formSelectedFiles.map((file,index)=>{const url=URL.createObjectURL(file);formPreviewUrls.push(url);return {key:"new:"+index,url};})];
+ const entries=[...formExistingPhotos.map((p,index)=>({...p,name:"Сохранённое фото "+(index+1)})),...formSelectedFiles.map((file,index)=>{const url=URL.createObjectURL(file);formPreviewUrls.push(url);return {key:"new:"+index,url,name:file.name||("Фотография "+(index+1))};})];
+ const count=$("photoManagerCount");if(count)count.textContent="Выбрано "+entries.length+" из 10 фотографий";
  if(!entries.length){box.innerHTML='<p class="photo-manager-empty">Пока нет фотографий. Можно добавить до 10 снимков.</p>';return;}
- box.innerHTML='<div class="photo-manager-grid">'+entries.map((p,index)=>`<div class="photo-manager-item ${p.key===formMainPhotoKey?"is-main":""}"><img src="${p.url}" alt="Фотография ${index+1}"><span class="photo-manager-number">${index+1}</span><div class="photo-manager-actions"><button type="button" data-photo-main="${p.key}" ${p.key===formMainPhotoKey?"disabled":""}>${p.key===formMainPhotoKey?"Главное фото":"Сделать главным"}</button><button type="button" class="photo-manager-remove" data-photo-remove="${p.key}">Удалить</button></div></div>`).join("")+'</div><p class="small-note">Выбранное главное фото будет первым в объявлении.</p>';
+ box.innerHTML='<div class="photo-manager-grid">'+entries.map((p,index)=>'<div class="photo-manager-item '+(p.key===formMainPhotoKey?"is-main":"")+'"><img src="'+p.url+'" alt="Фотография '+(index+1)+'"><span class="photo-manager-number">'+(index+1)+'</span><p class="photo-manager-filename" title="'+escapeHtml(p.name)+'">'+escapeHtml(p.name)+'</p><div class="photo-manager-actions"><button type="button" data-photo-main="'+p.key+'" '+(p.key===formMainPhotoKey?"disabled":"")+'>'+(p.key===formMainPhotoKey?"Главное фото":"Сделать главным")+'</button><button type="button" class="photo-manager-remove" data-photo-remove="'+p.key+'">Удалить</button></div></div>').join("")+'</div><p class="small-note">Выбранное главное фото будет первым в объявлении.</p>';
  box.querySelectorAll("[data-photo-main]").forEach(button=>button.onclick=()=>{formMainPhotoKey=button.dataset.photoMain;renderListingPhotoManager()});
  box.querySelectorAll("[data-photo-remove]").forEach(button=>button.onclick=()=>{
   const key=button.dataset.photoRemove;
@@ -458,7 +459,7 @@ $("photoInput").addEventListener("change",()=>{
  if(total>10){$("formError").textContent=`Можно добавить не больше 10 фотографий. Сейчас выбрано: ${formExistingPhotos.length+formSelectedFiles.length}.`; $("photoInput").value="";return;}
  $("formError").textContent="";formSelectedFiles.push(...incoming);$("photoInput").value="";
  if(!formMainPhotoKey&&formSelectedFiles.length)formMainPhotoKey="new:0";
- renderListingPhotoManager();
+ renderListingPhotoManager();if($("photoUploadStatus"))$("photoUploadStatus").textContent=formSelectedFiles.length?"Файлы выбраны. Загрузка начнётся после нажатия «Опубликовать объявление».":"";
 });
 function loadTurnstileScript(){
  if(window.turnstile)return Promise.resolve();
@@ -640,9 +641,12 @@ $("listingForm").onsubmit=async e=>{
   const existingPhotos=formExistingPhotos.map(p=>p.url);
   if(existingPhotos.length+selectedFiles.length>10)throw new Error(`В объявлении может быть не больше 10 фотографий. Уже есть: ${existingPhotos.length}.`);
   for(let i=0;i<selectedFiles.length;i++){
-   submit.textContent=`Загружаем фотографию ${i+1} из ${selectedFiles.length}…`;
+   submit.textContent=`Загружаем фото ${i+1} из ${selectedFiles.length}…`;
+   if($("photoUploadStatus"))$("photoUploadStatus").textContent=`Загружается ${i+1} из ${selectedFiles.length}: ${selectedFiles[i].name||"фотография"}`;
    uploadedPhotos.push(await uploadListingPhoto(selectedFiles[i],user.id,listingId));
+   if($("photoUploadStatus"))$("photoUploadStatus").textContent=`Загружено ${i+1} из ${selectedFiles.length} фотографий`;
   }
+  if(selectedFiles.length&&$("photoUploadStatus"))$("photoUploadStatus").textContent=`Все ${selectedFiles.length} новых фотографий загружены. Сохраняем объявление…`;
   const photoEntries=[...formExistingPhotos.map(p=>({key:p.key,url:p.url})),...uploadedPhotos.map((p,index)=>({key:"new:"+index,url:p.url}))];
   photoEntries.sort((a,b)=>(a.key===formMainPhotoKey?-1:0)-(b.key===formMainPhotoKey?-1:0));
   const photoUrls=photoEntries.map(p=>p.url);
