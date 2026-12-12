@@ -6,6 +6,9 @@ const MESSAGES_KEY = "ryadom_messages_v1";
 // Supabase Auth: public project URL and publishable browser key.
 const SUPABASE_URL = "https://hdxnuoogaoyzijgnbzql.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qFQEQxydh75UkFyy_ae0Gg_rwq2FKEO";
+// Cloudflare Turnstile Site Key (public browser key).
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGsc1bNKz2rrK7P0";
+let turnstileWidgetId = null, turnstileToken = "", turnstileLoading = null;
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let authUser = null;
 const starterListings = [
@@ -16,7 +19,6 @@ const starterListings = [
 let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
 let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null;
-let isModerator=false, moderationBusy=false;
 function normalizeListing(item){if(typeof item.views!=="number")item.views=0;return item}
 function listingFromRow(row){return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:row.photo_url||"",views:0})}
 async function loadListingsFromSupabase(){
@@ -204,7 +206,6 @@ function render(){
   profileButton.setAttribute("aria-label",user?"Профиль пользователя":"Войти в профиль");
  }
  updateMessageCount();
- updateModeratorButton();
  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===currentView));
  listingsEl.innerHTML="";
  shown.forEach(item=>{
@@ -221,81 +222,6 @@ function render(){
  });
  $("emptyState").classList.toggle("hidden",shown.length>0);
  if(!shown.length){$("emptyTitle").textContent=currentView==="favorites"?"В избранном пока пусто":currentView==="mine"?"У тебя пока нет объявлений":"Ничего не найдено";$("emptyText").textContent=currentView==="favorites"?"Нажимай на сердечко у понравившихся объявлений.":currentView==="mine"?"Размести первое объявление — оно появится здесь.":"Попробуй изменить запрос или выбери другую категорию.";$("emptyAction").classList.toggle("hidden",currentView==="favorites");}
-}
-function updateModeratorButton(){
- let button=$("openModeration");
- if(!button){
-  button=document.createElement("button");button.id="openModeration";button.type="button";button.className="moderation-top-button";button.textContent="Модерация";
-  $("openAccount").parentElement.insertBefore(button,$("openFormTop"));
-  button.addEventListener("click",openModerationPanel);
- }
- button.classList.toggle("hidden",!isModerator||!currentUser());
-}
-async function refreshModeratorAccess(){
- isModerator=false;
- if(currentUser()){
-  try{
-   const {data,error}=await supabaseClient.rpc("is_current_user_moderator");
-   if(error)throw error;
-   isModerator=data===true;
-  }catch(err){console.warn("Moderator role check failed:",err.message||err)}
- }
- updateModeratorButton();
- if(!isModerator){const panel=$("moderationPanel");if(panel&&!panel.classList.contains("hidden"))closeModerationPanel();}
-}
-function moderationPage(){
- let panel=$("moderationPanel");
- if(!panel){panel=document.createElement("section");panel.id="moderationPanel";panel.className="moderation-panel hidden";$("detailPage").after(panel);}
- return panel;
-}
-function openModerationPanel(){
- if(!isModerator||!currentUser()){alert("Нет доступа к модерации.");return}
- closeDetailPage();
- document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState,#detailPage").forEach(el=>el.classList.add("hidden"));
- const panel=moderationPage();panel.classList.remove("hidden");
- loadModerationQueue();
- window.scrollTo({top:0,behavior:"instant"});
-}
-function closeModerationPanel(){
- const panel=$("moderationPanel");if(panel)panel.classList.add("hidden");
- document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState").forEach(el=>el.classList.remove("hidden"));
- render();
-}
-async function loadModerationQueue(){
- const panel=moderationPage();
- panel.innerHTML='<div class="moderation-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ САЙТОМ</p><h2>Модерация объявлений</h2><p class="muted">Проверь описание и фотографию перед публикацией.</p></div><button class="secondary" id="closeModeration" type="button">На главную</button></div><p class="moderation-loading">Загружаем объявления…</p>';
- $("closeModeration").onclick=closeModerationPanel;
- try{
-  const {data,error}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,photo_url").eq("status","pending_review").order("created_at",{ascending:true});
-  if(error)throw error;
-  const items=data||[];
-  panel.innerHTML=`<div class="moderation-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ САЙТОМ</p><h2>Модерация объявлений</h2><p class="muted">На проверке: <b>${items.length}</b></p></div><button class="secondary" id="closeModeration" type="button">На главную</button></div>${items.length?`<div class="moderation-list">${items.map(item=>`<article class="moderation-item" data-moderation-id="${escapeHtml(item.id)}"><div class="moderation-photo">${item.photo_url?`<img src="${escapeHtml(item.photo_url)}" alt="Фото объявления" loading="lazy">`:'<span>Без фотографии</span>'}</div><div class="moderation-content"><div class="moderation-meta">${escapeHtml(item.category||"Другое")}${item.subcategory?` · ${escapeHtml(item.subcategory)}`:""} · ${escapeHtml(item.city||"Город не указан")}</div><h3>${escapeHtml(item.title||"Без названия")}</h3><div class="moderation-price">${money(item.price)}</div><p>${escapeHtml(item.description||"Описание не добавлено.")}</p><small>Дата: ${escapeHtml(item.created_at?new Date(item.created_at).toLocaleString("ru-RU"):"не указана")}</small><div class="moderation-actions"><button class="primary" type="button" data-moderation-action="published" ${moderationBusy?"disabled":""}>Одобрить</button><button class="danger" type="button" data-moderation-action="rejected" ${moderationBusy?"disabled":""}>Отклонить</button></div></div></article>`).join("")}</div>`:'<div class="moderation-empty"><b>Новых объявлений нет</b><p>Когда пользователь отправит объявление, оно появится здесь.</p></div>'}`;
-  $("closeModeration").onclick=closeModerationPanel;
-  panel.querySelectorAll("[data-moderation-action]").forEach(button=>button.addEventListener("click",async()=>{
-   const card=button.closest("[data-moderation-id]");
-   const id=card?.dataset.moderationId, status=button.dataset.moderationAction;
-   if(!id||!isModerator||moderationBusy)return;
-   const title=card.querySelector("h3")?.textContent||"это объявление";
-   if(status==="rejected"&&!confirm(`Отклонить объявление «${title}»?`))return;
-   moderationBusy=true;card.querySelectorAll("button").forEach(b=>b.disabled=true);
-   try{
-    const {data,error}=await supabaseClient.from("listings").update({status}).eq("id",id).select("id").single();
-    if(error)throw error;
-    await loadListingsFromSupabase();
-    moderationBusy=false;
-    await loadModerationQueue();
-   }catch(err){
-    moderationBusy=false;
-    console.error("Moderation update failed:",err);
-    alert("Не удалось изменить статус объявления: "+(err.message||"ошибка доступа"));
-    moderationBusy=false;await loadModerationQueue();
-   }finally{moderationBusy=false;}
-  }));
- }catch(err){
-  console.error("Moderation queue failed:",err);
-  panel.innerHTML=`<div class="moderation-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ САЙТОМ</p><h2>Модерация объявлений</h2></div><button class="secondary" id="closeModeration" type="button">На главную</button></div><p class="moderation-error">Не удалось загрузить очередь: ${escapeHtml(err.message||"ошибка доступа")}</p>`;
-  $("closeModeration").onclick=closeModerationPanel;
- }
 }
 function toggleFavorite(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];save();render()}
 const cityMapCenters={
@@ -445,6 +371,36 @@ function openForm(item=null){
  $("formModal").querySelector(".eyebrow").textContent=item?"РЕДАКТИРОВАНИЕ":"НОВОЕ ОБЪЯВЛЕНИЕ";$("formModal").querySelector("h2").textContent=item?"Измени объявление":"Что продаёшь или предлагаешь?";$("listingForm").querySelector("button[type=submit]").textContent=item?"Сохранить изменения":"Опубликовать объявление";$("formModal").classList.remove("hidden")
 }
 function closeForm(){$("formModal").classList.add("hidden");editingId=""}
+function loadTurnstileScript(){
+ if(window.turnstile)return Promise.resolve();
+ if(turnstileLoading)return turnstileLoading;
+ turnstileLoading=new Promise((resolve,reject)=>{
+  const existing=document.querySelector('script[data-turnstile-script]');
+  if(existing){existing.addEventListener("load",resolve,{once:true});existing.addEventListener("error",reject,{once:true});return;}
+  const script=document.createElement("script");script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";script.async=true;script.defer=true;script.dataset.turnstileScript="1";script.onload=resolve;script.onerror=()=>reject(new Error("Не удалось загрузить защиту Cloudflare. Проверь интернет."));document.head.appendChild(script);
+ });
+ return turnstileLoading;
+}
+async function mountTurnstile(){
+ const host=$("turnstileWidget");if(!host)return;
+ turnstileToken="";
+ try{
+  await loadTurnstileScript();
+  if(!$("turnstileWidget"))return;
+  if(turnstileWidgetId!==null){try{window.turnstile.remove(turnstileWidgetId)}catch(e){}turnstileWidgetId=null;}
+  turnstileWidgetId=window.turnstile.render($("turnstileWidget"),{
+   sitekey:TURNSTILE_SITE_KEY,
+   callback:token=>{turnstileToken=token;const note=$("turnstileNote");if(note)note.textContent="Проверка пройдена.";},
+   "expired-callback":()=>{turnstileToken="";const note=$("turnstileNote");if(note)note.textContent="Проверка истекла. Пройди её ещё раз.";},
+   "error-callback":()=>{turnstileToken="";const note=$("turnstileNote");if(note)note.textContent="Не удалось выполнить проверку. Обнови страницу.";}
+  });
+ }catch(err){const note=$("turnstileNote");if(note)note.textContent=err.message||"Защита не загрузилась.";}
+}
+function resetTurnstile(){
+ turnstileToken="";
+ if(turnstileWidgetId!==null&&window.turnstile){try{window.turnstile.reset(turnstileWidgetId)}catch(e){}}
+ const note=$("turnstileNote");if(note)note.textContent="Подтверди проверку, чтобы продолжить.";
+}
 function openAccount(){renderAccount();$("accountModal").classList.remove("hidden")}
 function renderAccount(){
  const u=currentUser();
@@ -455,31 +411,35 @@ function renderAccount(){
   $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("accountModal").classList.add("hidden");render()};
   return;
  }
- $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
+ $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><div class="turnstile-wrap"><div id="turnstileWidget"></div><p class="small-note" id="turnstileNote">Подтверди проверку, чтобы продолжить.</p></div><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
  let mode="register";
  const setMode=m=>{mode=m;$("authTitle").textContent=m==="register"?"Создать аккаунт":"Войти в аккаунт";$("nameLabel").classList.toggle("hidden",m==="login");$("authName").required=m==="register";$("authPassword").autocomplete=m==="register"?"new-password":"current-password";$("showRegister").classList.toggle("active",m==="register");$("showLogin").classList.toggle("active",m==="login");$("authForm").querySelector("button[type=submit]").textContent=m==="register"?"Зарегистрироваться":"Войти"};
  $("showRegister").onclick=()=>setMode("register");$("showLogin").onclick=()=>setMode("login");
+ mountTurnstile();
  $("authForm").onsubmit=async e=>{
   e.preventDefault();
   const errorBox=$("authError"),submit=$("authForm").querySelector("button[type=submit]");
-  errorBox.textContent="";submit.disabled=true;submit.textContent=mode==="register"?"Создаём аккаунт…":"Входим…";
+  errorBox.textContent="";
+  if(!turnstileToken){errorBox.textContent="Сначала пройди проверку Cloudflare.";return;}
+  const captchaToken=turnstileToken;
+  submit.disabled=true;submit.textContent=mode==="register"?"Создаём аккаунт…":"Входим…";
   const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value,name=$("authName").value.trim();
   try{
    if(mode==="register"){
-    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:window.location.origin+window.location.pathname}});
+    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:window.location.origin+window.location.pathname,captchaToken}});
     if(error)throw error;
     if(data.session&&data.user){syncAuthUser(data.user);$("accountModal").classList.add("hidden");render();return;}
     errorBox.textContent="Аккаунт создан. Проверь почту и перейди по ссылке подтверждения, затем войди на сайт.";
     setMode("login");
    }else{
-    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password,options:{captchaToken}});
     if(error)throw error;
     syncAuthUser(data.user);$("accountModal").classList.add("hidden");render();
    }
   }catch(err){
    const msg=String(err?.message||"Неизвестная ошибка");
    errorBox.textContent=msg.toLowerCase().includes("invalid login credentials")?"Неверная почта или пароль.":msg.toLowerCase().includes("email not confirmed")?"Сначала подтверди электронную почту по ссылке из письма.":msg;
-  }finally{submit.disabled=false;submit.textContent=mode==="register"?"Зарегистрироваться":"Войти";}
+  }finally{resetTurnstile();submit.disabled=false;submit.textContent=mode==="register"?"Зарегистрироваться":"Войти";}
  };
 }
 // Поиск — главный элемент. Дополнительные параметры собраны в раскрываемых фильтрах.
@@ -596,10 +556,8 @@ async function initializeSupabaseAuth(){
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   syncAuthUser(data.session?.user||null);
-  await refreshModeratorAccess();
   supabaseClient.auth.onAuthStateChange(async (_event,sessionData)=>{
    syncAuthUser(sessionData?.user||null);
-   await refreshModeratorAccess();
    try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err)}
    render();updateMessageCount();
   });

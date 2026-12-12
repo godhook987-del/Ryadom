@@ -979,3 +979,9 @@ footer span{color:#276B68!important}
  .moderation-content h3{font-size:17px}
  .moderation-actions button{flex:1;padding:9px 8px}
 }
+
+
+/* Cloudflare Turnstile — форма входа и регистрации */
+.turnstile-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin:12px 0 8px;min-height:75px}
+.turnstile-wrap #turnstileWidget{max-width:100%;min-height:65px}
+.turnstile-wrap .small-note{margin:0;font-size:11px;color:#71817E}
