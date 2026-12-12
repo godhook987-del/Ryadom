@@ -96,6 +96,13 @@ async function uploadListingPhoto(file, userId, listingId){
  const {data:{publicUrl}}=supabaseClient.storage.from("listing-photos").getPublicUrl(data.path);
  return {path:data.path,url:publicUrl};
 }
+// Запускает защищённую серверную проверку загруженной фотографии.
+async function requestPhotoModeration(imageUrl, listingId){
+ const {data,error}=await supabaseClient.functions.invoke("moderate-listing-photo",{body:{imageUrl,listingId}});
+ if(error)throw error;
+ if(!data?.success)throw new Error(data?.error||"Сервер не подтвердил проверку фотографии.");
+ return data;
+}
 function listingPhotoStoragePath(url){
  if(!url) return "";
  try{
@@ -580,13 +587,23 @@ $("listingForm").onsubmit=async e=>{
   }
   if(result.error)throw result.error;
   databaseSaved=true;
+  let photoModerationStarted=false;
+  if(uploadedPhoto){
+   submit.textContent="Проверяем фотографию…";
+   try{
+    await requestPhotoModeration(uploadedPhoto.url,listingId);
+    photoModerationStarted=true;
+   }catch(photoError){
+    console.warn("Photo AI moderation failed; listing remains for manual review:",photoError.message||photoError);
+   }
+  }
   if(uploadedPhoto&&old?.photo){
    const oldPath=listingPhotoStoragePath(old.photo);
    if(oldPath)await removeListingPhoto(oldPath);
   }
   await loadListingsFromSupabase();
   closeForm();$("listingForm").reset();currentView="mine";render();
-  alert(wasEditing?"Изменения сохранены.":"Объявление отправлено на проверку модератору.");
+  alert(wasEditing?"Изменения сохранены.":photoModerationStarted?"Объявление отправлено на проверку модератору. Фотография передана на автоматический AI-анализ.":"Объявление отправлено на проверку модератору. Фотография останется на ручной проверке.");
  }catch(err){
   if(uploadedPhoto?.path&&!databaseSaved)await removeListingPhoto(uploadedPhoto.path).catch(()=>{});
   console.error("Listing save failed",err);
