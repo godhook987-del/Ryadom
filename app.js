@@ -17,9 +17,9 @@ let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES
 let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null;
 function normalizeListing(item){if(typeof item.views!=="number")item.views=0;return item}
-function listingFromRow(row){return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:"",views:0})}
+function listingFromRow(row){return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:row.photo_url||"",views:0})}
 async function loadListingsFromSupabase(){
- const {data,error}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at").order("created_at",{ascending:false});
+ const {data,error}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,photo_url").order("created_at",{ascending:false});
  if(error)throw error;
  listings=(data||[]).map(listingFromRow);
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));}catch(e){}
@@ -72,6 +72,33 @@ async function compressImage(file, maxSide=1600, targetBytes=650*1024){
   smaller.getContext("2d").drawImage(canvas,0,0,smaller.width,smaller.height); data=smaller.toDataURL("image/jpeg",0.58);
  }
  return data;
+}
+
+// Загружает сжатую фотографию в публичный bucket listing-photos.
+async function uploadListingPhoto(file, userId, listingId){
+ if(!file || !file.type || !file.type.startsWith("image/")) throw new Error("Выбери файл изображения.");
+ if(file.size>50*1024*1024) throw new Error("Файл больше 50 МБ. Выбери фотографию поменьше.");
+ const dataUrl=await compressImage(file,1600,650*1024);
+ const blob=await fetch(dataUrl).then(response=>response.blob());
+ const path=`${userId}/${listingId}/${crypto.randomUUID()}.jpg`;
+ const {data,error}=await supabaseClient.storage.from("listing-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
+ if(error) throw error;
+ const {data:{publicUrl}}=supabaseClient.storage.from("listing-photos").getPublicUrl(data.path);
+ return {path:data.path,url:publicUrl};
+}
+function listingPhotoStoragePath(url){
+ if(!url) return "";
+ try{
+  const parsed=new URL(url);
+  const marker="/storage/v1/object/public/listing-photos/";
+  const index=parsed.pathname.indexOf(marker);
+  return index<0?"":decodeURIComponent(parsed.pathname.slice(index+marker.length));
+ }catch(e){return ""}
+}
+async function removeListingPhoto(path){
+ if(!path)return;
+ const {error}=await supabaseClient.storage.from("listing-photos").remove([path]);
+ if(error)console.warn("Old listing photo could not be removed:",error.message);
 }
 function money(v){return Number(v).toLocaleString("ru-RU")+" ₽"}
 function escapeHtml(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
@@ -423,25 +450,42 @@ $("listingForm").onsubmit=async e=>{
  e.preventDefault();$("formError").textContent="";
  const user=currentUser();if(!user){$("formError").textContent="Сначала войди в аккаунт.";return}
  const file=$("photoInput").files[0];
- if(file){$("formError").textContent="Сохранение фотографий в облако подключим следующим этапом. Сейчас объявление можно отправить без фото.";return}
  const payload={owner_id:user.id,title:$("titleInput").value.trim(),price:Number($("priceInput").value),category:$("categoryInput").value,subcategory:$("subcategoryInput")?.value||"",city:$("citySelect").value==="__custom__"?$("cityOtherInput").value.trim():$("citySelect").value,description:$("descriptionInput").value.trim()};
  const submit=$("listingForm").querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Сохраняем…";
+ let uploadedPhoto=null;
+ let databaseSaved=false;
  try{
-  let result;
   const wasEditing=Boolean(editingId);
-  if(editingId){
-   const old=listings.find(x=>String(x.id)===String(editingId));
-   if(!old||old.ownerId!==user.id)throw new Error("Это объявление нельзя изменить.");
-   result=await supabaseClient.from("listings").update({title:payload.title,price:payload.price,category:payload.category,subcategory:payload.subcategory,city:payload.city,description:payload.description}).eq("id",editingId).eq("owner_id",user.id).select("id").single();
+  const old=wasEditing?listings.find(x=>String(x.id)===String(editingId)):null;
+  if(wasEditing&&(!old||old.ownerId!==user.id))throw new Error("Это объявление нельзя изменить.");
+  const listingId=wasEditing?String(editingId):crypto.randomUUID();
+  if(file){
+   submit.textContent="Загружаем фотографию…";
+   uploadedPhoto=await uploadListingPhoto(file,user.id,listingId);
+  }
+  const photoUrl=uploadedPhoto?.url||(old?.photo||null);
+  const dbPayload={...payload,photo_url:photoUrl};
+  submit.textContent="Сохраняем объявление…";
+  let result;
+  if(wasEditing){
+   result=await supabaseClient.from("listings").update(dbPayload).eq("id",editingId).eq("owner_id",user.id).select("id").single();
   }else{
-   result=await supabaseClient.from("listings").insert(payload).select("id").single();
+   result=await supabaseClient.from("listings").insert({id:listingId,...dbPayload}).select("id").single();
   }
   if(result.error)throw result.error;
+  databaseSaved=true;
+  if(uploadedPhoto&&old?.photo){
+   const oldPath=listingPhotoStoragePath(old.photo);
+   if(oldPath)await removeListingPhoto(oldPath);
+  }
   await loadListingsFromSupabase();
   closeForm();$("listingForm").reset();currentView="mine";render();
   alert(wasEditing?"Изменения сохранены.":"Объявление отправлено на проверку модератору.");
- }catch(err){console.error("Listing save failed",err);$("formError").textContent="Не удалось сохранить объявление в Supabase: "+(err.message||"неизвестная ошибка");}
- finally{submit.disabled=false;submit.textContent=editingId?"Сохранить изменения":"Опубликовать объявление";}
+ }catch(err){
+  if(uploadedPhoto?.path&&!databaseSaved)await removeListingPhoto(uploadedPhoto.path).catch(()=>{});
+  console.error("Listing save failed",err);
+  $("formError").textContent="Не удалось сохранить объявление: "+(err.message||"неизвестная ошибка");
+ }finally{submit.disabled=false;submit.textContent=editingId?"Сохранить изменения":"Опубликовать объявление";}
 };
 // Восстанавливаем контекст списка до первого отображения страницы объявления.
 const listingHash=new URLSearchParams(location.hash.slice(1));
