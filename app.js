@@ -20,10 +20,11 @@ const starterListings = [
 let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
 let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null;
-function normalizeListing(item){if(typeof item.views!=="number")item.views=0;return item}
-function listingFromRow(row){return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,moderationFlags:Array.isArray(row.moderation_flags)?row.moderation_flags:[],moderationLevel:row.moderation_level||"clear",moderationCheckedAt:row.moderation_checked_at||null,photoReviewStatus:row.photo_review_status||"not_uploaded",photoModerationResult:null,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:row.photo_url||"",views:0})}
+function normalizeListing(item){if(typeof item.views!=="number")item.views=0;item.photoUrls=Array.isArray(item.photoUrls)&&item.photoUrls.length?item.photoUrls:(item.photo?[item.photo]:[]);item.photo=item.photoUrls[0]||item.photo||"";return item}
+function getListingPhotos(item){const photos=Array.isArray(item?.photoUrls)?item.photoUrls:[];return [...new Set([...photos,...(item?.photo?[item.photo]:[])])].filter(Boolean).slice(0,10)}
+function listingFromRow(row){const photoUrls=Array.isArray(row.photo_urls)?row.photo_urls.filter(Boolean):(row.photo_url?[row.photo_url]:[]);return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,moderationFlags:Array.isArray(row.moderation_flags)?row.moderation_flags:[],moderationLevel:row.moderation_level||"clear",moderationCheckedAt:row.moderation_checked_at||null,photoReviewStatus:row.photo_review_status||"not_uploaded",photoModerationResult:null,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:photoUrls[0]||row.photo_url||"",photoUrls,views:0})}
 async function loadListingsFromSupabase(){
- const {data,error}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,photo_url,moderation_flags,moderation_level,moderation_checked_at,photo_review_status").order("created_at",{ascending:false});
+ const {data,error}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,photo_url,photo_urls,moderation_flags,moderation_level,moderation_checked_at,photo_review_status").order("created_at",{ascending:false});
  if(error)throw error;
  listings=(data||[]).map(listingFromRow);
  if(isModerator&&listings.length){
@@ -96,8 +97,8 @@ async function compressImage(file, maxSide=1600, targetBytes=650*1024){
 // Загружает сжатую фотографию в публичный bucket listing-photos.
 async function uploadListingPhoto(file, userId, listingId){
  if(!file || !file.type || !file.type.startsWith("image/")) throw new Error("Выбери файл изображения.");
- if(file.size>50*1024*1024) throw new Error("Файл больше 50 МБ. Выбери фотографию поменьше.");
- const dataUrl=await compressImage(file,1600,650*1024);
+ if(file.size>50*1024*1024) throw new Error("Одна фотография больше 50 МБ.");
+ const dataUrl=await compressImage(file,2000,700*1024);
  const blob=await fetch(dataUrl).then(response=>response.blob());
  const path=`${userId}/${listingId}/${crypto.randomUUID()}.jpg`;
  const {data,error}=await supabaseClient.storage.from("listing-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
@@ -270,12 +271,14 @@ function showDetails(item){
  const user=currentUser(),mine=user&&item.ownerId===user.id;
  const seller=users.find(u=>u.id===item.ownerId);
  const page=$("detailPage");
+ const photos=getListingPhotos(item);
  const returnCategory=(detailReturnState?.category&&detailReturnState.category!=="Все")?detailReturnState.category:(item.category||"Все");
  const returnSubcategory=detailReturnState?.subcategory||item.subcategory||"";
  page.innerHTML=`<button class="category-crumb" id="categoryCrumb" type="button">${escapeHtml(returnCategory||"Категория")} <span aria-hidden="true">›</span> <small>${escapeHtml(returnSubcategory||"Все объявления категории")}</small></button>
  <div class="detail-layout">
   <div class="detail-main">
-   <div class="detail-image-wrap">${item.photo?`<img class="detail-page-photo" src="${item.photo}" alt="${escapeHtml(item.title)}">`:`<div class="detail-no-photo">Фото не добавлено</div>`}</div>
+   <div class="detail-gallery">${photos.length?`<div class="detail-image-wrap"><button class="detail-photo-open" id="openPhotoViewer" type="button" aria-label="Открыть фотографию крупно"><img class="detail-page-photo" id="detailMainPhoto" src="${photos[0]}" alt="${escapeHtml(item.title)}"></button></div>${photos.length>1?`<div class="detail-photo-thumbs" aria-label="Все фотографии">${photos.map((src,i)=>`<button type="button" class="detail-photo-thumb ${i===0?"active":""}" data-photo-index="${i}" aria-label="Фотография ${i+1}"><img src="${src}" alt=""></button>`).join("")}</div>`:""}`:`<div class="detail-image-wrap"><div class="detail-no-photo">Фото не добавлено</div></div>`}</div>
+   <div class="photo-viewer hidden" id="photoViewer" role="dialog" aria-modal="true" aria-label="Просмотр фотографий"><button type="button" class="photo-viewer-close" id="photoViewerClose" aria-label="Закрыть">×</button><button type="button" class="photo-viewer-nav prev" id="photoViewerPrev" aria-label="Предыдущая фотография">‹</button><div class="photo-viewer-stage"><img id="photoViewerImage" alt="${escapeHtml(item.title)}"></div><button type="button" class="photo-viewer-nav next" id="photoViewerNext" aria-label="Следующая фотография">›</button><div class="photo-viewer-counter" id="photoViewerCounter"></div></div>
    <div class="detail-page-content">
     <p class="eyebrow">${escapeHtml(item.category||"ОБЪЯВЛЕНИЕ")}${item.subcategory?` / ${escapeHtml(item.subcategory)}`:""}</p>
     <h1 class="detail-page-title">${escapeHtml(item.title)}</h1>
@@ -300,6 +303,18 @@ function showDetails(item){
  </div>`;
  document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState").forEach(el=>el.classList.add("hidden"));
  page.classList.remove("hidden");
+ let viewerIndex=0,zoomed=false;
+ const viewer=$("photoViewer"),viewerImage=$("photoViewerImage"),viewerCounter=$("photoViewerCounter");
+ const showViewerPhoto=index=>{viewerIndex=(index+photos.length)%photos.length;viewerImage.src=photos[viewerIndex];viewerImage.style.transform="scale(1)";zoomed=false;viewerCounter.textContent=`${"${viewerIndex+1}"} из ${"${photos.length}"}`;$("photoViewerPrev").hidden=photos.length<2;$("photoViewerNext").hidden=photos.length<2;};
+ const openViewer=index=>{if(!photos.length)return;showViewerPhoto(index);viewer.classList.remove("hidden");document.body.classList.add("photo-viewer-open");};
+ const closeViewer=()=>{viewer.classList.add("hidden");document.body.classList.remove("photo-viewer-open");};
+ $("openPhotoViewer")?.addEventListener("click",()=>openViewer(0));
+ page.querySelectorAll(".detail-photo-thumb").forEach(btn=>btn.addEventListener("click",()=>{const index=Number(btn.dataset.photoIndex)||0;$("detailMainPhoto").src=photos[index];page.querySelectorAll(".detail-photo-thumb").forEach(x=>x.classList.toggle("active",x===btn));}));
+ $("photoViewerClose").onclick=closeViewer;$("photoViewerPrev").onclick=()=>showViewerPhoto(viewerIndex-1);$("photoViewerNext").onclick=()=>showViewerPhoto(viewerIndex+1);
+ viewerImage.onclick=()=>{zoomed=!zoomed;viewerImage.style.transform=zoomed?"scale(2)":"scale(1)";};
+ viewer.addEventListener("click",e=>{if(e.target===viewer)closeViewer();});
+ const viewerKeys=e=>{if(viewer.classList.contains("hidden"))return;if(e.key==="Escape")closeViewer();if(e.key==="ArrowLeft")showViewerPhoto(viewerIndex-1);if(e.key==="ArrowRight")showViewerPhoto(viewerIndex+1);};
+ document.addEventListener("keydown",viewerKeys);
  $("categoryCrumb").onclick=()=>{
   const savedState=detailReturnState||{view:"all",category:"Все",subcategory:"",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"};
   // Если список был открыт из «Все категории» или без выбранного подраздела,
@@ -402,7 +417,7 @@ function openForm(item=null){
  populateListingSubcategories(item?.subcategory||"");
  const city=item?.city||"";const knownCity=CHUVASHIA_CITIES.find(c=>c.toLocaleLowerCase("ru-RU")===city.toLocaleLowerCase("ru-RU"));
  $("citySelect").value=knownCity|| (city?"__custom__":"");$("cityOtherInput").value=knownCity?"":city;$("cityOtherInput").classList.toggle("hidden",!!knownCity||!city);$("cityOtherInput").required=!knownCity&&!!city;
- $("descriptionInput").value=item?.description||"";$("photoInput").required=false;
+ $("descriptionInput").value=item?.description||"";$("photoInput").required=false;$("photoInput").value="";
  $("formModal").querySelector(".eyebrow").textContent=item?"РЕДАКТИРОВАНИЕ":"НОВОЕ ОБЪЯВЛЕНИЕ";$("formModal").querySelector("h2").textContent=item?"Измени объявление":"Что продаёшь или предлагаешь?";$("listingForm").querySelector("button[type=submit]").textContent=item?"Сохранить изменения":"Опубликовать объявление";$("formModal").classList.remove("hidden")
 }
 function closeForm(){$("formModal").classList.add("hidden");editingId=""}
@@ -573,22 +588,25 @@ document.querySelectorAll(".category").forEach(btn=>btn.onclick=()=>{
 $("listingForm").onsubmit=async e=>{
  e.preventDefault();$("formError").textContent="";
  const user=currentUser();if(!user){$("formError").textContent="Сначала войди в аккаунт.";return}
- const file=$("photoInput").files[0];
+ const selectedFiles=Array.from($("photoInput").files||[]);
  const payload={owner_id:user.id,title:$("titleInput").value.trim(),price:Number($("priceInput").value),category:$("categoryInput").value,subcategory:$("subcategoryInput")?.value||"",city:$("citySelect").value==="__custom__"?$("cityOtherInput").value.trim():$("citySelect").value,description:$("descriptionInput").value.trim()};
  const submit=$("listingForm").querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Сохраняем…";
- let uploadedPhoto=null;
+ let uploadedPhotos=[];
  let databaseSaved=false;
  try{
   const wasEditing=Boolean(editingId);
   const old=wasEditing?listings.find(x=>String(x.id)===String(editingId)):null;
   if(wasEditing&&(!old||old.ownerId!==user.id))throw new Error("Это объявление нельзя изменить.");
   const listingId=wasEditing?String(editingId):crypto.randomUUID();
-  if(file){
-   submit.textContent="Загружаем фотографию…";
-   uploadedPhoto=await uploadListingPhoto(file,user.id,listingId);
+  const existingPhotos=getListingPhotos(old||{});
+  if(existingPhotos.length+selectedFiles.length>10)throw new Error(`В объявлении может быть не больше 10 фотографий. Уже есть: ${existingPhotos.length}.`);
+  for(let i=0;i<selectedFiles.length;i++){
+   submit.textContent=`Загружаем фотографию ${i+1} из ${selectedFiles.length}…`;
+   uploadedPhotos.push(await uploadListingPhoto(selectedFiles[i],user.id,listingId));
   }
-  const photoUrl=uploadedPhoto?.url||(old?.photo||null);
-  const dbPayload={...payload,photo_url:photoUrl};
+  const photoUrls=[...existingPhotos,...uploadedPhotos.map(x=>x.url)];
+  const photoUrl=photoUrls[0]||null;
+  const dbPayload={...payload,photo_url:photoUrl,photo_urls:photoUrls};
   submit.textContent="Сохраняем объявление…";
   let result;
   if(wasEditing){
@@ -599,24 +617,20 @@ $("listingForm").onsubmit=async e=>{
   if(result.error)throw result.error;
   databaseSaved=true;
   let photoModerationStarted=false;
-  if(uploadedPhoto){
+  if(uploadedPhotos.length){
    submit.textContent="Проверяем фотографию…";
    try{
-    await requestPhotoModeration(uploadedPhoto.url,listingId);
+    await requestPhotoModeration(uploadedPhotos[0].url,listingId);
     photoModerationStarted=true;
    }catch(photoError){
     console.warn("Photo AI moderation failed; listing remains for manual review:",photoError.message||photoError);
    }
   }
-  if(uploadedPhoto&&old?.photo){
-   const oldPath=listingPhotoStoragePath(old.photo);
-   if(oldPath)await removeListingPhoto(oldPath);
-  }
   await loadListingsFromSupabase();
   closeForm();$("listingForm").reset();currentView="mine";render();
-  alert(wasEditing?"Изменения сохранены.":photoModerationStarted?"Объявление отправлено на проверку модератору. Фотография передана на автоматический AI-анализ.":"Объявление отправлено на проверку модератору. Фотография останется на ручной проверке.");
+  alert(wasEditing?"Изменения сохранены.":photoModerationStarted?"Объявление отправлено на проверку модератору. Фотография передана на автоматический AI-анализ.":"Объявление отправлено на проверку модератору. Фотографии останутся на ручной проверке.");
  }catch(err){
-  if(uploadedPhoto?.path&&!databaseSaved)await removeListingPhoto(uploadedPhoto.path).catch(()=>{});
+  if(uploadedPhotos.length&&!databaseSaved)await Promise.all(uploadedPhotos.map(photo=>removeListingPhoto(photo.path).catch(()=>{})));
   console.error("Listing save failed",err);
   $("formError").textContent="Не удалось сохранить объявление: "+(err.message||"неизвестная ошибка");
  }finally{submit.disabled=false;submit.textContent=editingId?"Сохранить изменения":"Опубликовать объявление";}
