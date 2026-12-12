@@ -123,9 +123,10 @@
         <label>Описание
           <textarea id="descriptionInput" maxlength="600" rows="4" placeholder="Расскажи о товаре или услуге"></textarea>
         </label>
-        <label>Фотография <span class="muted">(до 50 МБ, сжатие автоматически)</span>
-          <input id="photoInput" type="file" accept="image/*">
+        <label>Фотографии <span class="muted">(до 10 снимков, каждый до 50 МБ; сжатие автоматически)</span>
+          <input id="photoInput" type="file" accept="image/*" multiple>
         </label>
+        <p class="small-note">При редактировании новые фотографии добавятся к уже загруженным.</p>
         <p class="form-error" id="formError"></p>
         <input type="hidden" id="editingId">
         <button class="primary full" type="submit">Опубликовать объявление</button>
