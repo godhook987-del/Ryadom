@@ -20,6 +20,7 @@ const starterListings = [
 let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
 let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null;
+let formExistingPhotos=[],formSelectedFiles=[],formMainPhotoKey="",formPreviewUrls=[];
 function normalizeListing(item){if(typeof item.views!=="number")item.views=0;item.photoUrls=Array.isArray(item.photoUrls)&&item.photoUrls.length?item.photoUrls:(item.photo?[item.photo]:[]);item.photo=item.photoUrls[0]||item.photo||"";return item}
 function getListingPhotos(item){const photos=Array.isArray(item?.photoUrls)?item.photoUrls:[];return [...new Set([...photos,...(item?.photo?[item.photo]:[])])].filter(Boolean).slice(0,10)}
 function listingFromRow(row){const photoUrls=Array.isArray(row.photo_urls)?row.photo_urls.filter(Boolean):(row.photo_url?[row.photo_url]:[]);return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,moderationFlags:Array.isArray(row.moderation_flags)?row.moderation_flags:[],moderationLevel:row.moderation_level||"clear",moderationCheckedAt:row.moderation_checked_at||null,photoReviewStatus:row.photo_review_status||"not_uploaded",photoModerationResult:null,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:photoUrls[0]||row.photo_url||"",photoUrls,views:0})}
@@ -419,15 +420,46 @@ function closeMessagesPage(){document.body.classList.remove("messages-open");$("
 function openForm(item=null){
  if(!currentUser()){openAccount();return}
  editingId=item?item.id:"";
+ formExistingPhotos=getListingPhotos(item||{}).map((url,index)=>({key:"old:"+index,url}));
+ formSelectedFiles=[];formMainPhotoKey=formExistingPhotos[0]?.key||"";
  $("listingForm").reset();$("editingId").value=editingId;$("formError").textContent="";
  $("titleInput").value=item?.title||"";$("priceInput").value=item?.price??"";$("categoryInput").value=item?.category||"Электроника";
  populateListingSubcategories(item?.subcategory||"");
  const city=item?.city||"";const knownCity=CHUVASHIA_CITIES.find(c=>c.toLocaleLowerCase("ru-RU")===city.toLocaleLowerCase("ru-RU"));
  $("citySelect").value=knownCity|| (city?"__custom__":"");$("cityOtherInput").value=knownCity?"":city;$("cityOtherInput").classList.toggle("hidden",!!knownCity||!city);$("cityOtherInput").required=!knownCity&&!!city;
  $("descriptionInput").value=item?.description||"";$("photoInput").required=false;$("photoInput").value="";
+ renderListingPhotoManager();
  $("formModal").querySelector(".eyebrow").textContent=item?"РЕДАКТИРОВАНИЕ":"НОВОЕ ОБЪЯВЛЕНИЕ";$("formModal").querySelector("h2").textContent=item?"Измени объявление":"Что продаёшь или предлагаешь?";$("listingForm").querySelector("button[type=submit]").textContent=item?"Сохранить изменения":"Опубликовать объявление";$("formModal").classList.remove("hidden")
 }
-function closeForm(){$("formModal").classList.add("hidden");editingId=""}
+function closeForm(){$("formModal").classList.add("hidden");editingId="";formExistingPhotos=[];formSelectedFiles=[];formMainPhotoKey="";formPreviewUrls.forEach(url=>URL.revokeObjectURL(url));formPreviewUrls=[]}
+function renderListingPhotoManager(){
+ const box=$("photoManager");if(!box)return;
+ formPreviewUrls.forEach(url=>URL.revokeObjectURL(url));formPreviewUrls=[];
+ const entries=[...formExistingPhotos.map(p=>({...p})),...formSelectedFiles.map((file,index)=>{const url=URL.createObjectURL(file);formPreviewUrls.push(url);return {key:"new:"+index,url};})];
+ if(!entries.length){box.innerHTML='<p class="photo-manager-empty">Пока нет фотографий. Можно добавить до 10 снимков.</p>';return;}
+ box.innerHTML='<div class="photo-manager-grid">'+entries.map((p,index)=>`<div class="photo-manager-item ${p.key===formMainPhotoKey?"is-main":""}"><img src="${p.url}" alt="Фотография ${index+1}"><span class="photo-manager-number">${index+1}</span><div class="photo-manager-actions"><button type="button" data-photo-main="${p.key}" ${p.key===formMainPhotoKey?"disabled":""}>${p.key===formMainPhotoKey?"Главное фото":"Сделать главным"}</button><button type="button" class="photo-manager-remove" data-photo-remove="${p.key}">Удалить</button></div></div>`).join("")+'</div><p class="small-note">Выбранное главное фото будет первым в объявлении.</p>';
+ box.querySelectorAll("[data-photo-main]").forEach(button=>button.onclick=()=>{formMainPhotoKey=button.dataset.photoMain;renderListingPhotoManager()});
+ box.querySelectorAll("[data-photo-remove]").forEach(button=>button.onclick=()=>{
+  const key=button.dataset.photoRemove;
+  if(key.startsWith("old:"))formExistingPhotos=formExistingPhotos.filter(p=>p.key!==key);
+  else {
+   const removedIndex=Number(key.slice(4));
+   formSelectedFiles=formSelectedFiles.filter((_,i)=>i!==removedIndex);
+   if(formMainPhotoKey===key)formMainPhotoKey=formExistingPhotos[0]?.key||(formSelectedFiles.length?"new:0":"");
+   else if(formMainPhotoKey.startsWith("new:")){const mainIndex=Number(formMainPhotoKey.slice(4));if(mainIndex>removedIndex)formMainPhotoKey="new:"+(mainIndex-1);}
+  }
+  if(key.startsWith("old:")&&formMainPhotoKey===key)formMainPhotoKey=formExistingPhotos[0]?.key||(formSelectedFiles.length?"new:0":"");
+  renderListingPhotoManager();
+ });
+}
+$("photoInput").addEventListener("change",()=>{
+ const incoming=Array.from($("photoInput").files||[]);
+ const total=formExistingPhotos.length+formSelectedFiles.length+incoming.length;
+ if(total>10){$("formError").textContent=`Можно добавить не больше 10 фотографий. Сейчас выбрано: ${formExistingPhotos.length+formSelectedFiles.length}.`; $("photoInput").value="";return;}
+ $("formError").textContent="";formSelectedFiles.push(...incoming);$("photoInput").value="";
+ if(!formMainPhotoKey&&formSelectedFiles.length)formMainPhotoKey="new:0";
+ renderListingPhotoManager();
+});
 function loadTurnstileScript(){
  if(window.turnstile)return Promise.resolve();
  if(turnstileLoading)return turnstileLoading;
@@ -595,7 +627,7 @@ document.querySelectorAll(".category").forEach(btn=>btn.onclick=()=>{
 $("listingForm").onsubmit=async e=>{
  e.preventDefault();$("formError").textContent="";
  const user=currentUser();if(!user){$("formError").textContent="Сначала войди в аккаунт.";return}
- const selectedFiles=Array.from($("photoInput").files||[]);
+ const selectedFiles=[...formSelectedFiles];
  const payload={owner_id:user.id,title:$("titleInput").value.trim(),price:Number($("priceInput").value),category:$("categoryInput").value,subcategory:$("subcategoryInput")?.value||"",city:$("citySelect").value==="__custom__"?$("cityOtherInput").value.trim():$("citySelect").value,description:$("descriptionInput").value.trim()};
  const submit=$("listingForm").querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Сохраняем…";
  let uploadedPhotos=[];
@@ -605,13 +637,15 @@ $("listingForm").onsubmit=async e=>{
   const old=wasEditing?listings.find(x=>String(x.id)===String(editingId)):null;
   if(wasEditing&&(!old||old.ownerId!==user.id))throw new Error("Это объявление нельзя изменить.");
   const listingId=wasEditing?String(editingId):crypto.randomUUID();
-  const existingPhotos=getListingPhotos(old||{});
+  const existingPhotos=formExistingPhotos.map(p=>p.url);
   if(existingPhotos.length+selectedFiles.length>10)throw new Error(`В объявлении может быть не больше 10 фотографий. Уже есть: ${existingPhotos.length}.`);
   for(let i=0;i<selectedFiles.length;i++){
    submit.textContent=`Загружаем фотографию ${i+1} из ${selectedFiles.length}…`;
    uploadedPhotos.push(await uploadListingPhoto(selectedFiles[i],user.id,listingId));
   }
-  const photoUrls=[...existingPhotos,...uploadedPhotos.map(x=>x.url)];
+  const photoEntries=[...formExistingPhotos.map(p=>({key:p.key,url:p.url})),...uploadedPhotos.map((p,index)=>({key:"new:"+index,url:p.url}))];
+  photoEntries.sort((a,b)=>(a.key===formMainPhotoKey?-1:0)-(b.key===formMainPhotoKey?-1:0));
+  const photoUrls=photoEntries.map(p=>p.url);
   const photoUrl=photoUrls[0]||null;
   const dbPayload={...payload,photo_url:photoUrl,photo_urls:photoUrls};
   submit.textContent="Сохраняем объявление…";
@@ -623,6 +657,9 @@ $("listingForm").onsubmit=async e=>{
   }
   if(result.error)throw result.error;
   databaseSaved=true;
+  const keptPhotoSet=new Set(photoUrls);
+  const removedPhotoUrls=getListingPhotos(old||{}).filter(url=>!keptPhotoSet.has(url));
+  await Promise.all(removedPhotoUrls.map(url=>removeListingPhoto(listingPhotoStoragePath(url))));
   let photoModerationStarted=false;
   if(uploadedPhotos.length){
    submit.textContent="Проверяем фотографию…";
