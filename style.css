@@ -1030,3 +1030,9 @@ body.photo-viewer-open{overflow:hidden}
 .photo-manager-actions button:disabled{background:#e8f1ed;color:#245f58;opacity:1}
 .photo-manager-actions .photo-manager-remove{background:#fff7f5;color:#a33e32;border-color:#f0d8d3}
 @media(min-width:520px){.photo-manager-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Названия выбранных файлов и состояние загрузки */
+.photo-manager-count{margin:8px 0 6px;color:#285d57;font-size:13px;font-weight:700}
+.photo-manager-filename{margin:7px 1px 2px;color:#303936;font-size:11px;line-height:1.35;overflow-wrap:anywhere;min-height:30px}
+.photo-upload-status{min-height:18px;margin:6px 0 12px;color:#276B68;font-size:12px;line-height:1.4}
+.photo-upload-status:empty{display:none}
