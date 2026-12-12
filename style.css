@@ -1080,3 +1080,30 @@ body.photo-viewer-open{overflow:hidden}
 #photoManager .photo-manager-actions button:last-child::after{content:"×";font-size:12px}
 #photoManager .small-note{font-size:9px;margin:3px 0}
 @media(min-width:520px){#photoManager .photo-manager-grid{grid-template-columns:repeat(10,minmax(0,1fr))}}
+
+/* Жёсткая компактная сетка для мобильных экранов */
+@media(max-width:600px){
+  #photoManager{width:100%;max-width:100%;overflow:hidden}
+  #photoManager .photo-manager-grid{
+    display:grid!important;
+    grid-template-columns:repeat(10,minmax(0,1fr))!important;
+    gap:2px!important;
+    width:100%!important;
+  }
+  #photoManager .photo-manager-item,
+  #photoManager .photo-manager-item.is-main{
+    width:100%!important;min-width:0!important;max-width:none!important;
+    padding:1px!important;border-width:1px!important;border-radius:4px!important;
+  }
+  #photoManager .photo-manager-item>img{
+    display:block!important;width:100%!important;height:26px!important;
+    min-height:0!important;max-height:26px!important;object-fit:cover!important;
+  }
+  #photoManager .photo-manager-number{top:2px!important;left:2px!important;font-size:6px!important;padding:0 2px!important}
+  #photoManager .photo-manager-actions{display:flex!important;flex-direction:column!important;gap:1px!important;margin-top:1px!important}
+  #photoManager .photo-manager-actions button{width:100%!important;height:13px!important;min-height:13px!important;padding:0!important;font-size:0!important;border-radius:2px!important}
+  #photoManager .photo-manager-actions button:first-child::after{content:"★";font-size:8px!important}
+  #photoManager .photo-manager-actions button:last-child::after{content:"×";font-size:9px!important}
+  #photoManager .photo-manager-filename{display:none!important}
+  #photoManager .small-note{font-size:8px!important;line-height:1.2!important;margin:2px 0!important}
+}
