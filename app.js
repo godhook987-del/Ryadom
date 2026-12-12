@@ -465,7 +465,7 @@ function renderAccount(){
     const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:window.location.origin+window.location.pathname,captchaToken}});
     if(error)throw error;
     if(data.session&&data.user){syncAuthUser(data.user);$("accountModal").classList.add("hidden");render();return;}
-    errorBox.textContent="Аккаунт создан. Проверь почту и перейди по ссылке подтверждения, затем войди на сайт.";
+    errorBox.textContent="Аккаунт создан. Проверь почту и перейди по ссылке подтверждения, затем войди на сайт. Если письма нет во входящих, проверь папку «Спам».";
     setMode("login");
    }else{
     const {data,error}=await supabaseClient.auth.signInWithPassword({email,password,options:{captchaToken}});
