@@ -16,6 +16,7 @@ const starterListings = [
 let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
 let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null;
+let isModerator=false, moderationBusy=false;
 function normalizeListing(item){if(typeof item.views!=="number")item.views=0;return item}
 function listingFromRow(row){return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:row.photo_url||"",views:0})}
 async function loadListingsFromSupabase(){
@@ -203,6 +204,7 @@ function render(){
   profileButton.setAttribute("aria-label",user?"Профиль пользователя":"Войти в профиль");
  }
  updateMessageCount();
+ updateModeratorButton();
  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===currentView));
  listingsEl.innerHTML="";
  shown.forEach(item=>{
@@ -219,6 +221,81 @@ function render(){
  });
  $("emptyState").classList.toggle("hidden",shown.length>0);
  if(!shown.length){$("emptyTitle").textContent=currentView==="favorites"?"В избранном пока пусто":currentView==="mine"?"У тебя пока нет объявлений":"Ничего не найдено";$("emptyText").textContent=currentView==="favorites"?"Нажимай на сердечко у понравившихся объявлений.":currentView==="mine"?"Размести первое объявление — оно появится здесь.":"Попробуй изменить запрос или выбери другую категорию.";$("emptyAction").classList.toggle("hidden",currentView==="favorites");}
+}
+function updateModeratorButton(){
+ let button=$("openModeration");
+ if(!button){
+  button=document.createElement("button");button.id="openModeration";button.type="button";button.className="moderation-top-button";button.textContent="Модерация";
+  $("openAccount").parentElement.insertBefore(button,$("openFormTop"));
+  button.addEventListener("click",openModerationPanel);
+ }
+ button.classList.toggle("hidden",!isModerator||!currentUser());
+}
+async function refreshModeratorAccess(){
+ isModerator=false;
+ if(currentUser()){
+  try{
+   const {data,error}=await supabaseClient.rpc("is_current_user_moderator");
+   if(error)throw error;
+   isModerator=data===true;
+  }catch(err){console.warn("Moderator role check failed:",err.message||err)}
+ }
+ updateModeratorButton();
+ if(!isModerator){const panel=$("moderationPanel");if(panel&&!panel.classList.contains("hidden"))closeModerationPanel();}
+}
+function moderationPage(){
+ let panel=$("moderationPanel");
+ if(!panel){panel=document.createElement("section");panel.id="moderationPanel";panel.className="moderation-panel hidden";$("detailPage").after(panel);}
+ return panel;
+}
+function openModerationPanel(){
+ if(!isModerator||!currentUser()){alert("Нет доступа к модерации.");return}
+ closeDetailPage();
+ document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState,#detailPage").forEach(el=>el.classList.add("hidden"));
+ const panel=moderationPage();panel.classList.remove("hidden");
+ loadModerationQueue();
+ window.scrollTo({top:0,behavior:"instant"});
+}
+function closeModerationPanel(){
+ const panel=$("moderationPanel");if(panel)panel.classList.add("hidden");
+ document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState").forEach(el=>el.classList.remove("hidden"));
+ render();
+}
+async function loadModerationQueue(){
+ const panel=moderationPage();
+ panel.innerHTML='<div class="moderation-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ САЙТОМ</p><h2>Модерация объявлений</h2><p class="muted">Проверь описание и фотографию перед публикацией.</p></div><button class="secondary" id="closeModeration" type="button">На главную</button></div><p class="moderation-loading">Загружаем объявления…</p>';
+ $("closeModeration").onclick=closeModerationPanel;
+ try{
+  const {data,error}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,photo_url").eq("status","pending_review").order("created_at",{ascending:true});
+  if(error)throw error;
+  const items=data||[];
+  panel.innerHTML=`<div class="moderation-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ САЙТОМ</p><h2>Модерация объявлений</h2><p class="muted">На проверке: <b>${items.length}</b></p></div><button class="secondary" id="closeModeration" type="button">На главную</button></div>${items.length?`<div class="moderation-list">${items.map(item=>`<article class="moderation-item" data-moderation-id="${escapeHtml(item.id)}"><div class="moderation-photo">${item.photo_url?`<img src="${escapeHtml(item.photo_url)}" alt="Фото объявления" loading="lazy">`:'<span>Без фотографии</span>'}</div><div class="moderation-content"><div class="moderation-meta">${escapeHtml(item.category||"Другое")}${item.subcategory?` · ${escapeHtml(item.subcategory)}`:""} · ${escapeHtml(item.city||"Город не указан")}</div><h3>${escapeHtml(item.title||"Без названия")}</h3><div class="moderation-price">${money(item.price)}</div><p>${escapeHtml(item.description||"Описание не добавлено.")}</p><small>Дата: ${escapeHtml(item.created_at?new Date(item.created_at).toLocaleString("ru-RU"):"не указана")}</small><div class="moderation-actions"><button class="primary" type="button" data-moderation-action="published" ${moderationBusy?"disabled":""}>Одобрить</button><button class="danger" type="button" data-moderation-action="rejected" ${moderationBusy?"disabled":""}>Отклонить</button></div></div></article>`).join("")}</div>`:'<div class="moderation-empty"><b>Новых объявлений нет</b><p>Когда пользователь отправит объявление, оно появится здесь.</p></div>'}`;
+  $("closeModeration").onclick=closeModerationPanel;
+  panel.querySelectorAll("[data-moderation-action]").forEach(button=>button.addEventListener("click",async()=>{
+   const card=button.closest("[data-moderation-id]");
+   const id=card?.dataset.moderationId, status=button.dataset.moderationAction;
+   if(!id||!isModerator||moderationBusy)return;
+   const title=card.querySelector("h3")?.textContent||"это объявление";
+   if(status==="rejected"&&!confirm(`Отклонить объявление «${title}»?`))return;
+   moderationBusy=true;card.querySelectorAll("button").forEach(b=>b.disabled=true);
+   try{
+    const {data,error}=await supabaseClient.from("listings").update({status}).eq("id",id).select("id").single();
+    if(error)throw error;
+    await loadListingsFromSupabase();
+    moderationBusy=false;
+    await loadModerationQueue();
+   }catch(err){
+    moderationBusy=false;
+    console.error("Moderation update failed:",err);
+    alert("Не удалось изменить статус объявления: "+(err.message||"ошибка доступа"));
+    moderationBusy=false;await loadModerationQueue();
+   }finally{moderationBusy=false;}
+  }));
+ }catch(err){
+  console.error("Moderation queue failed:",err);
+  panel.innerHTML=`<div class="moderation-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ САЙТОМ</p><h2>Модерация объявлений</h2></div><button class="secondary" id="closeModeration" type="button">На главную</button></div><p class="moderation-error">Не удалось загрузить очередь: ${escapeHtml(err.message||"ошибка доступа")}</p>`;
+  $("closeModeration").onclick=closeModerationPanel;
+ }
 }
 function toggleFavorite(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];save();render()}
 const cityMapCenters={
@@ -519,8 +596,10 @@ async function initializeSupabaseAuth(){
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   syncAuthUser(data.session?.user||null);
+  await refreshModeratorAccess();
   supabaseClient.auth.onAuthStateChange(async (_event,sessionData)=>{
    syncAuthUser(sessionData?.user||null);
+   await refreshModeratorAccess();
    try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err)}
    render();updateMessageCount();
   });

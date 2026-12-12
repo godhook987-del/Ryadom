@@ -942,3 +942,40 @@ footer span{color:#276B68!important}
 .detail-page-price{border-color:#DCE8E2!important;background:#F4F8F5!important}
 .top-icon-action:hover{background:#F4F8F5!important;border-color:#C9DDD5!important}
 .seller-card .primary.full{background:#276B68!important;color:#fff!important}
+
+
+/* Панель модерации «Рядом» */
+.moderation-top-button{min-height:36px;padding:8px 12px;border:1px solid #DCE5E0;border-radius:9px;background:#EAF2EE;color:#245B58;font-size:13px;font-weight:800;white-space:nowrap}
+.moderation-top-button:hover{background:#DCEBE5}
+.moderation-panel{padding:8px 0 34px}
+.moderation-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 18px}
+.moderation-heading h2{font-size:25px;margin:0 0 6px}
+.moderation-heading .eyebrow{margin-bottom:8px}
+.moderation-heading .muted{font-size:13px}
+.moderation-list{display:grid;gap:14px}
+.moderation-item{display:grid;grid-template-columns:minmax(180px,280px) minmax(0,1fr);gap:18px;padding:15px;background:#fff;border:1px solid #E4E9E5;border-radius:15px}
+.moderation-photo{min-height:180px;max-height:260px;display:grid;place-items:center;overflow:hidden;border-radius:11px;background:#F2F5F2;color:#77817D;font-size:13px}
+.moderation-photo img{width:100%;height:100%;max-height:260px;object-fit:contain;display:block}
+.moderation-content{min-width:0}
+.moderation-meta{font-size:11px;color:#71817E;margin:2px 0 7px}
+.moderation-content h3{font-size:19px;line-height:1.3;margin:0 0 5px;overflow-wrap:anywhere}
+.moderation-price{font-size:20px;font-weight:850;margin:4px 0 9px}
+.moderation-content p{font-size:13px;line-height:1.55;color:#48534F;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px}
+.moderation-content small{font-size:10px;color:#87918D}
+.moderation-actions{display:flex;gap:9px;margin-top:14px}
+.moderation-actions button{min-height:40px;padding:9px 16px;border-radius:9px;font-size:12px;font-weight:800}
+.moderation-actions .danger{background:#fff1f1;color:#b21f1f;border:1px solid #f1caca}
+.moderation-empty,.moderation-loading,.moderation-error{padding:25px;background:#fff;border:1px solid #E4E9E5;border-radius:13px;color:#65716C;font-size:13px}
+.moderation-empty b{display:block;color:#273632;font-size:16px;margin-bottom:6px}
+.moderation-empty p{margin:0}
+.moderation-error{color:#b21f1f}
+@media(max-width:650px){
+ .moderation-top-button{padding:8px 9px;font-size:11px}
+ .moderation-heading{align-items:flex-start}
+ .moderation-heading h2{font-size:21px}
+ .moderation-item{grid-template-columns:1fr;gap:12px;padding:11px}
+ .moderation-photo{min-height:150px;max-height:240px}
+ .moderation-photo img{max-height:240px}
+ .moderation-content h3{font-size:17px}
+ .moderation-actions button{flex:1;padding:9px 8px}
+}
