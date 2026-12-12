@@ -11,6 +11,7 @@ const TURNSTILE_SITE_KEY = "0x4AAAAAAGsc1bNKz2rrK7P0";
 let turnstileWidgetId = null, turnstileToken = "", turnstileLoading = null;
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let authUser = null;
+let isModerator = false;
 const starterListings = [
   {id:"demo1",title:"Смартфон в хорошем состоянии",price:12500,category:"Электроника",description:"Телефон полностью исправен. Всё работает, можно проверить при встрече.",phone:"",photo:"",date:"Сегодня"},
   {id:"demo2",title:"Уютное кресло для дома",price:4500,category:"Для дома",description:"Удобное кресло, аккуратное состояние.",phone:"",photo:"",date:"Сегодня"},
@@ -33,6 +34,12 @@ listings=listings.map(normalizeListing);
 const $=id=>document.getElementById(id), listingsEl=$("listings");
 function loadJSON(key,fallback){try{const x=JSON.parse(localStorage.getItem(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
 function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites));localStorage.setItem(USERS_KEY,JSON.stringify(users));localStorage.setItem(MESSAGES_KEY,JSON.stringify(messages));}
+async function refreshModeratorAccess(){
+ if(!authUser){isModerator=false;return false;}
+ try{const {data,error}=await supabaseClient.rpc("is_current_user_moderator");isModerator=!error&&data===true;}
+ catch(e){isModerator=false;console.warn("Moderator access check failed:",e)}
+ return isModerator;
+}
 function currentUser(){
  if(!authUser)return null;
  let profile=users.find(u=>u.id===authUser.id);
@@ -190,14 +197,14 @@ function render(){
   const text=haystack.includes(query);
   const subcategoryMatch=!currentSubcategory||item.subcategory===currentSubcategory||!!categorySubcategories(currentCategory).find(x=>x.name===currentSubcategory)?.terms?.some(term=>haystack.includes(term));
   const price=Number(item.price)||0;
-  const visibleToUser=currentView==="mine"?(user&&item.ownerId===user.id):(item.status==="published");
+  const visibleToUser=currentView==="mine"?(user&&item.ownerId===user.id):currentView==="moderation"?(isModerator&&item.status==="pending_review"):(item.status==="published");
   return visibleToUser&&text&&subcategoryMatch&&(currentCategory==="Все"||item.category===currentCategory)&&(!city||(item.city||"").trim().toLocaleLowerCase("ru-RU")===city)&&(minPrice===null||price>=minPrice)&&(maxPrice===null||price<=maxPrice)&&(currentView!=="favorites"||favorites.includes(item.id));
  });
  const sort=$("sortSelect").value;
  if(sort==="cheap")shown.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
  else if(sort==="expensive")shown.sort((a,b)=>(Number(b.price)||0)-(Number(a.price)||0));
  else shown.sort((a,b)=>listingTime(b)-listingTime(a));
- $("listTitle").textContent=currentView==="favorites"?"Избранное":currentView==="mine"?"Мои объявления":"Свежие объявления";
+ $("listTitle").textContent=currentView==="favorites"?"Избранное":currentView==="mine"?"Мои объявления":currentView==="moderation"?"Модерация объявлений":"Свежие объявления";
  $("resultCount").textContent=shown.length?shown.length+" объявлений":""; $("favCount").textContent=favorites.length;
  const profileButton=$("openAccount"), profileLabel=$("topProfileLabel"), profileAvatar=$("topProfileAvatar");
  if(profileButton&&profileLabel&&profileAvatar){
@@ -210,8 +217,12 @@ function render(){
  listingsEl.innerHTML="";
  shown.forEach(item=>{
   const card=document.createElement("article");card.className="listing listing-redesign";const saved=favorites.includes(item.id);
-  card.innerHTML=`${item.status==="pending_review"?`<span class="status-pill">На проверке</span>`:item.status==="rejected"?`<span class="status-pill paused">Отклонено</span>`:""}<div class="listing-photo-wrap">${item.photo?`<img class="listing-photo" src="${item.photo}" alt="${escapeHtml(item.title)}">`:`<div class="listing-photo listing-photo-empty"><span>＋</span></div>`}<button class="favorite listing-favorite ${saved?"saved":""}" aria-label="${saved?"Убрать из избранного":"В избранное"}">${saved?"♥":"♡"}</button></div><div class="listing-info"><div class="listing-category">${escapeHtml(item.category||"Другое")}${item.subcategory?` <span>· ${escapeHtml(item.subcategory)}</span>`:""}</div><div class="listing-price">${money(item.price)}</div><div class="listing-title">${escapeHtml(item.title)}</div><div class="listing-footer"><span class="listing-city">${escapeHtml(item.city||"Местоположение не указано")}</span><span class="listing-date">${escapeHtml(item.date||"Недавно")}</span></div></div>`;
-  card.querySelector(".favorite").addEventListener("click",e=>{e.stopPropagation();toggleFavorite(item.id)});card.addEventListener("click",()=>{
+  card.innerHTML=`${item.status==="pending_review"?`<span class="status-pill">На проверке</span>`:item.status==="rejected"?`<span class="status-pill paused">Отклонено</span>`:""}<div class="listing-photo-wrap">${item.photo?`<img class="listing-photo" src="${item.photo}" alt="${escapeHtml(item.title)}">`:`<div class="listing-photo listing-photo-empty"><span>＋</span></div>`}<button class="favorite listing-favorite ${saved?"saved":""}" aria-label="${saved?"Убрать из избранного":"В избранное"}">${saved?"♥":"♡"}</button></div><div class="listing-info"><div class="listing-category">${escapeHtml(item.category||"Другое")}${item.subcategory?` <span>· ${escapeHtml(item.subcategory)}</span>`:""}</div><div class="listing-price">${money(item.price)}</div><div class="listing-title">${escapeHtml(item.title)}</div><div class="listing-footer"><span class="listing-city">${escapeHtml(item.city||"Местоположение не указано")}</span><span class="listing-date">${escapeHtml(item.date||"Недавно")}</span></div>${currentView==="moderation"&&isModerator?`<div class="moderation-actions"><button type="button" class="primary moderation-approve">Одобрить</button><button type="button" class="danger moderation-reject">Отклонить</button></div>`:""}</div>`;
+  card.querySelector(".favorite").addEventListener("click",e=>{e.stopPropagation();toggleFavorite(item.id)});
+  const approve=card.querySelector(".moderation-approve"),reject=card.querySelector(".moderation-reject");
+  if(approve)approve.onclick=async e=>{e.stopPropagation();await setListingModerationStatus(item.id,"published",approve)};
+  if(reject)reject.onclick=async e=>{e.stopPropagation();if(confirm("Отклонить это объявление?"))await setListingModerationStatus(item.id,"rejected",reject)};
+  card.addEventListener("click",()=>{
    const params=new URLSearchParams({
     listing:String(item.id),category:currentCategory,subcategory:currentSubcategory,view:currentView,
     q:$("searchInput").value,city:$("cityFilter").value,customCity:$("customCityFilter").value,
@@ -222,6 +233,12 @@ function render(){
  });
  $("emptyState").classList.toggle("hidden",shown.length>0);
  if(!shown.length){$("emptyTitle").textContent=currentView==="favorites"?"В избранном пока пусто":currentView==="mine"?"У тебя пока нет объявлений":"Ничего не найдено";$("emptyText").textContent=currentView==="favorites"?"Нажимай на сердечко у понравившихся объявлений.":currentView==="mine"?"Размести первое объявление — оно появится здесь.":"Попробуй изменить запрос или выбери другую категорию.";$("emptyAction").classList.toggle("hidden",currentView==="favorites");}
+}
+async function setListingModerationStatus(id,status,button){
+ if(!isModerator)return;
+ const original=button.textContent;button.disabled=true;button.textContent="Сохраняем…";
+ try{const {error}=await supabaseClient.from("listings").update({status}).eq("id",id);if(error)throw error;await loadListingsFromSupabase();}
+ catch(err){alert("Не удалось изменить статус объявления: "+(err.message||"ошибка"));button.disabled=false;button.textContent=original;}
 }
 function toggleFavorite(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];save();render()}
 const cityMapCenters={
@@ -427,9 +444,10 @@ function openAccount(){renderAccount();$("accountModal").classList.remove("hidde
 function renderAccount(){
  const u=currentUser();
  if(u){
-  $("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button><button class="secondary full" id="logout">Выйти из аккаунта</button>`;
+  $("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button>${isModerator?`<button class="primary full" id="goModeration">Модерация объявлений</button>`:""}<button class="secondary full" id="logout">Выйти из аккаунта</button>`;
   $("profileForm").onsubmit=async e=>{e.preventDefault();const f=$("avatarInput").files[0];if(f&&f.size>50*1024*1024){$("profileError").textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}let avatar=u.avatar||"";if(f){try{avatar=await compressImage(f,512,180*1024)}catch(err){$("profileError").textContent=err.message||"Не удалось обработать фото.";return}}u.name=$("profileName").value.trim();u.phone=$("profilePhone").value.trim();u.avatar=avatar;try{save();$("accountModal").classList.add("hidden");render()}catch(err){$("profileError").textContent="Не хватило памяти браузера. Выбери фото поменьше."}};
   $("goMine").onclick=()=>{$("accountModal").classList.add("hidden");currentView="mine";currentCategory="Все";render()};
+  if($("goModeration"))$("goModeration").onclick=()=>{$("accountModal").classList.add("hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
   $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("accountModal").classList.add("hidden");render()};
   return;
  }
@@ -607,8 +625,10 @@ async function initializeSupabaseAuth(){
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   syncAuthUser(data.session?.user||null);
+  await refreshModeratorAccess();
   supabaseClient.auth.onAuthStateChange(async (event,sessionData)=>{
    syncAuthUser(sessionData?.user||null);
+   await refreshModeratorAccess();
    if(event==="PASSWORD_RECOVERY")showPasswordRecoveryForm();
    try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err)}
    render();updateMessageCount();
