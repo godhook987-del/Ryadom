@@ -303,15 +303,22 @@ function showDetails(item){
  </div>`;
  document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState").forEach(el=>el.classList.add("hidden"));
  page.classList.remove("hidden");
- let viewerIndex=0,zoomed=false;
+ let viewerIndex=0,viewerScale=1,pinchStartDistance=0,pinchStartScale=1;
  const viewer=$("photoViewer"),viewerImage=$("photoViewerImage"),viewerCounter=$("photoViewerCounter");
- const showViewerPhoto=index=>{viewerIndex=(index+photos.length)%photos.length;viewerImage.src=photos[viewerIndex];viewerImage.style.transform="scale(1)";zoomed=false;viewerCounter.textContent=`${"${viewerIndex+1}"} из ${"${photos.length}"}`;$("photoViewerPrev").hidden=photos.length<2;$("photoViewerNext").hidden=photos.length<2;};
+ // Переносим полноэкранный просмотр прямо в body: иначе overflow:hidden у карточки объявления обрезает окно.
+ if(viewer&&viewer.parentElement!==document.body)document.body.appendChild(viewer);
+ const applyViewerScale=()=>{viewerImage.style.transform=`scale(${viewerScale})`;};
+ const showViewerPhoto=index=>{viewerIndex=(index+photos.length)%photos.length;viewerImage.src=photos[viewerIndex];viewerScale=1;applyViewerScale();viewerCounter.textContent=`${viewerIndex+1} из ${photos.length}`;$("photoViewerPrev").hidden=photos.length<2;$("photoViewerNext").hidden=photos.length<2;};
  const openViewer=index=>{if(!photos.length)return;showViewerPhoto(index);viewer.classList.remove("hidden");document.body.classList.add("photo-viewer-open");};
- const closeViewer=()=>{viewer.classList.add("hidden");document.body.classList.remove("photo-viewer-open");};
+ const closeViewer=()=>{viewer.classList.add("hidden");document.body.classList.remove("photo-viewer-open");viewerScale=1;applyViewerScale();};
  $("openPhotoViewer")?.addEventListener("click",()=>openViewer(0));
  page.querySelectorAll(".detail-photo-thumb").forEach(btn=>btn.addEventListener("click",()=>{const index=Number(btn.dataset.photoIndex)||0;$("detailMainPhoto").src=photos[index];page.querySelectorAll(".detail-photo-thumb").forEach(x=>x.classList.toggle("active",x===btn));}));
  $("photoViewerClose").onclick=closeViewer;$("photoViewerPrev").onclick=()=>showViewerPhoto(viewerIndex-1);$("photoViewerNext").onclick=()=>showViewerPhoto(viewerIndex+1);
- viewerImage.onclick=()=>{zoomed=!zoomed;viewerImage.style.transform=zoomed?"scale(2)":"scale(1)";};
+ viewerImage.onclick=()=>{viewerScale=viewerScale>1?1:2;applyViewerScale();};
+ const touchDistance=touches=>Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY);
+ viewerImage.addEventListener("touchstart",e=>{if(e.touches.length===2){pinchStartDistance=touchDistance(e.touches);pinchStartScale=viewerScale;}},{passive:true});
+ viewerImage.addEventListener("touchmove",e=>{if(e.touches.length===2&&pinchStartDistance){e.preventDefault();viewerScale=Math.min(4,Math.max(1,pinchStartScale*touchDistance(e.touches)/pinchStartDistance));applyViewerScale();}},{passive:false});
+ viewerImage.addEventListener("touchend",e=>{if(e.touches.length<2)pinchStartDistance=0;});
  viewer.addEventListener("click",e=>{if(e.target===viewer)closeViewer();});
  const viewerKeys=e=>{if(viewer.classList.contains("hidden"))return;if(e.key==="Escape")closeViewer();if(e.key==="ArrowLeft")showViewerPhoto(viewerIndex-1);if(e.key==="ArrowRight")showViewerPhoto(viewerIndex+1);};
  document.addEventListener("keydown",viewerKeys);
