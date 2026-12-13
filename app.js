@@ -6,7 +6,23 @@ function handleRyadomOrientationChange(){
  if(nextOrientation===ryadomLastOrientation)return;
  ryadomLastOrientation=nextOrientation;
  try{sessionStorage.setItem("ryadom_orientation_changed","1")}catch(e){}
- requestAnimationFrame(()=>{window.scrollTo({top:0,left:0,behavior:"instant"});requestAnimationFrame(()=>window.scrollTo(0,0))});
+ requestAnimationFrame(()=>{
+  // Возвращаем основной экран, если после поворота браузер оставил поверх него пустую страницу создания.
+  const createPage=document.getElementById("formModal");
+  if(createPage){
+   createPage.classList.add("hidden");
+   createPage.classList.remove("create-page");
+   createPage.classList.add("modal");
+   createPage.querySelector(".create-page-content")?.classList.replace("create-page-content","modal-card");
+  }
+  const home=document.getElementById("wrap");
+  if(home)home.classList.remove("subpage-hidden");
+  ["profilePage","settingsPage","messagesPage","notificationsPage"].forEach(id=>document.getElementById(id)?.classList.add("hidden"));
+  document.body.classList.remove("messages-open");
+  document.documentElement.classList.remove("restore-account-page");
+  window.scrollTo({top:0,left:0,behavior:"instant"});
+  requestAnimationFrame(()=>window.scrollTo(0,0));
+ });
 }
 window.addEventListener("orientationchange",handleRyadomOrientationChange,{passive:true});
 window.addEventListener("resize",handleRyadomOrientationChange,{passive:true});
