@@ -2712,39 +2712,3 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
  #formModal.create-page{z-index:100!important;bottom:calc(66px + env(safe-area-inset-bottom))!important}
 }
 
-
-/* Android phones in Chrome desktop mode: keep the five main sections reachable. */
-@media (min-width:701px) and (pointer:coarse){
- body{padding-bottom:82px!important}
- #mobileBottomNav{
-  position:fixed!important;left:0!important;right:0!important;bottom:0!important;
-  z-index:2147482000!important;display:grid!important;
-  grid-template-columns:repeat(5,minmax(0,1fr))!important;
-  align-items:center!important;justify-items:stretch!important;
-  width:100%!important;min-height:66px!important;
-  padding:6px 5px calc(6px + env(safe-area-inset-bottom))!important;
-  box-sizing:border-box!important;background:rgba(255,255,255,.97)!important;
-  border-top:1px solid #e8e8e5!important;box-shadow:0 -4px 18px #0000000a!important;
-  pointer-events:auto!important;isolation:isolate!important;
- }
- #mobileBottomNav>.mobile-nav-item{
-  position:relative!important;z-index:1!important;display:flex!important;
-  flex-direction:column!important;align-items:center!important;justify-content:center!important;
-  width:100%!important;min-width:0!important;min-height:51px!important;
-  margin:0!important;padding:3px 1px!important;border:0!important;
-  background:transparent!important;pointer-events:auto!important;
- }
- #mobileBottomNav .mobile-nav-item small{display:block!important;text-align:center!important;font-size:10px!important;line-height:1.2!important}
- #mobileBottomNav .mobile-nav-icon{display:grid!important;place-items:center!important;height:25px!important}
- #mobileBottomNav .mobile-nav-icon svg{display:block!important;width:24px!important;height:24px!important}
- #mobileBottomNav .mobile-nav-item.active{color:#2F7772!important}
- #mobileBottomNav .mobile-nav-create{transform:none!important;gap:3px!important;color:#858585!important}
- #mobileBottomNav .mobile-nav-create .mobile-create-icon{
-  display:grid!important;place-items:center!important;width:27px!important;height:27px!important;
-  border-radius:8px!important;background:transparent!important;color:currentColor!important;box-shadow:none!important
- }
- #mobileBottomNav .mobile-nav-create .mobile-create-icon svg{width:24px!important;height:24px!important}
- #mobileBottomNav .mobile-nav-create small{color:inherit!important}
- #formModal.create-page{bottom:66px!important}
- .messages-page:not(.hidden){bottom:66px!important}
-}
