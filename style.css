@@ -2617,3 +2617,39 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
 .messages-conversation .chat-audio-time{flex:none;color:#71807a;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .messages-conversation .chat-message-audio{display:none!important}
 .messages-conversation .chat-message-actions[hidden]{display:none!important}
+
+
+/* Final mobile chat layout: keep the conversation list and message thread scrollable after rotation. */
+@media(max-width:700px){
+ body.messages-open{overflow:hidden!important}
+ .messages-page:not(.hidden){
+  position:fixed!important;inset:64px 0 calc(86px + env(safe-area-inset-bottom)) 0!important;
+  display:flex!important;flex-direction:column!important;min-height:0!important;height:auto!important;
+  overflow:hidden!important;overscroll-behavior:contain!important;box-sizing:border-box!important;
+ }
+ .messages-page .messages-top{flex:0 0 auto!important}
+ .messages-page .messages-workspace.inbox-mode,
+ .messages-page .messages-workspace.chat-active{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  min-height:0!important;height:auto!important;max-height:none!important;overflow:hidden!important;
+ }
+ .messages-page .messages-workspace.inbox-mode .messages-sidebar{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;overflow:hidden!important;
+ }
+ .messages-page .messages-workspace.inbox-mode .chat-list{
+  display:block!important;flex:1 1 0!important;min-height:0!important;height:auto!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ }
+ .messages-page .messages-workspace.chat-active .messages-conversation{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important;
+ }
+ .messages-page .messages-conversation .chat-thread{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ }
+}
+.messages-conversation .chat-message-actions[hidden]{display:none!important}
+.messages-conversation .chat-message-row .chat-message-actions{display:none!important}
+.messages-conversation .chat-message-row.show-actions .chat-message-actions{display:flex!important}
