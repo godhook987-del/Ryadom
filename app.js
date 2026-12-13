@@ -1,31 +1,4 @@
 const STORAGE_KEY = "ryadom_listings_v3";
-// При повороте экрана сбрасываем сохранённую браузером прокрутку, из-за которой главная может выглядеть пустой.
-let ryadomLastOrientation=window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait";
-function handleRyadomOrientationChange(){
- const nextOrientation=window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait";
- if(nextOrientation===ryadomLastOrientation)return;
- ryadomLastOrientation=nextOrientation;
- try{sessionStorage.setItem("ryadom_orientation_changed","1")}catch(e){}
- requestAnimationFrame(()=>{
-  // Возвращаем основной экран, если после поворота браузер оставил поверх него пустую страницу создания.
-  const createPage=document.getElementById("formModal");
-  if(createPage){
-   createPage.classList.add("hidden");
-   createPage.classList.remove("create-page");
-   createPage.classList.add("modal");
-   createPage.querySelector(".create-page-content")?.classList.replace("create-page-content","modal-card");
-  }
-  const home=document.getElementById("wrap");
-  if(home)home.classList.remove("subpage-hidden");
-  ["profilePage","settingsPage","messagesPage","notificationsPage"].forEach(id=>document.getElementById(id)?.classList.add("hidden"));
-  document.body.classList.remove("messages-open");
-  document.documentElement.classList.remove("restore-account-page");
-  window.scrollTo({top:0,left:0,behavior:"instant"});
-  requestAnimationFrame(()=>window.scrollTo(0,0));
- });
-}
-window.addEventListener("orientationchange",handleRyadomOrientationChange,{passive:true});
-window.addEventListener("resize",handleRyadomOrientationChange,{passive:true});
 const FAVORITES_KEY = "ryadom_favorites_v1";
 const USERS_KEY = "ryadom_users_v1";
 const SESSION_KEY = "ryadom_session_v1";
@@ -1644,13 +1617,10 @@ async function initializeSupabaseAuth(){
   // Не восстанавливаем старый раздел, если браузер перезагрузил страницу из-за поворота экрана.
   const currentOrientation=window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait";
   const previousOrientation=sessionStorage.getItem("ryadom_view_orientation");
-  const orientationEvent=sessionStorage.getItem("ryadom_orientation_changed")==="1";
-  const orientationChanged=orientationEvent||Boolean(previousOrientation&&previousOrientation!==currentOrientation);
-  sessionStorage.removeItem("ryadom_orientation_changed");
+  const orientationChanged=Boolean(previousOrientation&&previousOrientation!==currentOrientation);
   sessionStorage.setItem("ryadom_view_orientation",currentOrientation);
   const savedPage=sessionStorage.getItem("ryadom_last_page");
   sessionStorage.removeItem("ryadom_last_page");
-  if(orientationChanged&&!listingId){requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:"instant"}));}
   if(!orientationChanged&&!listingId){
    if(savedPage==='profile'&&currentUser())openAccount();
    else if(savedPage==='settings'&&currentUser())showSettingsPage();
