@@ -2653,3 +2653,28 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
 .messages-conversation .chat-message-actions[hidden]{display:none!important}
 .messages-conversation .chat-message-row .chat-message-actions{display:none!important}
 .messages-conversation .chat-message-row.show-actions .chat-message-actions{display:flex!important}
+
+
+/* The create action is a normal full-screen section, not a floating modal. */
+@media(max-width:700px){
+ #formModal.create-page-mode{
+  display:block!important;position:fixed!important;inset:64px 0 calc(66px + env(safe-area-inset-bottom)) 0!important;
+  z-index:30!important;padding:0!important;margin:0!important;background:#f5f7f5!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ }
+ #formModal.create-page-mode.hidden{display:none!important}
+ #formModal.create-page-mode .modal-card{
+  position:relative!important;width:100%!important;max-width:none!important;min-height:100%!important;
+  max-height:none!important;margin:0!important;padding:22px 16px 30px!important;
+  border-radius:0!important;box-shadow:none!important;overflow:visible!important;
+ }
+ #formModal.create-page-mode .close{position:sticky!important;top:0!important;float:right!important;z-index:3}
+ #mobileBottomNav .mobile-nav-create{transform:none!important;gap:3px!important;color:#858585!important}
+ #mobileBottomNav .mobile-nav-create .mobile-create-icon{
+  width:27px!important;height:27px!important;border-radius:8px!important;background:transparent!important;
+  color:currentColor!important;box-shadow:none!important
+ }
+ #mobileBottomNav .mobile-nav-create .mobile-create-icon svg{width:24px!important;height:24px!important}
+ #mobileBottomNav .mobile-nav-create small{color:inherit!important}
+ #mobileBottomNav .mobile-nav-create.active{color:#2F7772!important}
+}
