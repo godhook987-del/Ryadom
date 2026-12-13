@@ -1154,7 +1154,7 @@ $("navMessages").onclick=()=>{setMobileNavActive("messages");$("profilePage").cl
 $("navCreate").onclick=()=>{setMobileNavActive("create");openForm()};
 $("navProfile").onclick=()=>openAccount();
 $("navSettings").onclick=showSettingsPage;
-$("navNotifications").onclick=showNotificationsPage;
+
 $("openNotifications").onclick=showNotificationsPage;
 $("settingsBack").onclick=showHomePage;
 function openSettingsSection(section){
