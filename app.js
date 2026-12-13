@@ -67,6 +67,8 @@ function syncAuthUser(user){
  session=authUser?.id||"";
  const settingsLabel=$("navSettingsLabel");
  if(settingsLabel)settingsLabel.textContent=authUser?"Настройки":"Войти";
+ const topSettingsLabel=$("topSettingsLabel");if(topSettingsLabel)topSettingsLabel.textContent=authUser?"Настройки":"Войти";
+ const topSettingsButton=$("openSettingsTop");if(topSettingsButton)topSettingsButton.setAttribute("aria-label",authUser?"Настройки":"Войти");
  const settingsNav=$("navSettings");
  if(settingsNav)settingsNav.setAttribute("aria-label",authUser?"Настройки":"Войти");
  const settingsIcon=$("navSettingsIcon");
@@ -1134,7 +1136,7 @@ function populateListingSubcategories(selected=""){
 }
 $("categoryInput").addEventListener("change",()=>populateListingSubcategories());
 $("citySelect").addEventListener("change",()=>{const other=$("citySelect").value==="__custom__";$("cityOtherInput").classList.toggle("hidden",!other);$("cityOtherInput").required=other;if(!other){$("cityOtherInput").value=""}else{$("cityOtherInput").focus()}});
-$("openMessages").onclick=openMessages;$("openAccount").onclick=openAccount;$("closeAccount").onclick=showHomePage;$("openFormTop").onclick=()=>openForm();$("emptyAction").onclick=()=>openForm();$("closeForm").onclick=closeForm;$("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
+$("openMessages").onclick=openMessages;$("openAccount").onclick=openAccount;$("openSettingsTop").onclick=showSettingsPage;$("closeAccount").onclick=showHomePage;$("openFormTop").onclick=()=>openForm();$("emptyAction").onclick=()=>openForm();$("closeForm").onclick=closeForm;$("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
 $("homeLink").onclick=e=>{e.preventDefault();showHomePage()};$("searchInput").oninput=render;
 ["cityFilter","priceMin","priceMax","sortSelect"].forEach(id=>$(id).addEventListener("input",render));
 ["cityFilter","sortSelect"].forEach(id=>$(id).addEventListener("change",render));
