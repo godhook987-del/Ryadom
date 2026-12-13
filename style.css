@@ -1568,3 +1568,87 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 
 /* Mobile fix: a hidden messages layer must never cover the home page */
 @media(max-width:700px){.messages-page.hidden{display:none!important}}
+
+
+/* Мобильные сообщения: полноэкранный список, поиск и фильтры */
+@media(max-width:700px){
+ .messages-page{
+  inset:58px 0 calc(76px + env(safe-area-inset-bottom))!important;
+  padding:0!important;
+  background:#f7f8f6!important;
+ }
+ .messages-top{
+  min-height:42px!important;
+  margin:0!important;
+  padding:5px 12px!important;
+  background:#fff!important;
+  border-bottom:1px solid #e8ece8!important;
+ }
+ .messages-top>div,.messages-top>.messages-user{display:none!important}
+ .messages-back{
+  border:0!important;background:transparent!important;
+  padding:7px 4px!important;color:#276b68!important;
+  font-size:13px!important;
+ }
+ .messages-workspace{
+  display:block!important;width:100%!important;max-width:none!important;
+  height:calc(100% - 42px)!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+ }
+ .messages-sidebar,.messages-conversation{
+  width:100%!important;height:100%!important;min-height:0!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  background:#fff!important;
+ }
+ .messages-sidebar{display:flex!important;flex-direction:column!important}
+ .messages-tools{
+  flex:0 0 auto!important;padding:12px 14px 10px!important;
+  background:#fff!important;border-bottom:1px solid #eef0ed!important;
+ }
+ .messages-tools input{
+  display:block!important;width:100%!important;height:44px!important;
+  margin:0 0 10px!important;padding:0 14px 0 40px!important;
+  border:1px solid #e1e7e2!important;border-radius:12px!important;
+  background:#f5f7f5!important;color:#202522!important;
+  font-size:14px!important;outline:none!important;
+ }
+ .messages-tools input:focus{border-color:#2f7772!important;background:#fff!important}
+ .message-filters{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:7px!important;width:100%!important;
+ }
+ .message-filters button{
+  min-width:0!important;height:36px!important;padding:0 5px!important;
+  border:1px solid #e4e9e5!important;border-radius:9px!important;
+  background:#fff!important;color:#64706a!important;
+  font-size:11px!important;font-weight:700!important;white-space:nowrap!important;
+ }
+ .message-filters button.active{
+  border-color:#2f7772!important;background:#eaf3f0!important;color:#276b68!important;
+ }
+ .messages-sidebar-title{
+  flex:0 0 auto!important;padding:13px 15px 9px!important;
+  border:0!important;font-size:13px!important;color:#6b756f!important;
+ }
+ .messages-sidebar .chat-list{
+  display:block!important;flex:1 1 auto!important;min-height:0!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+  margin:0!important;padding:0!important;background:#fff!important;
+ }
+ .messages-sidebar .chat-preview{
+  width:100%!important;min-height:76px!important;padding:12px 15px!important;
+  gap:11px!important;border:0!important;border-bottom:1px solid #f0f2ef!important;
+  background:#fff!important;text-align:left!important;
+ }
+ .messages-sidebar .chat-preview.selected{background:#f2f7f4!important}
+ .messages-sidebar .chat-preview-main{gap:4px!important}
+ .messages-sidebar .chat-preview-main b{font-size:14px!important}
+ .messages-sidebar .chat-preview-main small{font-size:11px!important}
+ .messages-sidebar .chat-preview-main span{max-width:none!important;font-size:12px!important}
+ .messages-sidebar .chat-preview-side{display:flex!important;align-items:center!important;flex-direction:column!important}
+ .chat-unread-dot{display:block!important;width:9px!important;height:9px!important;border-radius:50%!important;background:#2f7772!important}
+ .messages-page .messages-empty{padding:25px 16px!important}
+ .messages-workspace.chat-active .messages-sidebar{display:none!important}
+ .messages-workspace:not(.chat-active) .messages-conversation{display:none!important}
+ .messages-conversation{padding:0 12px 10px!important}
+}
