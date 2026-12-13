@@ -466,6 +466,33 @@ async function ensureChatProfile(){
   if(error&&error.code!=="23505")throw error;
  }
 }
+const CHAT_IMAGE_PREFIX="[[RYADOM_CHAT_IMAGE]]";
+function parseChatMessageBody(body=""){
+ if(!String(body).startsWith(CHAT_IMAGE_PREFIX))return {text:String(body),imageUrl:""};
+ try{
+  const payload=JSON.parse(String(body).slice(CHAT_IMAGE_PREFIX.length));
+  const url=new URL(payload.url);
+  const allowedPrefix=SUPABASE_URL+"/storage/v1/object/public/listing-photos/";
+  if(!url.href.startsWith(allowedPrefix))return {text:"Изображение недоступно",imageUrl:""};
+  return {text:String(payload.caption||""),imageUrl:url.href};
+ }catch(e){return {text:"Изображение недоступно",imageUrl:""}}
+}
+async function uploadChatImage(file,userId,conversationId){
+ if(!file||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Прикрепить можно JPG, PNG или WebP.");
+ if(file.size>12*1024*1024)throw new Error("Изображение должно быть не больше 12 МБ.");
+ const dataUrl=await compressImage(file,1600,700*1024);
+ const blob=await fetch(dataUrl).then(response=>response.blob());
+ const path=`${userId}/chat/${conversationId}/${crypto.randomUUID()}.jpg`;
+ const {data,error}=await supabaseClient.storage.from("listing-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
+ if(error)throw error;
+ const {data:{publicUrl}}=supabaseClient.storage.from("listing-photos").getPublicUrl(data.path);
+ return {path:data.path,url:publicUrl};
+}
+async function removeChatImage(path){
+ if(!path)return;
+ const {error}=await supabaseClient.storage.from("listing-photos").remove([path]);
+ if(error)console.warn("Chat image cleanup failed:",error.message);
+}
 async function loadChatData(){
  const u=currentUser();if(!u)return;
  await ensureChatProfile();
@@ -490,8 +517,8 @@ async function loadChatData(){
  profileRows.forEach(p=>{let local=users.find(x=>x.id===p.id);if(local)local.name=p.display_name||local.name;else users.push({id:p.id,name:p.display_name||"Пользователь",email:"",phone:"",avatar:""})});
  const readMessageIds=new Set(JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]"));
  messages=rows.map(m=>{
-  const c=chatConversations.find(x=>x.id===m.conversation_id);
-  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:m.body,createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
+  const c=chatConversations.find(x=>x.id===m.conversation_id),parsed=parseChatMessageBody(m.body);
+  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:parsed.text,imageUrl:parsed.imageUrl,createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
  });
  updateMessageCount();
 }
@@ -675,9 +702,28 @@ function renderMessagesPage(){
    }catch(err){console.error("Conversation hide failed:",err);alert("Не удалось удалить диалог. Попробуй ещё раз.");}
    finally{const b=page.querySelector("#confirmDeleteConversation");if(b){b.disabled=false;b.textContent="Удалить"}}
   });
+  let selectedChatImage=null,selectedChatImagePreviewUrl="";
+  const imageInput=page.querySelector("#chatImageInput"),attachButton=page.querySelector("#chatAttachButton"),imagePreview=page.querySelector("#chatImagePreview");
+  const clearChatImage=()=>{
+   if(selectedChatImagePreviewUrl)URL.revokeObjectURL(selectedChatImagePreviewUrl);
+   selectedChatImage=null;selectedChatImagePreviewUrl="";
+   if(imagePreview){imagePreview.innerHTML="";imagePreview.classList.add("hidden")}
+   if(imageInput)imageInput.value="";
+  };
+  if(attachButton&&imageInput)attachButton.onclick=()=>imageInput.click();
+  if(imageInput)imageInput.onchange=()=>{
+   const file=imageInput.files?.[0];if(!file)return;
+   if(!["image/jpeg","image/png","image/webp"].includes(file.type)){alert("Выбери изображение JPG, PNG или WebP.");imageInput.value="";return}
+   if(file.size>12*1024*1024){alert("Изображение должно быть не больше 12 МБ.");imageInput.value="";return}
+   clearChatImage();selectedChatImage=file;selectedChatImagePreviewUrl=URL.createObjectURL(file);
+   imagePreview.innerHTML='<img src="'+selectedChatImagePreviewUrl+'" alt="Предпросмотр изображения"><span>'+escapeHtml(file.name)+'</span><button type="button" id="removeChatImage" aria-label="Убрать изображение">×</button>';
+   imagePreview.classList.remove("hidden");
+   imagePreview.querySelector("#removeChatImage").onclick=clearChatImage;
+  };
   const form=$("chatFormPage");if(form)form.onsubmit=async e=>{
-   e.preventDefault();const field=$("chatInputPage"),value=field.value.trim();if(!value||!activeChat)return;
-   const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
+   e.preventDefault();const field=$("chatInputPage"),value=field.value.trim(),imageFile=selectedChatImage;if((!value&&!imageFile)||!activeChat)return;
+   const submit=form.querySelector('button[type="submit"]'),attach=page.querySelector("#chatAttachButton");submit.disabled=true;if(attach)attach.disabled=true;
+   let uploadedImage=null;
    try{
     const {listingId,otherId}=activeChat;
     let conv=chatConversations.find(c=>String(c.listing_id)===String(listingId)&&((c.buyer_id===u.id&&c.seller_id===otherId)||(c.buyer_id===otherId&&c.seller_id===u.id)));
@@ -690,21 +736,33 @@ function renderMessagesPage(){
       if(found.error)throw found.error;conv=found.data;
      }else if(error)throw error;else conv=data;
     }
-    const {error}=await supabaseClient.from("messages").insert({conversation_id:conv.id,sender_id:u.id,body:value});
+    let body=value;
+    if(imageFile){
+     uploadedImage=await uploadChatImage(imageFile,u.id,conv.id);
+     body=CHAT_IMAGE_PREFIX+JSON.stringify({url:uploadedImage.url,caption:value});
+    }
+    const {error}=await supabaseClient.from("messages").insert({conversation_id:conv.id,sender_id:u.id,body});
     if(error)throw error;
-    field.value="";await loadChatData();activeChat={listingId,otherId};mobileChatList=false;renderMessagesPage();
-   }catch(err){console.error("Message send failed:",err);alert("Не удалось отправить сообщение: "+(err.message||"проверь подключение и права доступа."));}
-   finally{const b=$("chatFormPage")?.querySelector('button[type="submit"]');if(b)b.disabled=false;}
+    field.value="";clearChatImage();await loadChatData();activeChat={listingId,otherId,conversationId:conv.id};mobileChatList=false;renderMessagesPage();
+   }catch(err){if(uploadedImage?.path)await removeChatImage(uploadedImage.path);console.error("Message send failed:",err);alert("Не удалось отправить сообщение: "+(err.message||"проверь подключение и права доступа."));}
+   finally{const b=$("chatFormPage")?.querySelector('button[type="submit"]');if(b)b.disabled=false;const a=page.querySelector("#chatAttachButton");if(a)a.disabled=false;}
   };
   const back=$("backToDialogs");if(back)back.onclick=()=>{mobileChatList=true;renderMessagesPage()};
   const thread=$("chatThreadPage");if(thread)thread.scrollTop=thread.scrollHeight;
  }
+function renderChatMessage(m,u){
+ const image=m.imageUrl?'<a class="chat-image-link" href="'+escapeHtml(m.imageUrl)+'" target="_blank" rel="noopener noreferrer"><img class="chat-message-image" src="'+escapeHtml(m.imageUrl)+'" alt="Изображение в сообщении" loading="lazy"></a>':"";
+ const caption=m.text?'<div>'+escapeHtml(m.text)+'</div>':"";
+ const time=new Date(m.createdAt).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+ const receipt=m.fromId===u.id?' · '+(m.readAt?"Прочитано":"Не прочитано"):"";
+ return '<div class="chat-bubble '+(m.fromId===u.id?"mine":"theirs")+'">'+image+caption+'<small>'+time+receipt+'</small></div>';
+}
 function renderConversation(c,u){
  const otherId=c.buyer_id===u.id?c.seller_id:c.buyer_id;
  const listingId=c.listing_id;
  const thread=messages.filter(m=>m.conversationId===c.conversationId).sort((a,b)=>a.createdAt-b.createdAt);
  const other=c.other||users.find(x=>x.id===otherId),listing=c.listing||listings.find(x=>String(x.id)===String(listingId));
- return `<div class="conversation-head"><button class="back-to-dialogs" id="backToDialogs">← Диалоги</button><div class="chat-avatar large">${escapeHtml((other?.name||"П").trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(other?.name||"Пользователь")}</b><small>${escapeHtml(listing?.title||"Объявление удалено")}</small></div></div><div class="conversation-listing">Объявление: <b>${escapeHtml(listing?.title||"Объявление удалено")}</b></div><div class="chat-thread" id="chatThreadPage">${thread.length?thread.map(m=>`<div class="chat-bubble ${m.fromId===u.id?"mine":"theirs"}"><div>${escapeHtml(m.text)}</div><small>${new Date(m.createdAt).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${m.fromId===u.id?` · ${m.readAt?"Прочитано":"Не прочитано"}`:""}</small></div>`).join(""):`<p class="messages-empty">Начни переписку — напиши первое сообщение.</p>`}</div><form id="chatFormPage" class="chat-form"><input id="chatInputPage" maxlength="1000" required placeholder="Напиши сообщение…" autocomplete="off"><button class="primary" type="submit">Отправить</button></form><p class="small-note">Сообщения сохраняются в защищённой базе и доступны обоим участникам.</p>`;
+ return `<div class="conversation-head"><button class="back-to-dialogs" id="backToDialogs">← Диалоги</button><div class="chat-avatar large">${escapeHtml((other?.name||"П").trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(other?.name||"Пользователь")}</b><small>${escapeHtml(listing?.title||"Объявление удалено")}</small></div></div><div class="conversation-listing">Объявление: <b>${escapeHtml(listing?.title||"Объявление удалено")}</b></div><div class="chat-thread" id="chatThreadPage">${thread.length?thread.map(m=>renderChatMessage(m,u)).join(""):`<p class="messages-empty">Начни переписку — напиши первое сообщение.</p>`}</div><form id="chatFormPage" class="chat-form"><div id="chatImagePreview" class="chat-image-preview hidden"></div><div class="chat-composer"><button type="button" class="chat-attach-button" id="chatAttachButton" aria-label="Прикрепить изображение" title="Прикрепить изображение"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1 12 20.5a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input id="chatImageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><input id="chatInputPage" maxlength="1000" placeholder="Напиши сообщение…" autocomplete="off"><button class="primary" type="submit">Отправить</button></div></form><p class="small-note">Сообщения сохраняются в защищённой базе и доступны обоим участникам.</p>`;
 }
 async function openMessages(){sessionStorage.setItem('ryadom_last_page','messages');if(!currentUser()){openAccount();return}$("notificationsPage").classList.add("hidden");activeChat=null;mobileChatList=true;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");try{await loadChatData();renderMessagesPage()}catch(e){console.error("Chat load failed:",e);$("messagesPage").innerHTML='<p class="messages-empty">Не удалось загрузить сообщения: '+escapeHtml(e.message||"ошибка подключения")+'</p>';}}
 async function openChat(listingId,otherId){
