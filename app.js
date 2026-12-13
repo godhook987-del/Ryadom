@@ -263,7 +263,7 @@ function render(){
  listingsEl.innerHTML="";
  shown.forEach(item=>{
   const card=document.createElement("article");card.className="listing listing-redesign";if(currentView==="moderation"&&isModerator)card.classList.add("moderation-card");const saved=favorites.includes(item.id);
-  card.innerHTML=`${item.status==="pending_review"?`<span class="status-pill">На проверке</span>`:item.status==="rejected"?`<span class="status-pill paused">Отклонено</span>`:""}<div class="listing-photo-wrap">${item.photo?`<img class="listing-photo" src="${item.photo}" alt="${escapeHtml(item.title)}">`:`<div class="listing-photo listing-photo-empty"><span>＋</span></div>`}<button class="favorite listing-favorite ${saved?"saved":""}" aria-label="${saved?"Убрать из избранного":"В избранное"}">${saved?"♥":"♡"}</button></div><div class="listing-info"><div class="listing-category">${escapeHtml(item.category||"Другое")}${item.subcategory?` <span>· ${escapeHtml(item.subcategory)}</span>`:""}</div><div class="listing-price">${money(item.price)}</div><div class="listing-title">${escapeHtml(item.title)}</div><div class="listing-footer"><span class="listing-city">${escapeHtml(item.city||"Местоположение не указано")}</span><span class="listing-date">${escapeHtml(item.date||"Недавно")}</span></div>${currentView==="moderation"&&isModerator?`${item.moderationFlags?.length?`<div class="moderation-flags"><b>Автопроверка текста: нужна проверка</b><ul>${item.moderationFlags.map(flag=>`<li>${escapeHtml(flag)}</li>`).join("")}</ul></div>`:`<div class="moderation-flags clear">Автопроверка текста: совпадений по фильтру не найдено</div>`}<div class="moderation-flags">${item.photo?`Фото: ${item.photoReviewStatus==="approved"?"проверено":item.photoReviewStatus==="rejected"?"отклонено":"нужно визуально проверить"}`:"Фото не приложено"}</div>${item.photoModerationResult?`<div class="moderation-flags"><b>Результат AI-проверки (не заменяет решение модератора):</b><pre class="moderation-ai-result">${escapeHtml(JSON.stringify(item.photoModerationResult.result,null,2).slice(0,1400))}</pre><small>Проверено: ${escapeHtml(new Date(item.photoModerationResult.checkedAt).toLocaleString("ru-RU"))}</small></div>`:item.photo?`<div class="moderation-flags">Результат AI-проверки пока не сохранён.</div>`:""}<div class="moderation-actions"><button type="button" class="secondary moderation-recheck" ${item.photo?"":"disabled"}>Проверить фото ещё раз</button><button type="button" class="primary moderation-approve">Одобрить</button><button type="button" class="danger moderation-reject">Отклонить</button></div>`:""}</div>`;
+  card.innerHTML=`${item.status==="pending_review"?`<span class="status-pill">На проверке</span>`:item.status==="rejected"?`<span class="status-pill paused">Отклонено</span>`:item.status==="withdrawn"?`<span class="status-pill paused">Отменено</span>`:""}<div class="listing-photo-wrap">${item.photo?`<img class="listing-photo" src="${item.photo}" alt="${escapeHtml(item.title)}">`:`<div class="listing-photo listing-photo-empty"><span>＋</span></div>`}<button class="favorite listing-favorite ${saved?"saved":""}" aria-label="${saved?"Убрать из избранного":"В избранное"}">${saved?"♥":"♡"}</button></div><div class="listing-info"><div class="listing-category">${escapeHtml(item.category||"Другое")}${item.subcategory?` <span>· ${escapeHtml(item.subcategory)}</span>`:""}</div><div class="listing-price">${money(item.price)}</div><div class="listing-title">${escapeHtml(item.title)}</div><div class="listing-footer"><span class="listing-city">${escapeHtml(item.city||"Местоположение не указано")}</span><span class="listing-date">${escapeHtml(item.date||"Недавно")}</span></div>${currentView==="moderation"&&isModerator?`${item.moderationFlags?.length?`<div class="moderation-flags"><b>Автопроверка текста: нужна проверка</b><ul>${item.moderationFlags.map(flag=>`<li>${escapeHtml(flag)}</li>`).join("")}</ul></div>`:`<div class="moderation-flags clear">Автопроверка текста: совпадений по фильтру не найдено</div>`}<div class="moderation-flags">${item.photo?`Фото: ${item.photoReviewStatus==="approved"?"проверено":item.photoReviewStatus==="rejected"?"отклонено":"нужно визуально проверить"}`:"Фото не приложено"}</div>${item.photoModerationResult?`<div class="moderation-flags"><b>Результат AI-проверки (не заменяет решение модератора):</b><pre class="moderation-ai-result">${escapeHtml(JSON.stringify(item.photoModerationResult.result,null,2).slice(0,1400))}</pre><small>Проверено: ${escapeHtml(new Date(item.photoModerationResult.checkedAt).toLocaleString("ru-RU"))}</small></div>`:item.photo?`<div class="moderation-flags">Результат AI-проверки пока не сохранён.</div>`:""}<div class="moderation-actions"><button type="button" class="secondary moderation-recheck" ${item.photo?"":"disabled"}>Проверить фото ещё раз</button><button type="button" class="primary moderation-approve">Одобрить</button><button type="button" class="danger moderation-reject">Отклонить</button></div>`:""}</div>`;
   card.querySelector(".favorite").addEventListener("click",e=>{e.stopPropagation();toggleFavorite(item.id)});
   const approve=card.querySelector(".moderation-approve"),reject=card.querySelector(".moderation-reject");
   if(approve)approve.onclick=async e=>{e.stopPropagation();await setListingModerationStatus(item.id,"published",approve)};
@@ -327,7 +327,7 @@ function showDetails(item){
 
     <button class="primary full" id="detailFavorite">${favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"}</button>
    </div>
-   ${mine?`<div class="seller-card owner-card"><p class="eyebrow">УПРАВЛЕНИЕ</p><button class="secondary full" id="editListing">Редактировать</button><button class="secondary full" id="toggleStatus">${item.status==="paused"?"Вернуть в публикацию":"Снять с публикации"}</button><button class="primary full" id="bumpListing">Поднять объявление</button><button class="danger full" id="deleteListing">Удалить объявление</button></div>`:""}
+   ${mine?`<div class="seller-card owner-card"><p class="eyebrow">УПРАВЛЕНИЕ</p><button class="secondary full" id="editListing">Редактировать</button><button class="secondary full" id="toggleStatus">${item.status==="paused"?"Вернуть в публикацию":"Снять с публикации"}</button><button class="primary full" id="bumpListing">Поднять объявление</button>${item.status==="pending_review"?'<button class="danger full" id="withdrawListing">Отменить объявление</button>':''}</div>`:""}
   </aside>
  </div>`;
  document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState").forEach(el=>el.classList.add("hidden"));
@@ -393,7 +393,23 @@ function showDetails(item){
   $("toggleStatus").onclick=()=>{item.status=item.status==="paused"?"active":"paused";save();closeDetailPage();render()};
   $("bumpListing").onclick=()=>{item.bumpedAt=Date.now();listings=listings.filter(x=>x.id!==item.id);listings.unshift(item);save();closeDetailPage();render();};
   $("editListing").onclick=()=>{closeDetailPage();openForm(item)};
-  $("deleteListing").onclick=()=>{if(confirm("Удалить это объявление?")){listings=listings.filter(x=>x.id!==item.id);favorites=favorites.filter(x=>x!==item.id);save();closeDetailPage();render()}};
+  const withdrawButton=$("withdrawListing");
+  if(withdrawButton)withdrawButton.onclick=async()=>{
+   if(!confirm("Отменить объявление? Оно исчезнет из проверки, но останется в истории аккаунта."))return;
+   withdrawButton.disabled=true;withdrawButton.textContent="Отменяем…";
+   try{
+    const {data,error}=await supabaseClient.from("listings").update({status:"withdrawn"}).eq("id",item.id).eq("owner_id",user.id).eq("status","pending_review").select("id").single();
+    if(error)throw error;
+    if(!data)throw new Error("Объявление уже нельзя отменить.");
+    await loadListingsFromSupabase();
+    favorites=favorites.filter(x=>String(x)!==String(item.id));save();
+    closeDetailPage();currentView="mine";render();
+   }catch(err){
+    console.error("Listing withdrawal failed:",err);
+    alert("Не удалось отменить объявление: "+(err.message||"ошибка"));
+    withdrawButton.disabled=false;withdrawButton.textContent="Отменить объявление";
+   }
+  };
  }
  window.scrollTo({top:0,behavior:"instant"});
 }
