@@ -497,8 +497,20 @@ async function openChat(listingId,otherId){
   if(String(sellerId)===String(u.id))throw new Error("Это твоё объявление. Написать самому себе нельзя.");
   activeChat={listingId,otherId:sellerId};
   await loadChatData();
-  const exists=chatConversations.some(c=>String(c.listing_id)===String(listingId)&&((c.buyer_id===u.id&&c.seller_id===sellerId)||(c.buyer_id===sellerId&&c.seller_id===u.id)));
-  if(!exists&&listing.status!=="published")throw new Error("Объявление ещё не опубликовано, поэтому написать продавцу пока нельзя.");
+  let conv=chatConversations.find(c=>String(c.listing_id)===String(listingId)&&c.buyer_id===u.id&&c.seller_id===sellerId)
+    ||chatConversations.find(c=>String(c.listing_id)===String(listingId)&&c.buyer_id===sellerId&&c.seller_id===u.id);
+  if(!conv){
+   if(listing.status!=="published")throw new Error("Объявление ещё не опубликовано, поэтому написать продавцу пока нельзя.");
+   const {data,error}=await supabaseClient.from("conversations")
+    .insert({listing_id:listingId,buyer_id:u.id,seller_id:sellerId})
+    .select("id,listing_id,buyer_id,seller_id,created_at").single();
+   if(error&&error.code==="23505"){
+    const found=await supabaseClient.from("conversations").select("id,listing_id,buyer_id,seller_id,created_at")
+     .eq("listing_id",listingId).eq("buyer_id",u.id).single();
+    if(found.error)throw found.error;conv=found.data;
+   }else if(error)throw error;else conv=data;
+   chatConversations=[conv,...chatConversations.filter(c=>c.id!==conv.id)];
+  }
   renderMessagesPage();
  }catch(e){console.error("Chat open failed:",e);$("messagesPage").innerHTML='<div class="messages-empty">Не удалось открыть чат: '+escapeHtml(e.message||"ошибка доступа")+'</div>';}
 }
