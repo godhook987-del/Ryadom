@@ -2724,3 +2724,7 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
 @media (min-width:701px){
  .messages-page.hidden{display:none!important}
 }
+
+
+/* Нижнее меню отключено: навигация выполняется только через верхнюю панель. */
+#mobileBottomNav{display:none!important;visibility:hidden!important;pointer-events:none!important}
