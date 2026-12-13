@@ -2070,3 +2070,14 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 @media(max-width:700px){
  .mobile-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));}
 }
+
+
+/* Restore centered, evenly spaced five-button mobile navigation */
+@media (max-width:700px){
+ #mobileBottomNav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;justify-items:stretch!important;align-items:center!important;left:0!important;right:0!important;width:100%!important;box-sizing:border-box!important;padding-left:5px!important;padding-right:5px!important;}
+ #mobileBottomNav>.mobile-nav-item{width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;justify-self:stretch!important;align-self:center!important;}
+ #mobileBottomNav>.mobile-nav-create{transform:translateY(-7px)!important;}
+ #mobileBottomNav>.mobile-nav-item:not(.mobile-nav-create){transform:none!important;}
+ #mobileBottomNav .mobile-nav-icon,#mobileBottomNav .mobile-create-icon{margin-left:auto!important;margin-right:auto!important;}
+ #mobileBottomNav .mobile-nav-item small{display:block!important;text-align:center!important;}
+}
