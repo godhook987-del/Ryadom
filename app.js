@@ -1092,7 +1092,7 @@ function openAccount(){
    }else{
     const {data,error}=await supabaseClient.auth.signInWithPassword({email,password,options:{captchaToken}});
     if(error)throw error;
-    syncAuthUser(data.user);openAccount();render();
+    syncAuthUser(data.user);showHomePage();render();
    }
   }catch(err){
    const msg=String(err?.message||"Неизвестная ошибка");
