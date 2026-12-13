@@ -994,8 +994,9 @@ function addPasswordEye(input){
  input.dataset.eyeReady="1";
  const wrap=document.createElement("span");wrap.className="password-input-wrap";
  input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
- const eye=document.createElement("button");eye.type="button";eye.className="password-eye";eye.textContent="◉";eye.setAttribute("aria-label","Показать пароль");eye.setAttribute("aria-pressed","false");
- eye.onclick=()=>{const show=input.type==="password";input.type=show?"text":"password";eye.textContent=show?"◉":"◎";eye.setAttribute("aria-label",show?"Скрыть пароль":"Показать пароль");eye.setAttribute("aria-pressed",String(show));input.focus()};
+ const eye=document.createElement("button");eye.type="button";eye.className="password-eye";eye.setAttribute("aria-label","Показать пароль");eye.setAttribute("aria-pressed","false");
+ eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.2 12s3.5-6.2 9.8-6.2S21.8 12 21.8 12 18.3 18.2 12 18.2 2.2 12 2.2 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+ eye.onclick=()=>{const show=input.type==="password";input.type=show?"text":"password";eye.setAttribute("aria-label",show?"Скрыть пароль":"Показать пароль");eye.setAttribute("aria-pressed",String(show));input.focus()};
  wrap.appendChild(eye);
 }
 // Поиск — главный элемент. Дополнительные параметры собраны в раскрываемых фильтрах.
