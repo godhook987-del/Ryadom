@@ -1607,7 +1607,9 @@ if(listingId){
  if(currentCategory!=="Все")renderElectronicsSubcategories();
 }
 async function initializeSupabaseAuth(){
+ // Главная страница остаётся видимой, пока восстанавливается сессия.
  document.documentElement.classList.remove('restore-account-page');
+ $("wrap")?.classList.remove("subpage-hidden");
  try{
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
@@ -1646,6 +1648,8 @@ async function initializeSupabaseAuth(){
    render();updateMessageCount();
   });
  }catch(err){
+  document.documentElement.classList.remove("restore-account-page");
+  $("wrap")?.classList.remove("subpage-hidden");
   syncAuthUser(null);
   render();
   document.documentElement.classList.remove("auth-profile-pending");
