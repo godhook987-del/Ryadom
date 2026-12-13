@@ -1607,9 +1607,11 @@ if(listingId){
  if(currentCategory!=="Все")renderElectronicsSubcategories();
 }
 async function initializeSupabaseAuth(){
- // Главная страница остаётся видимой, пока восстанавливается сессия.
- document.documentElement.classList.remove('restore-account-page');
+ // После полной загрузки всегда показываем каталог; старое состояние вкладки не должно скрывать главную.
+ document.documentElement.classList.remove("restore-account-page");
  $("wrap")?.classList.remove("subpage-hidden");
+ ["profilePage","settingsPage","messagesPage","notificationsPage"].forEach(id=>$(id)?.classList.add("hidden"));
+ document.body.classList.remove("messages-open");
  try{
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
@@ -1621,14 +1623,8 @@ async function initializeSupabaseAuth(){
   const previousOrientation=sessionStorage.getItem("ryadom_view_orientation");
   const orientationChanged=Boolean(previousOrientation&&previousOrientation!==currentOrientation);
   sessionStorage.setItem("ryadom_view_orientation",currentOrientation);
-  const savedPage=sessionStorage.getItem("ryadom_last_page");
+  // Не открываем автоматически профиль, настройки или сообщения из прошлого сеанса.
   sessionStorage.removeItem("ryadom_last_page");
-  if(!orientationChanged&&!listingId){
-   if(savedPage==='profile'&&currentUser())openAccount();
-   else if(savedPage==='settings'&&currentUser())showSettingsPage();
-   // Сообщения открываются только по нажатию пользователя, не автоматически после поворота.
-   else if(savedPage==='notifications'&&currentUser())showNotificationsPage();
-  }
   document.documentElement.classList.remove('restore-account-page');
   if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime();await loadNotifications();subscribeNotificationRealtime()}catch(chatError){console.warn("Chat/notification initialization:",chatError)}}
   await refreshModeratorAccess();
