@@ -69,6 +69,8 @@ function syncAuthUser(user){
  if(settingsLabel)settingsLabel.textContent=authUser?"Настройки":"Войти";
  const settingsNav=$("navSettings");
  if(settingsNav)settingsNav.setAttribute("aria-label",authUser?"Настройки":"Войти");
+ const settingsIcon=$("navSettingsIcon");
+ if(settingsIcon)settingsIcon.innerHTML=authUser?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7L6.3 16l1.4-1.1.1-.1a7 7 0 0 1 0-1.8l-.1-.1L6.3 11l1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8H14l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1-.1.1a7 7 0 0 1 0 1.8Z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H5v18h8"/><path d="M10 12h11m-4-4 4 4-4 4"/></svg>';
  if(authUser){
   const profile=users.find(u=>u.id===authUser.id);
   if(profile){profile.email=authUser.email||profile.email;profile.name=authUser.user_metadata?.display_name||profile.name||authUser.email?.split("@")[0]||"Пользователь";profile.phone=authUser.user_metadata?.phone||profile.phone||"";profile.about=authUser.user_metadata?.about||profile.about||"";delete profile.password;}
