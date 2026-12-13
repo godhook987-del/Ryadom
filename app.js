@@ -1146,38 +1146,35 @@ $("categoryInput").addEventListener("change",()=>populateListingSubcategories())
 $("citySelect").addEventListener("change",()=>{const other=$("citySelect").value==="__custom__";$("cityOtherInput").classList.toggle("hidden",!other);$("cityOtherInput").required=other;if(!other){$("cityOtherInput").value=""}else{$("cityOtherInput").focus()}});
 $("openMessages").onclick=openMessages;
 const profileMenu=$("profileDropdown");
-let profileMenuButton=$("openAccount");
-if(profileMenuButton){
- const cleanButton=profileMenuButton.cloneNode(true);
- profileMenuButton.replaceWith(cleanButton);
- profileMenuButton=cleanButton;
-}
 function closeProfileMenu(){
  profileMenu?.classList.add("hidden");
- profileMenuButton?.setAttribute("aria-expanded","false");
+ $("openAccount")?.setAttribute("aria-expanded","false");
 }
 function openProfileMenuTab(tabId){
  closeProfileMenu();
  if(tabId==="profileTabInfo"||tabId==="profileTabReviews"){
   openAccount();
-  requestAnimationFrame(()=>{const tab=$(tabId);if(tab)tab.click();});
+  requestAnimationFrame(()=>$(tabId)?.click());
  }
 }
-if(profileMenuButton&&profileMenu){
- profileMenuButton.onclick=event=>{
+document.addEventListener("click",event=>{
+ const accountButton=event.target.closest("#openAccount");
+ const menuItem=event.target.closest("#profileDropdown button[id^='profileMenu']");
+ if(accountButton){
   if(window.matchMedia("(max-width:700px)").matches){openAccount();return;}
   event.preventDefault();
   event.stopPropagation();
-  const isHidden=profileMenu.classList.contains("hidden");
-  profileMenu.classList.toggle("hidden",!isHidden);
-  profileMenuButton.setAttribute("aria-expanded",String(isHidden));
- };
- profileMenu.onclick=event=>{
-  const item=event.target.closest("button[id^='profileMenu']");
-  if(!item)return;
+  const menu=$("profileDropdown");
+  if(!menu)return;
+  const shouldOpen=menu.classList.contains("hidden");
+  menu.classList.toggle("hidden",!shouldOpen);
+  accountButton.setAttribute("aria-expanded",String(shouldOpen));
+  return;
+ }
+ if(menuItem){
   event.preventDefault();
   event.stopPropagation();
-  switch(item.id){
+  switch(menuItem.id){
    case "profileMenuAbout":openProfileMenuTab("profileTabInfo");break;
    case "profileMenuReviews":openProfileMenuTab("profileTabReviews");break;
    case "profileMenuListings":
@@ -1190,12 +1187,11 @@ if(profileMenuButton&&profileMenu){
     (async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return;}syncAuthUser(null);showHomePage();render();})();
     break;
   }
- };
- document.addEventListener("click",event=>{
-  if(!event.target.closest("#openAccount")&&!event.target.closest("#profileDropdown"))closeProfileMenu();
- });
- document.addEventListener("keydown",event=>{if(event.key==="Escape")closeProfileMenu();});
-}
+  return;
+ }
+ if(!event.target.closest("#profileDropdown"))closeProfileMenu();
+},true);
+document.addEventListener("keydown",event=>{if(event.key==="Escape")closeProfileMenu();});
 $("closeAccount").onclick=showHomePage;$("closeAccount").onclick=showHomePage;$("openFormTop").onclick=()=>openForm();$("emptyAction").onclick=()=>openForm();$("closeForm").onclick=closeForm;$("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
 $("homeLink").onclick=e=>{e.preventDefault();showHomePage()};$("searchInput").oninput=render;
 ["cityFilter","priceMin","priceMax","sortSelect"].forEach(id=>$(id).addEventListener("input",render));
