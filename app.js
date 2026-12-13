@@ -947,7 +947,7 @@ async function openChat(listingId,otherId){
   $("messagesPage").innerHTML='<div class="messages-empty">Не удалось открыть чат: '+escapeHtml(e.message||"ошибка доступа")+'</div>';
  }
 }
-function closeMessagesPage(){document.body.classList.remove("messages-open");$("messagesPage").classList.add("hidden");activeChat=null;mobileChatList=false}
+function closeMessagesPage(){document.body.classList.remove("messages-open");$("messagesPage").classList.add("hidden");activeChat=null;mobileChatList=false;showHomePage()}
 
 function openForm(item=null){
  if(!currentUser()){openAccount();return}
