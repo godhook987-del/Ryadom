@@ -1581,3 +1581,8 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
  .messages-conversation .chat-form .chat-attach-button{flex-basis:38px!important;min-width:38px!important;width:38px!important;height:43px!important}
  .chat-image-message{max-height:240px}
 }
+/* Важно: закрытая страница сообщений не должна перекрывать сайт */
+@media(max-width:700px){
+ .messages-page.hidden{display:none!important}
+ .messages-page:not(.hidden){display:flex!important}
+}
