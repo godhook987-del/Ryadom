@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#276B68">
   <title>Рядом — объявления</title>
   <script>
+    document.documentElement.classList.add("auth-profile-pending");
     try {
       const page = sessionStorage.getItem("ryadom_last_page");
       if (!location.hash.startsWith("#listing") && ["profile","settings","messages","notifications"].includes(page)) {
