@@ -1413,13 +1413,10 @@ async function initializeSupabaseAuth(){
   });
  }catch(err){
   console.error("Supabase Auth initialization failed:",err);
-  alert("Не удалось подключиться к авто if(listingId){const linkedListing=listings.find(x=>String(x.id)===listingId);if(linkedListing)showDetails(linkedListing);}ings.find(x=>String(x.id)===listingId);if(linkedListing)showDetails(linkedListing);}
- else {
-  const savedPage=sessionStorage.getItem('ryadom_last_page');
-  if(savedPage==='profile'&&currentUser())openAccount();
-  else if(savedPage==='settings'&&currentUser())showSettingsPage();
-  else if(savedPage==='messages'&&currentUser())openMessages();
-  else if(savedPage==='notifications'&&currentUser())showNotificationsPage();
+  alert("Не удалось подключиться к авторизации. Проверь подключение к интернету и настройки Supabase.");
  }
+ try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err);alert("Не удалось загрузить объявления из базы: "+(err.message||"проверь RLS-политики таблицы listings."))}
+ render();updateMessageCount();
+ if(listingId){const linkedListing=listings.find(x=>String(x.id)===listingId);if(linkedListing)showDetails(linkedListing);}
 }
 initializeSupabaseAuth();
