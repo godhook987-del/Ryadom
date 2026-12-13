@@ -2126,3 +2126,11 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
  .topbar .profile-menu-wrap .desktop-profile-circle{position:relative;z-index:61;pointer-events:auto!important;cursor:pointer!important}
  .topbar .profile-dropdown{z-index:62;pointer-events:auto}
 }
+
+
+/* Desktop profile menu stays above every page layer */
+@media(min-width:701px){
+ .topbar{position:sticky!important;z-index:1000!important}
+ .topbar .profile-menu-wrap{position:relative!important;z-index:1001!important}
+ .topbar .profile-dropdown{z-index:1002!important}
+}
