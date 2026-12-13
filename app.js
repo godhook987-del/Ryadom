@@ -267,7 +267,9 @@ function render(){
     q:$("searchInput").value,city:$("cityFilter").value,customCity:$("customCityFilter").value,
     min:$("priceMin").value,max:$("priceMax").value,sort:$("sortSelect").value,scroll:String(window.scrollY)
    });
-   const target=location.href.split("#")[0]+"#"+params.toString();location.href=target;
+   detailReturnState={view:currentView,category:currentCategory,subcategory:currentSubcategory,q:$("searchInput").value,city:$("cityFilter").value,customCity:$("customCityFilter").value,min:$("priceMin").value,max:$("priceMax").value,sort:$("sortSelect").value,scroll:String(window.scrollY||0)};
+   history.pushState(null,"",location.pathname+location.search+"#"+params.toString());
+   showDetails(item);
   });listingsEl.appendChild(card);
  });
  $("emptyState").classList.toggle("hidden",shown.length>0);
@@ -1213,7 +1215,9 @@ function openAccount(){
     content.querySelectorAll("[data-profile-listing]").forEach(button=>button.onclick=()=>{
      const item=ownListings.find(x=>String(x.id)===button.dataset.profileListing);if(!item)return;
      const params=new URLSearchParams({listing:String(item.id),category:"Все",subcategory:"",view:"mine",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"});
-     location.href=location.href.split("#")[0]+"#"+params.toString();
+     detailReturnState={view:"mine",category:"Все",subcategory:"",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"};
+     history.pushState(null,"",location.pathname+location.search+"#"+params.toString());
+     showDetails(item);
     });
    }else{
     content.innerHTML='<div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>Здесь будут отображаться отзывы других пользователей после завершённых сделок.</p></div>';
