@@ -1652,3 +1652,47 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
  .messages-workspace:not(.chat-active) .messages-conversation{display:none!important}
  .messages-conversation{padding:0 12px 10px!important}
 }
+
+
+/* Аккуратное действие удаления диалога */
+.chat-preview-wrap{position:relative;display:flex;align-items:stretch;min-width:0;border-bottom:1px solid #f0f0ed;background:#fff}
+.chat-preview-wrap .chat-preview{flex:1;min-width:0;border:0!important;border-radius:0!important;border-bottom:0!important}
+.chat-delete-trigger{
+ flex:0 0 38px;align-self:center;width:34px;height:34px;margin:0 8px 0 0;
+ display:grid;place-items:center;border:0;border-radius:10px;
+ background:transparent;color:#89938d;font-size:17px;font-weight:800;
+ letter-spacing:1px;cursor:pointer;transition:background .18s ease,color .18s ease;
+}
+.chat-delete-trigger:hover,.chat-delete-trigger:focus-visible{background:#fbeeed;color:#b64b45;outline:none}
+.conversation-delete-backdrop{
+ position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+ padding:20px;background:rgba(20,29,26,.42);backdrop-filter:blur(4px);
+}
+.conversation-delete-backdrop.hidden{display:none!important}
+.conversation-delete-card{
+ width:min(100%,360px);padding:26px 24px 20px;border:1px solid #e8ece8;
+ border-radius:22px;background:#fff;box-shadow:0 22px 70px #14231f30;text-align:center;
+}
+.delete-dialog-icon{
+ width:52px;height:52px;margin:0 auto 15px;display:grid;place-items:center;
+ border-radius:17px;background:#fcefed;color:#b64b45;font-size:25px;
+}
+.conversation-delete-card h2{margin:0 0 9px;color:#202723;font-size:19px;letter-spacing:-.3px}
+.conversation-delete-card p{margin:0 auto 22px;max-width:290px;color:#707a73;font-size:13px;line-height:1.55}
+.delete-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.delete-dialog-actions button{
+ min-height:44px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;
+}
+.delete-cancel{border:1px solid #e1e7e2;background:#f7f9f7;color:#4f5c55}
+.delete-confirm{border:1px solid #b94d46;background:#b94d46;color:#fff}
+.delete-confirm:disabled{opacity:.65;cursor:wait}
+@media(max-width:700px){
+ .chat-preview-wrap{width:100%;min-height:76px}
+ .chat-preview-wrap .chat-preview{padding-right:3px!important}
+ .chat-delete-trigger{flex-basis:42px;width:38px;height:38px;margin-right:8px;font-size:18px}
+ .conversation-delete-backdrop{align-items:flex-end;padding:0 12px calc(14px + env(safe-area-inset-bottom))}
+ .conversation-delete-card{width:100%;max-width:none;padding:25px 20px 18px;border-radius:22px 22px 18px 18px}
+ .conversation-delete-card h2{font-size:20px}
+ .conversation-delete-card p{font-size:13px}
+ .delete-dialog-actions button{min-height:48px;font-size:14px}
+}
