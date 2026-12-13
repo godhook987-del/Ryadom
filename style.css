@@ -1504,3 +1504,9 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 .settings-delete-account{width:100%;min-height:44px;border:1px solid #c94b4b;border-radius:11px;background:#fff;color:#b83232;font-weight:700;cursor:pointer}
 .settings-delete-account:disabled{opacity:.6;cursor:wait}
 
+
+.delete-account-dialog h2{margin:0 0 10px;font-size:21px;color:#243b39}
+.delete-account-dialog>p{margin:0;color:#586866;font-size:14px;line-height:1.55}
+.delete-account-actions{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.delete-account-cancel{width:100%;min-height:46px;border:1px solid #d5dfdd;border-radius:11px;background:#f5f8f7;color:#315d59;font-weight:700;cursor:pointer}
+.delete-account-actions .settings-delete-account{min-height:46px}
