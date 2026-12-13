@@ -437,14 +437,14 @@ function renderMessagesPage(){
  const u=currentUser();if(!u)return;
  const chats=buildChatList(u), page=$("messagesPage");
  const activeKey=activeChat?chatKey(activeChat.listingId,u.id,activeChat.otherId):"";
- const selected=chats.find(c=>c.key===activeKey);
+ const selected=chats.find(c=>activeChat?.conversationId?c.conversationId===activeChat.conversationId:c.key===activeKey);
  page.innerHTML=`<div class="messages-top"><button class="messages-back" id="messagesBack">← На главную</button><div><p class="eyebrow">ЛИЧНОЕ ОБЩЕНИЕ</p><h1>Сообщения</h1></div><span class="messages-user">${escapeHtml(u.name)}</span></div>
  <div class="messages-workspace ${activeChat&&!mobileChatList?"chat-active":""}">
   <aside class="messages-sidebar"><div class="messages-sidebar-title">Диалоги <span>${chats.length}</span></div><div class="chat-list">${chats.length?chats.map(c=>`<button class="chat-preview ${c.key===activeKey?"selected":""}" data-key="${escapeHtml(c.key)}"><span class="chat-avatar">${escapeHtml((c.other?.name||"П").trim().charAt(0).toUpperCase())}</span><span class="chat-preview-main"><b>${escapeHtml(c.other?.name||"Пользователь")}</b><small>${escapeHtml(c.listing?.title||"Объявление удалено")}</small><span>${escapeHtml(c.last.text||"Начни переписку")}</span></span><span class="chat-preview-side"><small>${new Date(c.last.createdAt).toLocaleDateString("ru-RU")}</small></span></button>`).join(""):`<div class="messages-empty"><div>✉</div><b>Пока нет диалогов</b><p>Открой объявление и нажми «Написать продавцу».</p></div>`}</div></aside>
   <section class="messages-conversation">${selected?renderConversation(selected,u):`<div class="conversation-placeholder"><div>✉</div><h2>Выбери диалог</h2><p>Здесь появится переписка с продавцом или покупателем.</p></div>`}</section>
  </div>`;
  $("messagesBack").onclick=closeMessagesPage;
- page.querySelectorAll(".chat-preview").forEach(btn=>btn.onclick=()=>{const c=chats.find(x=>x.key===btn.dataset.key);if(c){activeChat={listingId:c.last.listingId,otherId:c.last.fromId===u.id?c.last.toId:c.last.fromId};mobileChatList=false;renderMessagesPage()}});
+ page.querySelectorAll(".chat-preview").forEach(btn=>btn.onclick=()=>{const c=chats.find(x=>x.key===btn.dataset.key);if(c){activeChat={listingId:c.last.listingId,otherId:c.last.fromId===u.id?c.last.toId:c.last.fromId,conversationId:c.conversationId};mobileChatList=false;renderMessagesPage()}});
  const form=$("chatFormPage");if(form)form.onsubmit=async e=>{
   e.preventDefault();const field=$("chatInputPage"),value=field.value.trim();if(!value||!activeChat)return;
   const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
@@ -495,7 +495,7 @@ async function openChat(listingId,otherId){
   }
   if(!sellerId)throw new Error("У объявления не определён продавец.");
   if(String(sellerId)===String(u.id))throw new Error("Это твоё объявление. Написать самому себе нельзя.");
-  activeChat={listingId,otherId:sellerId};
+  activeChat={listingId,otherId:sellerId,conversationId:null};
   await loadChatData();
   let conv=chatConversations.find(c=>String(c.listing_id)===String(listingId)&&c.buyer_id===u.id&&c.seller_id===sellerId)
     ||chatConversations.find(c=>String(c.listing_id)===String(listingId)&&c.buyer_id===sellerId&&c.seller_id===u.id);
@@ -511,6 +511,7 @@ async function openChat(listingId,otherId){
    }else if(error)throw error;else conv=data;
    chatConversations=[conv,...chatConversations.filter(c=>c.id!==conv.id)];
   }
+  activeChat={listingId,otherId:sellerId,conversationId:conv.id};
   renderMessagesPage();
  }catch(e){console.error("Chat open failed:",e);$("messagesPage").innerHTML='<div class="messages-empty">Не удалось открыть чат: '+escapeHtml(e.message||"ошибка доступа")+'</div>';}
 }
