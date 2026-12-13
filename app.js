@@ -95,6 +95,12 @@ function syncAuthUser(user){
   const profile=users.find(u=>u.id===authUser.id);
   if(profile){profile.email=authUser.email||profile.email;profile.name=authUser.user_metadata?.display_name||profile.name||authUser.email?.split("@")[0]||"Пользователь";delete profile.password;}
   else users.push({id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:"",avatar:""});
+ }else{
+  // Private chat/profile data must not remain in a shared browser after logout.
+  messages=[];
+  chatConversations=[];
+  users=users.map(u=>({id:u.id,name:u.name||"Пользователь"}));
+  try{localStorage.removeItem(SESSION_KEY)}catch(e){}
  }
  // Remove passwords left by the former local-only demo login.
  users.forEach(u=>{if(Object.prototype.hasOwnProperty.call(u,"password"))delete u.password;});
