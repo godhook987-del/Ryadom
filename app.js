@@ -509,6 +509,7 @@ function setMobileNavActive(name){
  const active=$(map[name]);if(active)active.classList.add("active");
 }
 function showNotificationsPage(){
+ sessionStorage.setItem('ryadom_last_page','notifications');
  const u=currentUser();if(!u){openAccount();return}
  $("wrap").classList.add("subpage-hidden");
  $("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("messagesPage").classList.add("hidden");
@@ -544,6 +545,7 @@ function subscribeNotificationRealtime(){
  notificationRealtimeChannel=supabaseClient.channel("ryadom-notifications-"+authUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+authUser.id},p=>{if(p.new){notifications=[p.new,...notifications.filter(n=>n.id!==p.new.id)].slice(0,100);updateNotificationCount();if(!$("notificationsPage").classList.contains("hidden"))renderNotifications()}}).subscribe();
 }
 function showSettingsPage(){
+ sessionStorage.setItem('ryadom_last_page','settings');
  if(!currentUser()){
   $("settingsPage").classList.add("hidden");
   openAccount();
@@ -565,6 +567,8 @@ function showSettingsPage(){
  setMobileNavActive("settings");
  window.scrollTo({top:0,behavior:"instant"});
 }function showHomePage(){
+ sessionStorage.setItem('ryadom_last_page','home');
+ $("wrap").classList.remove("subpage-hidden");
  $("wrap").classList.remove("subpage-hidden");
  $("settingsPage").classList.add("hidden");
  $("profilePage").classList.add("hidden");
@@ -702,7 +706,7 @@ function renderConversation(c,u){
  const other=c.other||users.find(x=>x.id===otherId),listing=c.listing||listings.find(x=>String(x.id)===String(listingId));
  return `<div class="conversation-head"><button class="back-to-dialogs" id="backToDialogs">← Диалоги</button><div class="chat-avatar large">${escapeHtml((other?.name||"П").trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(other?.name||"Пользователь")}</b><small>${escapeHtml(listing?.title||"Объявление удалено")}</small></div></div><div class="conversation-listing">Объявление: <b>${escapeHtml(listing?.title||"Объявление удалено")}</b></div><div class="chat-thread" id="chatThreadPage">${thread.length?thread.map(m=>`<div class="chat-bubble ${m.fromId===u.id?"mine":"theirs"}"><div>${escapeHtml(m.text)}</div><small>${new Date(m.createdAt).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${m.fromId===u.id?` · ${m.readAt?"Прочитано":"Не прочитано"}`:""}</small></div>`).join(""):`<p class="messages-empty">Начни переписку — напиши первое сообщение.</p>`}</div><form id="chatFormPage" class="chat-form"><input id="chatInputPage" maxlength="1000" required placeholder="Напиши сообщение…" autocomplete="off"><button class="primary" type="submit">Отправить</button></form><p class="small-note">Сообщения сохраняются в защищённой базе и доступны обоим участникам.</p>`;
 }
-async function openMessages(){if(!currentUser()){openAccount();return}$("notificationsPage").classList.add("hidden");activeChat=null;mobileChatList=true;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");try{await loadChatData();renderMessagesPage()}catch(e){console.error("Chat load failed:",e);$("messagesPage").innerHTML='<p class="messages-empty">Не удалось загрузить сообщения: '+escapeHtml(e.message||"ошибка подключения")+'</p>';}}
+async function openMessages(){sessionStorage.setItem('ryadom_last_page','messages');if(!currentUser()){openAccount();return}$("notificationsPage").classList.add("hidden");activeChat=null;mobileChatList=true;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");try{await loadChatData();renderMessagesPage()}catch(e){console.error("Chat load failed:",e);$("messagesPage").innerHTML='<p class="messages-empty">Не удалось загрузить сообщения: '+escapeHtml(e.message||"ошибка подключения")+'</p>';}}
 async function openChat(listingId,otherId){
  const u=currentUser();if(!u){openAccount();return}
  if(!listingId){alert("Не удалось определить объявление.");return}
@@ -924,6 +928,7 @@ async function renderReports(){
  }
 }
 function openAccount(){
+ sessionStorage.setItem('ryadom_last_page','profile');
  $("wrap").classList.add("subpage-hidden");
  $("settingsPage").classList.add("hidden");
  $("messagesPage").classList.add("hidden");
@@ -1397,5 +1402,12 @@ async function initializeSupabaseAuth(){
  try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err);alert("Не удалось загрузить объявления из базы: "+(err.message||"проверь RLS-политики таблицы listings."))}
  render();updateMessageCount();
  if(listingId){const linkedListing=listings.find(x=>String(x.id)===listingId);if(linkedListing)showDetails(linkedListing);}
+ else {
+  const savedPage=sessionStorage.getItem('ryadom_last_page');
+  if(savedPage==='profile'&&currentUser())openAccount();
+  else if(savedPage==='settings'&&currentUser())showSettingsPage();
+  else if(savedPage==='messages'&&currentUser())openMessages();
+  else if(savedPage==='notifications'&&currentUser())showNotificationsPage();
+ }
 }
 initializeSupabaseAuth();
