@@ -2085,3 +2085,21 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 
 /* Настройки в верхнем меню доступны только на компьютере */
 @media(max-width:700px){.topbar .top-actions .settings-top-action{display:none!important}}
+
+
+/* Desktop-only compact round notification and message actions; mobile layout untouched */
+@media(min-width:701px){
+ .topbar .top-actions{gap:10px}
+ .topbar .desktop-round-action{position:relative!important;display:grid!important;place-items:center!important;width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;border:1px solid #e3e9e5!important;border-radius:50%!important;background:#fff!important;color:#38534d!important;box-shadow:none!important}
+ .topbar .desktop-round-action .top-action-icon{display:grid!important;place-items:center!important;width:100%;height:100%;font-size:0!important}
+ .topbar .desktop-round-action .top-action-icon svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .topbar .desktop-round-action .top-action-label{display:none!important}
+ .topbar .desktop-round-action .message-count{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border:2px solid #fff;border-radius:20px;background:#df4d4d;color:#fff;font-size:10px;font-weight:800;line-height:13px;text-align:center}
+ .topbar .desktop-round-action .message-count.hidden{display:none!important}
+ .profile-menu-wrap{position:relative;display:flex;align-items:center}
+ .profile-menu-wrap .profile-top-action{display:flex;align-items:center;gap:8px}
+ .profile-dropdown{position:absolute;top:calc(100% + 10px);right:0;z-index:30;width:190px;padding:6px;background:#fff;border:1px solid #e5ebe7;border-radius:12px;box-shadow:0 12px 30px #172b241a}
+ .profile-dropdown.hidden{display:none!important}
+ .profile-dropdown-item{display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:9px 11px;border:0;border-radius:8px;background:transparent;color:#263a34;text-align:left;font-size:13px;font-weight:600;cursor:pointer}
+ .profile-dropdown-item:hover{background:#f1f6f3}
+}
