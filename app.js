@@ -1084,32 +1084,31 @@ $("settingsProfile").onclick=()=>{
 $("settingsOpenSecurity").onclick=()=>openSettingsSection("SecurityGroup");
 $("settingsOpenAbout").onclick=()=>openSettingsSection("AboutGroup");
 document.querySelectorAll(".settings-section-back").forEach(button=>button.onclick=()=>openSettingsSection("Hub"));
-$("settingsDeleteAccount").onclick=async()=>{
+$("settingsDeleteAccount").onclick=()=>{
  const u=currentUser();
  if(!u||!authUser){alert("Сначала войдите в аккаунт.");return}
- const first=confirm("Удалить профиль «"+(u.name||"Пользователь")+"»? Все ваши объявления, фотографии и переписки будут удалены без возможности восстановления.");
- if(!first)return;
- const confirmation=prompt("Для окончательного подтверждения введите слово УДАЛИТЬ");
- if(confirmation!=="УДАЛИТЬ"){if(confirmation!==null)alert("Подтверждение не совпало. Профиль не удалён.");return}
- const button=$("settingsDeleteAccount");
- button.disabled=true;button.textContent="Удаляем профиль…";
+ $("deleteAccountDialog").classList.remove("hidden");
+};
+$("cancelAccountDeletion").onclick=()=>$("deleteAccountDialog").classList.add("hidden");
+$("confirmAccountDeletion").onclick=async()=>{
+ const button=$("confirmAccountDeletion"),deleteButton=$("settingsDeleteAccount");
+ button.disabled=true;button.textContent="Оформляем…";
  try{
-  const {data,error}=await supabaseClient.functions.invoke("delete-account",{body:{confirmation:"УДАЛИТЬ"}});
+  const {data,error}=await supabaseClient.functions.invoke("delete-account",{body:{}});
   if(error)throw error;
-  if(!data?.success)throw new Error(data?.error||"Сервер не подтвердил удаление профиля.");
-  const deletedId=authUser.id;
-  listings=listings.filter(item=>item.ownerId!==deletedId);
-  messages=[];chatConversations=[];users=users.filter(item=>item.id!==deletedId);
-  save();
-  try{localStorage.removeItem("ryadom_read_messages_v1")}catch(e){}
+  if(!data?.success)throw new Error(data?.error||"Не удалось запланировать удаление.");
+  $("deleteAccountDialog").classList.add("hidden");
+  const date=new Date(data.scheduled_for).toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
   await supabaseClient.auth.signOut({scope:"local"});
   syncAuthUser(null);
-  alert("Профиль и связанные данные удалены.");
+  alert("Удаление профиля запланировано на "+date+". Все данные сохраняются ещё 30 дней. Чтобы восстановить профиль, просто войдите в аккаунт до этой даты.");
   location.reload();
  }catch(err){
-  console.error("Account deletion failed:",err);
-  alert(err.message||"Не удалось удалить профиль. Попробуйте позже.");
-  button.disabled=false;button.textContent="Удалить профиль";
+  console.error("Account deletion scheduling failed:",err);
+  alert(err.message||"Не удалось запланировать удаление. Попробуйте позже.");
+ }finally{
+  button.disabled=false;button.textContent="Да, удалить профиль";
+  deleteButton.disabled=false;
  }
 };
 $("settingsPersonalForm").onsubmit=async e=>{
@@ -1240,6 +1239,13 @@ async function initializeSupabaseAuth(){
   await refreshModeratorAccess();
   supabaseClient.auth.onAuthStateChange(async (event,sessionData)=>{
    syncAuthUser(sessionData?.user||null);
+   if(authUser&&(event==="SIGNED_IN"||event==="INITIAL_SESSION")){
+    try{
+     const {data:restoreData,error:restoreError}=await supabaseClient.functions.invoke("restore-account",{body:{}});
+     if(restoreError)throw restoreError;
+     if(restoreData?.restored)alert("Вы снова вошли в аккаунт. Запланированное удаление отменено, профиль восстановлен.");
+    }catch(restoreError){console.warn("Account restoration check failed:",restoreError)}
+   }
    if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime()}catch(chatError){console.warn("Chat auth sync:",chatError)}}else{if(chatRealtimeChannel){supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null}chatConversations=[];messages=[];updateMessageCount()}
    await refreshModeratorAccess();
    if(event==="PASSWORD_RECOVERY")showPasswordRecoveryForm();
