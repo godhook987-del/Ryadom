@@ -1612,7 +1612,7 @@ async function initializeSupabaseAuth(){
   if(!orientationChanged&&!listingId){
    if(savedPage==='profile'&&currentUser())openAccount();
    else if(savedPage==='settings'&&currentUser())showSettingsPage();
-   else if(savedPage==='messages'&&currentUser())openMessages();
+   // Сообщения открываются только по нажатию пользователя, не автоматически после поворота.
    else if(savedPage==='notifications'&&currentUser())showNotificationsPage();
   }
   document.documentElement.classList.remove('restore-account-page');
