@@ -477,9 +477,10 @@ async function loadChatData(){
   if(error)console.warn("Chat profiles load failed:",error.message);else profileRows=data||[];
  }
  profileRows.forEach(p=>{let local=users.find(x=>x.id===p.id);if(local)local.name=p.display_name||local.name;else users.push({id:p.id,name:p.display_name||"Пользователь",email:"",phone:"",avatar:""})});
+ const readMessageIds=new Set(JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]"));
  messages=rows.map(m=>{
   const c=chatConversations.find(x=>x.id===m.conversation_id);
-  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:m.body,createdAt:new Date(m.created_at).getTime(),read:false,chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
+  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:m.body,createdAt:new Date(m.created_at).getTime(),read:readMessageIds.has(String(m.id)),chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
  });
  updateMessageCount();
 }
@@ -533,6 +534,17 @@ function showSettingsPage(){
 function updateMessageCount(){
  const u=currentUser();const count=u?messages.filter(m=>m.toId===u.id&&!m.read).length:0;
  const badge=$("messageCount");if(badge){badge.textContent=count;badge.classList.toggle("hidden",!count)}
+ const mobileBadge=$("navMessageCount");if(mobileBadge){mobileBadge.textContent=count;mobileBadge.classList.toggle("hidden",!count)}
+}
+function markConversationMessagesRead(conversationId){
+ const u=currentUser();if(!u||!conversationId)return;
+ const ids=messages.filter(m=>m.conversationId===conversationId&&m.toId===u.id&&!m.read).map(m=>String(m.id));
+ if(!ids.length)return;
+ const stored=new Set(JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]"));
+ ids.forEach(id=>stored.add(id));
+ localStorage.setItem("ryadom_read_messages_v1",JSON.stringify([...stored]));
+ messages.forEach(m=>{if(ids.includes(String(m.id)))m.read=true});
+ updateMessageCount();
 }
 function chatKey(listingId,a,b){return [listingId,...[a,b].sort()].join("::")}
 function getChatMessages(listingId,a,b){const key=chatKey(listingId,a,b);return messages.filter(m=>m.chatKey===key).sort((x,y)=>x.createdAt-y.createdAt)}
@@ -547,6 +559,7 @@ function buildChatList(u){
 }
 function renderMessagesPage(){
  const u=currentUser();if(!u)return;
+ if(activeChat?.conversationId)markConversationMessagesRead(activeChat.conversationId);
  const chats=buildChatList(u), page=$("messagesPage");
  const activeKey=activeChat?chatKey(activeChat.listingId,u.id,activeChat.otherId):"";
  const selected=chats.find(c=>(activeChat?.conversationId&&c.conversationId===activeChat.conversationId)||c.key===activeKey);
