@@ -9,8 +9,7 @@
     document.documentElement.classList.add("auth-profile-pending");
     // Возвращаем каталог, если браузер восстановил старую страницу из памяти
     // после переключения режима «Версия для ПК» или поворота экрана.
-    function restoreTouchCatalog() {
-      if (!window.matchMedia("(min-width: 701px) and (hover: none) and (pointer: coarse)").matches) return;
+    function restoreHomeCatalogIfNoSubpageIsOpen() {
       var main = document.getElementById("wrap");
       if (!main) return;
       var subpages = ["profilePage", "settingsPage", "messagesPage", "notificationsPage"];
@@ -20,12 +19,12 @@
       });
       if (!anotherPageIsOpen) main.classList.remove("subpage-hidden");
     }
-    window.addEventListener("pageshow", restoreTouchCatalog);
-    window.addEventListener("resize", restoreTouchCatalog);
-    window.addEventListener("orientationchange", restoreTouchCatalog);
-    document.addEventListener("DOMContentLoaded", restoreTouchCatalog, { once: true });
+    window.addEventListener("pageshow", restoreHomeCatalogIfNoSubpageIsOpen);
+    window.addEventListener("resize", restoreHomeCatalogIfNoSubpageIsOpen);
+    window.addEventListener("orientationchange", restoreHomeCatalogIfNoSubpageIsOpen);
+    document.addEventListener("DOMContentLoaded", restoreHomeCatalogIfNoSubpageIsOpen, { once: true });
   </script>
-  <link rel="stylesheet" href="style.css?v=desktop-content-recovery-20261214">
+  <link rel="stylesheet" href="style.css?v=desktop-catalog-recovery-20261214b">
 </head>
 <body>
   <header class="topbar">
@@ -272,6 +271,6 @@
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=desktop-content-recovery-20261214"></script>
+  <script src="app.js?v=desktop-catalog-recovery-20261214b"></script>
 </body>
 </html>
