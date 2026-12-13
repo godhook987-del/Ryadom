@@ -2538,3 +2538,17 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
  .messages-conversation .chat-composer #chatVoiceButton{flex:0 0 40px;width:40px;height:43px}
  .messages-conversation .chat-message-audio{width:min(100%,240px)}
 }
+
+
+/* Compact microphone button, same footprint as the attachment icon */
+.messages-conversation .chat-composer #chatVoiceButton{
+ display:grid!important;place-items:center!important;flex:0 0 40px!important;width:40px!important;min-width:40px!important;height:43px!important;padding:0!important;
+ border:1px solid #dfe7e2!important;border-radius:10px!important;background:#fff!important;color:#2f7772!important;cursor:pointer!important;
+ transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .16s ease!important;
+}
+.messages-conversation .chat-composer #chatVoiceButton svg{display:block!important;width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.messages-conversation .chat-composer #chatVoiceButton.is-recording{background:#d94b4b!important;border-color:#d94b4b!important;color:#fff!important;animation:ryadomVoicePulse 1.2s ease-in-out infinite}
+.messages-conversation .chat-composer.is-recording #chatVoiceButton{background:#d94b4b!important;border-color:#d94b4b!important;color:#fff!important}
+.messages-conversation .chat-voice-status{flex:0 0 auto;color:#c63d3d;font-size:12px;font-weight:600;white-space:nowrap}
+.messages-conversation .chat-voice-status[hidden]{display:none!important}
+@keyframes ryadomVoicePulse{0%,100%{box-shadow:0 0 0 0 rgba(217,75,75,.22)}50%{box-shadow:0 0 0 5px rgba(217,75,75,0)}}
