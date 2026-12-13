@@ -1417,6 +1417,5 @@ async function initializeSupabaseAuth(){
   else if(savedPage==='messages'&&currentUser())openMessages();
   else if(savedPage==='notifications'&&currentUser())showNotificationsPage();
  }
- document.documentElement.classList.remove("restore-page-pending");
 }
 initializeSupabaseAuth();
