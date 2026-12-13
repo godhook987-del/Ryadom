@@ -496,11 +496,11 @@ function setMobileNavActive(name){
  const active=$(map[name]);if(active)active.classList.add("active");
 }
 function showSettingsPage(){
- if(!currentUser()){setMobileNavActive("profile");openAccount();return}
- $("accountModal").classList.add("hidden");
+ if(!currentUser()){openAccount();return}
+ $("profilePage").classList.add("hidden");
  $("messagesPage").classList.add("hidden");
  document.body.classList.remove("messages-open");
- $("wrap").classList.add("settings-active");
+ $("wrap").classList.add("subpage-hidden");
  $("settingsPage").classList.remove("hidden");
  $("settingsEmail").textContent=authUser?.email||"Не указана";
  $("settingsPasswordForm").querySelectorAll("input,button").forEach(el=>el.disabled=false);
@@ -510,8 +510,9 @@ function showSettingsPage(){
  window.scrollTo({top:0,behavior:"instant"});
 }
 function showHomePage(){
- $("wrap").classList.remove("settings-active");
+ $("wrap").classList.remove("subpage-hidden");
  $("settingsPage").classList.add("hidden");
+ $("profilePage").classList.add("hidden");
  $("messagesPage").classList.add("hidden");
  document.body.classList.remove("messages-open");
  setMobileNavActive("home");
@@ -707,7 +708,7 @@ function resetTurnstile(){
  const note=$("turnstileNote");if(note)note.textContent="Подтверди проверку, чтобы продолжить.";
 }
 function showPasswordRecoveryForm(){
- $("accountModal").classList.remove("hidden");
+ $("profilePage").classList.remove("hidden");
  $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2>Новый пароль</h2><p class="small-note">Придумай новый пароль длиной не менее 8 символов.</p><form id="passwordRecoveryForm"><label>Новый пароль<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Не менее 8 символов"></label><label>Повтори пароль<input id="repeatPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Повтори новый пароль"></label><p class="form-error" id="passwordRecoveryError"></p><button class="primary full" type="submit">Сохранить новый пароль</button></form>`;
  $("passwordRecoveryForm").onsubmit=async e=>{
   e.preventDefault();
@@ -721,7 +722,7 @@ function showPasswordRecoveryForm(){
    const {error}=await supabaseClient.auth.updateUser({password});
    if(error)throw error;
    $("accountContent").innerHTML='<p class="eyebrow">ГОТОВО</p><h2>Пароль изменён</h2><p class="small-note">Теперь можешь войти на сайт с новым паролем.</p><button class="primary full" id="recoveryDone" type="button">Продолжить</button>';
-   $("recoveryDone").onclick=()=>{$("accountModal").classList.add("hidden");renderAccount();};
+   $("recoveryDone").onclick=()=>{$("profilePage").classList.add("hidden");renderAccount();};
   }catch(err){
    errorBox.textContent=err.message||"Не удалось изменить пароль. Запроси новое письмо.";
    button.disabled=false;button.textContent="Сохранить новый пароль";
@@ -730,7 +731,7 @@ function showPasswordRecoveryForm(){
 }
 async function renderReports(){
  if(!isModerator||!authUser)return;
- $("accountModal").classList.remove("hidden");
+ $("profilePage").classList.remove("hidden");
  $("accountContent").innerHTML='<p class="eyebrow">МОДЕРАЦИЯ</p><h2>Жалобы</h2><p class="muted">Загружаем обращения…</p><button class="secondary full" id="backToProfile">Назад в профиль</button>';
  $("backToProfile").onclick=()=>renderAccount();
  try{
@@ -785,7 +786,7 @@ async function renderReports(){
       const listing=listingFromRow(listingRow);
       const existingIndex=listings.findIndex(x=>String(x.id)===String(listing.id));
       if(existingIndex>=0)listings[existingIndex]=listing;else listings.unshift(listing);
-      $("accountModal").classList.add("hidden");
+      $("profilePage").classList.add("hidden");
       detailReturnState={view:currentView,category:currentCategory,subcategory:currentSubcategory,q:$("searchInput")?.value||"",city:$("cityFilter")?.value||"",customCity:$("customCityFilter")?.value||"",min:$("priceMin")?.value||"",max:$("priceMax")?.value||"",sort:$("sortSelect")?.value||"new",scroll:String(window.scrollY||0),returnToReports:true};
       window.history.replaceState(null,"",location.pathname+location.search+"#listing="+encodeURIComponent(listing.id));
       showDetails(listing);
@@ -802,16 +803,25 @@ async function renderReports(){
   $("backToProfile").onclick=()=>renderAccount();
  }
 }
-function openAccount(){renderAccount();$("accountModal").classList.remove("hidden");setMobileNavActive("profile")}
+function openAccount(){
+ $("wrap").classList.add("subpage-hidden");
+ $("settingsPage").classList.add("hidden");
+ $("messagesPage").classList.add("hidden");
+ document.body.classList.remove("messages-open");
+ renderAccount();
+ $("profilePage").classList.remove("hidden");
+ setMobileNavActive("profile");
+ window.scrollTo({top:0,behavior:"instant"});
+}
 function renderAccount(){
  const u=currentUser();
  if(u){
   $("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button>${isModerator?`<button class="primary full" id="goModeration">Модерация объявлений</button><button class="secondary full" id="goReports">Жалобы</button>`:""}<button class="secondary full" id="logout">Выйти из аккаунта</button>`;
-  $("profileForm").onsubmit=async e=>{e.preventDefault();const f=$("avatarInput").files[0];if(f&&f.size>50*1024*1024){$("profileError").textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}let avatar=u.avatar||"";if(f){try{avatar=await compressImage(f,512,180*1024)}catch(err){$("profileError").textContent=err.message||"Не удалось обработать фото.";return}}u.name=$("profileName").value.trim();u.phone=$("profilePhone").value.trim();u.avatar=avatar;try{save();$("accountModal").classList.add("hidden");render()}catch(err){$("profileError").textContent="Не хватило памяти браузера. Выбери фото поменьше."}};
-  $("goMine").onclick=()=>{$("accountModal").classList.add("hidden");currentView="mine";currentCategory="Все";render()};
-  if($("goModeration"))$("goModeration").onclick=()=>{$("accountModal").classList.add("hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
+  $("profileForm").onsubmit=async e=>{e.preventDefault();const f=$("avatarInput").files[0];if(f&&f.size>50*1024*1024){$("profileError").textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}let avatar=u.avatar||"";if(f){try{avatar=await compressImage(f,512,180*1024)}catch(err){$("profileError").textContent=err.message||"Не удалось обработать фото.";return}}u.name=$("profileName").value.trim();u.phone=$("profilePhone").value.trim();u.avatar=avatar;try{save();$("profilePage").classList.add("hidden");render()}catch(err){$("profileError").textContent="Не хватило памяти браузера. Выбери фото поменьше."}};
+  $("goMine").onclick=()=>{$("profilePage").classList.add("hidden");currentView="mine";currentCategory="Все";render()};
+  if($("goModeration"))$("goModeration").onclick=()=>{$("profilePage").classList.add("hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
   if($("goReports"))$("goReports").onclick=()=>renderReports();
-  $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("accountModal").classList.add("hidden");render()};
+  $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("profilePage").classList.add("hidden");render()};
   return;
  }
  $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><div class="turnstile-wrap"><div id="turnstileWidget"></div><p class="small-note" id="turnstileNote">Подтверди проверку, чтобы продолжить.</p></div><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><button id="resendConfirmation" type="button" class="secondary full" style="display:none;margin-top:10px">Отправить письмо подтверждения ещё раз</button><button id="forgotPassword" type="button" class="small-note" style="display:none;background:none;border:0;padding:10px 0;color:#6b5b00;text-decoration:underline;cursor:pointer">Забыли пароль?</button><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
@@ -859,14 +869,14 @@ function renderAccount(){
    if(mode==="register"){
     const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:window.location.origin+window.location.pathname,captchaToken}});
     if(error)throw error;
-    if(data.session&&data.user){syncAuthUser(data.user);$("accountModal").classList.add("hidden");render();return;}
+    if(data.session&&data.user){syncAuthUser(data.user);$("profilePage").classList.add("hidden");render();return;}
     errorBox.textContent="Аккаунт создан. Проверь почту и перейди по ссылке подтверждения, затем войди на сайт. Если письма нет во входящих, проверь папку «Спам». Для повторной отправки письма пройди проверку и нажми кнопку ниже.";
     $("resendConfirmation").style.display="block";
     setMode("login");
    }else{
     const {data,error}=await supabaseClient.auth.signInWithPassword({email,password,options:{captchaToken}});
     if(error)throw error;
-    syncAuthUser(data.user);$("accountModal").classList.add("hidden");render();
+    syncAuthUser(data.user);$("profilePage").classList.add("hidden");render();
    }
   }catch(err){
    const msg=String(err?.message||"Неизвестная ошибка");
@@ -898,7 +908,7 @@ function populateListingSubcategories(selected=""){
 }
 $("categoryInput").addEventListener("change",()=>populateListingSubcategories());
 $("citySelect").addEventListener("change",()=>{const other=$("citySelect").value==="__custom__";$("cityOtherInput").classList.toggle("hidden",!other);$("cityOtherInput").required=other;if(!other){$("cityOtherInput").value=""}else{$("cityOtherInput").focus()}});
-$("openMessages").onclick=openMessages;$("openAccount").onclick=openAccount;$("closeAccount").onclick=()=>$("accountModal").classList.add("hidden");$("openFormTop").onclick=()=>openForm();$("emptyAction").onclick=()=>openForm();$("closeForm").onclick=closeForm;$("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
+$("openMessages").onclick=openMessages;$("openAccount").onclick=openAccount;$("closeAccount").onclick=showHomePage;$("openFormTop").onclick=()=>openForm();$("emptyAction").onclick=()=>openForm();$("closeForm").onclick=closeForm;$("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
 $("homeLink").onclick=e=>{e.preventDefault();showHomePage()};$("searchInput").oninput=render;
 ["cityFilter","priceMin","priceMax","sortSelect"].forEach(id=>$(id).addEventListener("input",render));
 ["cityFilter","sortSelect"].forEach(id=>$(id).addEventListener("change",render));
@@ -916,13 +926,13 @@ document.querySelectorAll(".category").forEach(btn=>btn.onclick=()=>{
  const panel=$("electronicsSubcategories");panel.classList.toggle("hidden",currentCategory==="Все"||!categorySubcategories(currentCategory).length);if(currentCategory!=="Все")renderElectronicsSubcategories();render();
 });
 $("navHome").onclick=showHomePage;
-$("navMessages").onclick=()=>{setMobileNavActive("messages");$("settingsPage").classList.add("hidden");$("wrap").classList.remove("settings-active");openMessages()};
+$("navMessages").onclick=()=>{setMobileNavActive("messages");$("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("wrap").classList.add("subpage-hidden");openMessages()};
 $("navCreate").onclick=()=>{setMobileNavActive("create");openForm()};
 $("navProfile").onclick=openAccount;
 $("navSettings").onclick=showSettingsPage;
 $("settingsBack").onclick=showHomePage;
 $("settingsProfile").onclick=()=>openAccount();
-$("settingsLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("settings-active");showHomePage();render()};
+$("settingsLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
 $("settingsPasswordForm").onsubmit=async e=>{
  e.preventDefault();
  const errorBox=$("settingsPasswordError"),button=$("settingsPasswordForm").querySelector('button[type="submit"]');
