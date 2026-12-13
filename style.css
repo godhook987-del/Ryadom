@@ -2491,3 +2491,37 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
  filter:none!important;
  stroke:#2f7772!important;
 }
+
+
+/* Match the attachment button hover/press effect to the Send button */
+.messages-conversation .chat-composer button#chatAttachButton{
+ transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease!important;
+}
+@media (hover:hover) and (pointer:fine){
+ .messages-conversation .chat-composer button#chatAttachButton:not(:disabled):hover{
+  background:#286b66!important;
+  border-color:#286b66!important;
+  color:#fff!important;
+  box-shadow:0 3px 10px #2f777226!important;
+  transform:translateY(-1px)!important;
+  filter:none!important;
+  opacity:1!important;
+ }
+}
+.messages-conversation .chat-composer button#chatAttachButton:active{
+ background:#286b66!important;
+ border-color:#286b66!important;
+ color:#fff!important;
+ box-shadow:0 2px 6px #2f777226!important;
+ transform:translateY(1px)!important;
+ filter:none!important;
+ opacity:1!important;
+}
+.messages-conversation .chat-composer button#chatAttachButton:disabled{
+ opacity:1!important;
+ filter:none!important;
+ cursor:wait!important;
+}
+.messages-conversation .chat-composer button#chatAttachButton svg{
+ stroke:currentColor!important;
+}
