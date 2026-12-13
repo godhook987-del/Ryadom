@@ -736,13 +736,15 @@ function renderMessagesPage(){
    imagePreview.querySelector("#removeChatImage").onclick=clearChatImage;
   };
   const voiceButton=page.querySelector("#chatVoiceButton");
-  let voiceRecorder=null,voiceStream=null,voiceChunks=[];
+  let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceCancelled=false;
+  const cancelVoiceButton=page.querySelector("#chatVoiceCancelButton");
   const setVoiceButtonState=(recording)=>{
    if(!voiceButton)return;
    voiceButton.setAttribute("aria-pressed",recording?"true":"false");
    const composer=voiceButton.closest(".chat-composer");if(composer)composer.classList.toggle("is-recording",recording);
-   const status=page.querySelector("#chatVoiceStatus");if(status)status.hidden=!recording;
-   voiceButton.title=recording?"Остановить и отправить голосовое":"Записать голосовое сообщение";
+   const status=page.querySelector("#chatVoiceStatus");if(status){status.hidden=!recording;status.textContent=recording?"Идёт запись":""}
+   if(cancelVoiceButton)cancelVoiceButton.hidden=!recording;
+   voiceButton.title=recording?"Завершить и отправить голосовое":"Записать голосовое сообщение";
    voiceButton.setAttribute("aria-label",voiceButton.title);
    voiceButton.style.background=recording?"#d94b4b":"#fff";
    voiceButton.style.borderColor=recording?"#d94b4b":"#dfe7e2";
@@ -771,6 +773,10 @@ function renderMessagesPage(){
    }catch(error){if(uploaded.path)await supabaseClient.storage.from("listing-photos").remove([uploaded.path]);throw error}
    await loadChatData();activeChat={listingId,otherId,conversationId:conv.id};mobileChatList=false;renderMessagesPage();
   };
+  if(cancelVoiceButton)cancelVoiceButton.onclick=()=>{
+   if(!voiceRecorder||voiceRecorder.state!=="recording")return;
+   voiceCancelled=true;voiceRecorder.stop();
+  };
   if(voiceButton)voiceButton.onclick=async()=>{
    if(voiceRecorder&&voiceRecorder.state==="recording"){voiceRecorder.stop();return}
    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert("Запись голосовых сообщений не поддерживается этим браузером. Открой сайт по защищённому HTTPS-соединению.");return}
@@ -779,13 +785,14 @@ function renderMessagesPage(){
     const mimeTypes=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4"];
     const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
     voiceRecorder=mimeType?new MediaRecorder(voiceStream,{mimeType}):new MediaRecorder(voiceStream);
-    voiceChunks=[];
+    voiceChunks=[];voiceCancelled=false;
     voiceRecorder.ondataavailable=event=>{if(event.data&&event.data.size)voiceChunks.push(event.data)};
     voiceRecorder.onerror=()=>{alert("Не удалось записать голосовое сообщение.");if(voiceStream)voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null;voiceRecorder=null;setVoiceButtonState(false)};
     voiceRecorder.onstop=async()=>{
      const blob=new Blob(voiceChunks,{type:voiceRecorder?.mimeType||mimeType||"audio/webm"});
-     if(voiceStream)voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null;voiceRecorder=null;voiceChunks=[];setVoiceButtonState(false);
-     if(!blob.size)return;
+     const wasCancelled=voiceCancelled;
+     if(voiceStream)voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null;voiceRecorder=null;voiceChunks=[];voiceCancelled=false;setVoiceButtonState(false);
+     if(wasCancelled||!blob.size)return;
      voiceButton.disabled=true;
      try{await sendRecordedVoice(blob)}
      catch(error){console.error("Voice message send failed:",error);alert("Не удалось отправить голосовое: "+(error.message||"проверь подключение и доступ к хранилищу."))}
@@ -837,7 +844,7 @@ function renderConversation(c,u){
  const listingId=c.listing_id;
  const thread=messages.filter(m=>m.conversationId===c.conversationId).sort((a,b)=>a.createdAt-b.createdAt);
  const other=c.other||users.find(x=>x.id===otherId),listing=c.listing||listings.find(x=>String(x.id)===String(listingId));
- return `<div class="conversation-head"><button class="back-to-dialogs" id="backToDialogs">← Диалоги</button><div class="chat-avatar large">${escapeHtml((other?.name||"П").trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(other?.name||"Пользователь")}</b><small>${escapeHtml(listing?.title||"Объявление удалено")}</small></div></div><div class="conversation-listing">Объявление: <b>${escapeHtml(listing?.title||"Объявление удалено")}</b></div><div class="chat-thread" id="chatThreadPage">${thread.length?thread.map(m=>renderChatMessage(m,u)).join(""):`<p class="messages-empty">Начни переписку — напиши первое сообщение.</p>`}</div><form id="chatFormPage" class="chat-form"><div id="chatImagePreview" class="chat-image-preview hidden"></div><div class="chat-composer"><button type="button" class="chat-attach-button" id="chatAttachButton" aria-label="Прикрепить изображение" title="Прикрепить изображение"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1 12 20.5a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input id="chatImageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><input id="chatInputPage" maxlength="1000" placeholder="Напиши сообщение…" autocomplete="off"><button class="primary" type="submit">Отправить</button><button type="button" id="chatVoiceButton" aria-label="Записать голосовое сообщение" title="Записать голосовое сообщение"><svg id="chatVoiceIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"></path></svg></button><span id="chatVoiceStatus" class="chat-voice-status" role="status" aria-live="polite" hidden>Идёт запись</span></div></form><p class="small-note">Сообщения сохраняются в защищённой базе и доступны обоим участникам.</p>`;
+ return `<div class="conversation-head"><button class="back-to-dialogs" id="backToDialogs">← Диалоги</button><div class="chat-avatar large">${escapeHtml((other?.name||"П").trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(other?.name||"Пользователь")}</b><small>${escapeHtml(listing?.title||"Объявление удалено")}</small></div></div><div class="conversation-listing">Объявление: <b>${escapeHtml(listing?.title||"Объявление удалено")}</b></div><div class="chat-thread" id="chatThreadPage">${thread.length?thread.map(m=>renderChatMessage(m,u)).join(""):`<p class="messages-empty">Начни переписку — напиши первое сообщение.</p>`}</div><form id="chatFormPage" class="chat-form"><div id="chatImagePreview" class="chat-image-preview hidden"></div><div class="chat-composer"><button type="button" class="chat-attach-button" id="chatAttachButton" aria-label="Прикрепить изображение" title="Прикрепить изображение"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1 12 20.5a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input id="chatImageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><input id="chatInputPage" maxlength="1000" placeholder="Напиши сообщение…" autocomplete="off"><button class="primary" type="submit">Отправить</button><button type="button" id="chatVoiceButton" aria-label="Записать голосовое сообщение" title="Записать голосовое сообщение"><svg id="chatVoiceIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"></path></svg></button><span id="chatVoiceStatus" class="chat-voice-status" role="status" aria-live="polite" hidden>Идёт запись</span><button type="button" id="chatVoiceCancelButton" class="chat-voice-cancel" aria-label="Отменить запись" title="Отменить запись" hidden>Отменить</button></div></form><p class="small-note">Сообщения сохраняются в защищённой базе и доступны обоим участникам.</p>`;
 }
 async function openMessages(){sessionStorage.setItem('ryadom_last_page','messages');if(!currentUser()){openAccount();return}$("notificationsPage").classList.add("hidden");activeChat=null;mobileChatList=true;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");try{await loadChatData();renderMessagesPage()}catch(e){console.error("Chat load failed:",e);$("messagesPage").innerHTML='<p class="messages-empty">Не удалось загрузить сообщения: '+escapeHtml(e.message||"ошибка подключения")+'</p>';}}
 async function openChat(listingId,otherId){
