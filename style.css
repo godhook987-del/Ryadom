@@ -2837,3 +2837,23 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
   flex:1 1 0!important;min-height:0!important;height:auto!important;
  }
 }
+
+
+/* Hide the search and read filters on touch devices in landscape, even when Android uses a wide viewport. */
+@media (orientation:landscape) and (pointer:coarse){
+ .messages-page .messages-sidebar .messages-tools{
+  display:none!important;
+  height:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+ }
+ .messages-page .messages-sidebar{
+  padding-top:0!important;
+ }
+ .messages-page .messages-workspace.inbox-mode .chat-list{
+  flex:1 1 0!important;
+  min-height:0!important;
+ }
+}
