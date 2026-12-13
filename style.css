@@ -1492,3 +1492,7 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
  .mobile-nav-item #navMessageCount.nav-message-count{position:absolute;top:2px;left:calc(50% + 7px);right:auto;display:flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border:2px solid #fff;border-radius:999px;background:#df4d4d;color:#fff;font-size:10px;font-weight:800;line-height:1;z-index:2}
  .mobile-nav-item #navMessageCount.nav-message-count.hidden{display:none!important}
 }
+
+/* Единый счётчик непрочитанных сообщений на компьютере и телефоне */
+.messages-top-action .message-count{position:absolute;top:-7px;right:-7px;display:flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin:0;border:2px solid #fff;border-radius:999px;background:#df4d4d;color:#fff;font-size:10px;font-weight:800;line-height:1;z-index:2}
+.messages-top-action .message-count.hidden{display:none!important}
