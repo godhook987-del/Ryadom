@@ -739,12 +739,28 @@ async function renderReports(){
    const statusLabels={new:"Новая",in_review:"В работе",resolved:"Решена",dismissed:"Отклонена"};
    card.innerHTML='<div class="report-card-head"><b>'+escapeHtml(r.reason)+'</b><span class="report-status">'+(statusLabels[r.status]||"Новая")+'</span></div><p>'+escapeHtml(r.details||"Без дополнительных сведений")+'</p><small>'+escapeHtml(date)+'</small><p class="muted">Объявление: '+escapeHtml(listing?.title|| (r.listing_id?"недоступно или удалено":"не указано"))+'</p><p class="muted">ID автора жалобы: '+escapeHtml(r.reporter_id)+'</p><div class="report-actions"><button type="button" class="secondary" data-status="in_review">В работу</button><button type="button" class="secondary" data-status="resolved">Решена</button><button type="button" class="danger" data-status="dismissed">Отклонить</button></div>';
    card.querySelectorAll("button[data-status]").forEach(btn=>btn.onclick=async()=>{
+    const nextStatus=btn.dataset.status;
     btn.disabled=true;
+    btn.textContent="Сохраняем…";
     try{
-     const {error}=await supabaseClient.from("reports").update({status:btn.dataset.status,reviewed_at:new Date().toISOString(),reviewed_by:authUser.id}).eq("id",r.id);
+     const {error}=await supabaseClient.from("reports").update({status:nextStatus,reviewed_at:new Date().toISOString(),reviewed_by:authUser.id}).eq("id",r.id);
      if(error)throw error;
+     if(nextStatus==="in_review"){
+      if(!r.listing_id)throw new Error("В этой жалобе не указано объявление.");
+      const {data:listingRow,error:listingError}=await supabaseClient.from("listings").select("*").eq("id",r.listing_id).maybeSingle();
+      if(listingError)throw listingError;
+      if(!listingRow)throw new Error("Объявление удалено или больше недоступно. Статус жалобы сохранён.");
+      const listing=listingFromRow(listingRow);
+      const existingIndex=listings.findIndex(x=>String(x.id)===String(listing.id));
+      if(existingIndex>=0)listings[existingIndex]=listing;else listings.unshift(listing);
+      $("accountModal").classList.add("hidden");
+      detailReturnState={view:currentView,category:currentCategory,subcategory:currentSubcategory,q:$("searchInput")?.value||"",city:$("cityFilter")?.value||"",customCity:$("customCityFilter")?.value||"",min:$("priceMin")?.value||"",max:$("priceMax")?.value||"",sort:$("sortSelect")?.value||"new",scroll:String(window.scrollY||0)};
+      history.replaceState(null,"",location.pathname+location.search+"#listing="+encodeURIComponent(listing.id));
+      showDetails(listing);
+      return;
+     }
      await renderReports();
-    }catch(err){alert("Не удалось обновить жалобу: "+(err.message||"ошибка"));btn.disabled=false;}
+    }catch(err){alert("Не удалось обработать жалобу: "+(err.message||"ошибка"));btn.disabled=false;btn.textContent=nextStatus==="in_review"?"В работу":nextStatus==="resolved"?"Решена":"Отклонить";}
    });
    list.appendChild(card);
   });
