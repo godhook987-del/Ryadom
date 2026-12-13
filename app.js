@@ -21,6 +21,7 @@ let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES
 let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null, messageSearchQuery="", messageReadFilter="all";
 let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
+let notifications=[], notificationRealtimeChannel=null;
 let formExistingPhotos=[],formSelectedFiles=[],formMainPhotoKey="",formPreviewUrls=[];
 function normalizeListing(item){if(typeof item.views!=="number")item.views=0;item.photoUrls=Array.isArray(item.photoUrls)&&item.photoUrls.length?item.photoUrls:(item.photo?[item.photo]:[]);item.photo=item.photoUrls[0]||item.photo||"";return item}
 function getListingPhotos(item){const photos=Array.isArray(item?.photoUrls)?item.photoUrls:[];return [...new Set([...photos,...(item?.photo?[item.photo]:[])])].filter(Boolean).slice(0,10)}
@@ -497,8 +498,43 @@ function subscribeChatRealtime(){
 }
 function setMobileNavActive(name){
  document.querySelectorAll(".mobile-nav-item").forEach(b=>b.classList.remove("active"));
- const map={home:"navHome",messages:"navMessages",create:"navCreate",profile:"navProfile",settings:"navSettings"};
+ const map={home:"navHome",messages:"navMessages",create:"navCreate",profile:"navProfile",settings:"navSettings",notifications:"navNotifications"};
  const active=$(map[name]);if(active)active.classList.add("active");
+}
+function showNotificationsPage(){
+ const u=currentUser();if(!u){openAccount();return}
+ $("wrap").classList.add("subpage-hidden");
+ $("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("messagesPage").classList.add("hidden");
+ document.body.classList.remove("messages-open");$("notificationsPage").classList.remove("hidden");
+ setMobileNavActive("notifications");renderNotifications();loadNotifications();window.scrollTo({top:0,behavior:"instant"});
+}
+async function loadNotifications(){
+ const u=currentUser();if(!u)return;
+ const {data,error}=await supabaseClient.from("notifications").select("id,type,title,body,link,created_at,read_at").eq("user_id",u.id).order("created_at",{ascending:false}).limit(100);
+ if(error){console.error("Notifications load failed:",error);return}
+ notifications=data||[];updateNotificationCount();if(!$("notificationsPage").classList.contains("hidden"))renderNotifications();
+}
+function updateNotificationCount(){
+ const count=notifications.filter(n=>!n.read_at).length;
+ const b=$("notificationCount");if(b){b.textContent=count>99?"99+":count;b.classList.toggle("hidden",!count)}
+ const m=$("navNotificationCount");if(m){m.textContent=count>99?"99+":count;m.classList.toggle("hidden",!count)}
+}
+function renderNotifications(){
+ const page=$("notificationsPage");if(!page)return;const unread=notifications.filter(n=>!n.read_at).length;
+ page.innerHTML=`<div class="notifications-head"><div><p class="eyebrow">ВАШИ СОБЫТИЯ</p><h1>Уведомления</h1></div><div class="notifications-head-actions">${unread?`<button id="markAllNotificationsRead" type="button">Прочитать все</button>`:""}<button id="notificationsBack" type="button">← На главную</button></div></div><div class="notifications-list">${notifications.length?notifications.map(n=>`<button type="button" class="notification-item ${n.read_at?"is-read":"is-unread"}" data-notification-id="${escapeHtml(n.id)}"><span class="notification-symbol">${n.type==="message"?"✉":"▣"}</span><span class="notification-copy"><b>${escapeHtml(n.title)}</b><small>${escapeHtml(n.body||"")}</small><time>${new Date(n.created_at).toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</time></span>${n.read_at?"":'<i class="notification-dot"></i>'}</button>`).join(""):`<div class="notifications-empty"><span>♧</span><b>Пока нет уведомлений</b><p>Здесь появятся новые сообщения и изменения статуса твоих объявлений.</p></div>`}</div>`;
+ $("notificationsBack").onclick=showHomePage;
+ $("markAllNotificationsRead")?.addEventListener("click",async()=>{const ids=notifications.filter(n=>!n.read_at).map(n=>n.id);if(!ids.length)return;const at=new Date().toISOString();const {error}=await supabaseClient.from("notifications").update({read_at:at}).in("id",ids);if(error){alert("Не удалось отметить уведомления прочитанными.");return}notifications.forEach(n=>{if(ids.includes(n.id))n.read_at=at});updateNotificationCount();renderNotifications()});
+ page.querySelectorAll("[data-notification-id]").forEach(btn=>btn.onclick=async()=>{
+  const n=notifications.find(x=>String(x.id)===btn.dataset.notificationId);if(!n)return;
+  if(!n.read_at){const at=new Date().toISOString();const {error}=await supabaseClient.from("notifications").update({read_at:at}).eq("id",n.id);if(error){console.error(error);return}n.read_at=at;updateNotificationCount()}
+  if(n.type==="message"&&n.link?.conversation_id){let c=chatConversations.find(x=>String(x.id)===String(n.link.conversation_id));if(!c){await loadChatData();c=chatConversations.find(x=>String(x.id)===String(n.link.conversation_id))}if(c){const u=currentUser(),otherId=c.buyer_id===u.id?c.seller_id:c.buyer_id;activeChat={listingId:String(c.listing_id),otherId,conversationId:c.id};mobileChatList=false;$("notificationsPage").classList.add("hidden");$("messagesPage").classList.remove("hidden");document.body.classList.add("messages-open");renderMessagesPage();setMobileNavActive("messages");return}}
+  if(n.type==="listing_status"&&n.link?.listing_id){let item=listings.find(x=>String(x.id)===String(n.link.listing_id));if(!item){await loadListingsFromSupabase();item=listings.find(x=>String(x.id)===String(n.link.listing_id))}if(item){$("notificationsPage").classList.add("hidden");showHomePage();showDetails(item);return}}
+  renderNotifications();
+ });
+}
+function subscribeNotificationRealtime(){
+ if(notificationRealtimeChannel){supabaseClient.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null}if(!authUser)return;
+ notificationRealtimeChannel=supabaseClient.channel("ryadom-notifications-"+authUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+authUser.id},p=>{if(p.new){notifications=[p.new,...notifications.filter(n=>n.id!==p.new.id)].slice(0,100);updateNotificationCount();if(!$("notificationsPage").classList.contains("hidden"))renderNotifications()}}).subscribe();
 }
 function showSettingsPage(){
  if(!currentUser()){
@@ -510,6 +546,7 @@ function showSettingsPage(){
  }
  $("profilePage").classList.add("hidden");
  $("messagesPage").classList.add("hidden");
+ $("notificationsPage").classList.add("hidden");
  document.body.classList.remove("messages-open");
  $("wrap").classList.add("subpage-hidden");
  $("settingsPage").classList.remove("hidden");
@@ -525,6 +562,7 @@ function showSettingsPage(){
  $("settingsPage").classList.add("hidden");
  $("profilePage").classList.add("hidden");
  $("messagesPage").classList.add("hidden");
+ $("notificationsPage").classList.add("hidden");
  document.body.classList.remove("messages-open");
  setMobileNavActive("home");
  if(location.hash.startsWith("#listing"))history.replaceState(null,"",location.pathname+location.search);
@@ -1115,6 +1153,8 @@ $("navMessages").onclick=()=>{setMobileNavActive("messages");$("profilePage").cl
 $("navCreate").onclick=()=>{setMobileNavActive("create");openForm()};
 $("navProfile").onclick=()=>openAccount();
 $("navSettings").onclick=showSettingsPage;
+$("navNotifications").onclick=showNotificationsPage;
+$("openNotifications").onclick=showNotificationsPage;
 $("settingsBack").onclick=showHomePage;
 function openSettingsSection(section){
  const ids=["settingsHub","settingsPersonalGroup","settingsSecurityGroup","settingsAboutGroup"];
@@ -1285,7 +1325,7 @@ async function initializeSupabaseAuth(){
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   syncAuthUser(data.session?.user||null);
-  if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime()}catch(chatError){console.warn("Chat initialization:",chatError)}}
+  if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime();await loadNotifications();subscribeNotificationRealtime()}catch(chatError){console.warn("Chat/notification initialization:",chatError)}}
   await refreshModeratorAccess();
   supabaseClient.auth.onAuthStateChange(async (event,sessionData)=>{
    syncAuthUser(sessionData?.user||null);
@@ -1296,7 +1336,7 @@ async function initializeSupabaseAuth(){
      if(restoreData?.restored)alert("Вы снова вошли в аккаунт. Запланированное удаление отменено, профиль восстановлен.");
     }catch(restoreError){console.warn("Account restoration check failed:",restoreError)}
    }
-   if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime()}catch(chatError){console.warn("Chat auth sync:",chatError)}}else{if(chatRealtimeChannel){supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null}chatConversations=[];messages=[];updateMessageCount()}
+   if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime();await loadNotifications();subscribeNotificationRealtime()}catch(chatError){console.warn("Chat/notification auth sync:",chatError)}}else{if(chatRealtimeChannel){supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null}if(notificationRealtimeChannel){supabaseClient.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null}chatConversations=[];messages=[];notifications=[];updateMessageCount();updateNotificationCount()}
    await refreshModeratorAccess();
    if(event==="PASSWORD_RECOVERY")showPasswordRecoveryForm();
    try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err)}
