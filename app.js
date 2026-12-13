@@ -571,14 +571,14 @@ function renderMessagesPage(){
   if(activeChat?.conversationId)markConversationMessagesRead(activeChat.conversationId);
   const chats=buildChatList(u),page=$("messagesPage");
   const activeKey=activeChat?chatKey(activeChat.listingId,u.id,activeChat.otherId):"";
-  const selected=chats.find(c=>(activeChat?.conversationId&&c.conversationId===activeChat.conversationId)||c.key===activeKey);
+  const selected=(!mobileChatList&&activeChat)?chats.find(c=>(activeChat.conversationId&&c.conversationId===activeChat.conversationId)||c.key===activeKey):null;
   const q=messageSearchQuery.trim().toLocaleLowerCase("ru-RU");
   const visibleChats=chats.filter(c=>{
    const hay=[c.other?.name,c.listing?.title,c.last.text].join(" ").toLocaleLowerCase("ru-RU");
    return (!q||hay.includes(q))&&(messageReadFilter==="all"||(messageReadFilter==="unread"?c.unread>0:c.unread===0));
   });
-  page.innerHTML=`<div class="messages-top"><button class="messages-back" id="messagesBack">← На главную</button></div>
-  <div class="messages-workspace ${activeChat&&!mobileChatList?"chat-active":""}">
+  page.innerHTML=`<div class="messages-top"><h1>Сообщения</h1><button class="messages-back" id="messagesBack">← На главную</button></div>
+  <div class="messages-workspace ${activeChat&&!mobileChatList?"chat-active":"inbox-mode"}">
    <aside class="messages-sidebar">
     <div class="messages-tools">
      <input id="messageSearch" type="search" value="${escapeHtml(messageSearchQuery)}" placeholder="Поиск сообщений…" autocomplete="off" aria-label="Поиск сообщений">
