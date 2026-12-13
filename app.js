@@ -836,7 +836,7 @@ function openAccount(){
     <div class="avatar-preview-actions"><strong>Предпросмотр фотографии</strong><div><button class="secondary" id="cancelAvatarPreview" type="button">Отмена</button><button class="primary" id="saveAvatarPreview" type="button">Сохранить фото</button></div></div>
    </div>
    <div class="profile-tabs profile-tabs-vertical" role="tablist" aria-label="Разделы профиля">
-    <button class="profile-tab active" id="profileTabReviews" type="button" role="tab" aria-selected="true">Отзывы о себе</button>
+    <button class="profile-tab active" id="profileTabReviews" type="button" role="tab" aria-selected="true">Отзывы</button>
     <button class="profile-tab" id="profileTabListings" type="button" role="tab" aria-selected="false">Мои объявления <span>${ownListings.length}</span></button>
     <button class="profile-tab" id="profileTabInfo" type="button" role="tab" aria-selected="false">О себе</button>
    </div>
