@@ -2581,3 +2581,26 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
 .messages-conversation .chat-message-actions button{border:0;background:transparent;padding:3px 0;color:#65736e;font-size:11px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .messages-conversation .chat-message-actions button[data-delete-message]{color:#b43b3b}
 .messages-conversation .chat-message-actions button:disabled{opacity:.5;cursor:wait}
+
+
+/* Голосовые сообщения: понятное воспроизведение без браузерного меню */
+.messages-conversation .chat-audio-player{display:flex;align-items:center;gap:9px;max-width:100%;min-width:0;margin:5px 0}
+.messages-conversation .chat-audio-play{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 12px;border:1px solid #c8ddd6;border-radius:20px;background:#fff;color:#245f58;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.messages-conversation .chat-audio-play:active{transform:scale(.98)}
+.messages-conversation .chat-audio-play-icon{font-size:13px}
+.messages-conversation .chat-audio-duration{color:#71807a;font-size:11px;font-variant-numeric:tabular-nums}
+.messages-conversation .chat-message-audio{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important}
+
+/* Меню сообщения скрыто до долгого нажатия */
+.messages-conversation .chat-message-row{position:relative;max-width:min(86%,520px);min-width:0}
+.messages-conversation .chat-message-row .chat-bubble{max-width:100%;min-width:0;overflow-wrap:anywhere}
+.messages-conversation .chat-message-row .chat-message-actions{display:none!important;position:relative;z-index:5;max-width:100%;box-sizing:border-box;flex-wrap:wrap;gap:7px;margin-top:5px;padding:7px;background:#fff;border:1px solid #e2e9e5;border-radius:12px;box-shadow:0 5px 18px #172a221c}
+.messages-conversation .chat-message-row.show-actions .chat-message-actions{display:flex!important}
+.messages-conversation .chat-message-row .chat-message-actions button{display:inline-flex;align-items:center;min-height:34px;padding:6px 9px;border-radius:8px;background:#f4f7f5;text-decoration:none;font-size:12px;white-space:normal}
+.messages-conversation .chat-message-row .chat-message-actions button[data-delete-message]{background:#fff2f1;color:#a93232}
+.messages-conversation .chat-message-row.is-deleted{user-select:none}
+@media(max-width:700px){
+ .messages-conversation .chat-message-row{max-width:92%;touch-action:pan-y}
+ .messages-conversation .chat-message-row .chat-message-actions{max-width:min(100%,290px)}
+ .messages-conversation .chat-audio-play{min-height:40px}
+}
