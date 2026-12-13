@@ -79,6 +79,9 @@
       <button class="primary" id="emptyAction">Разместить объявление</button>
     </section>
     <section id="detailPage" class="detail-page hidden" aria-live="polite"></section>
+
+  </main>
+
     <section id="settingsPage" class="settings-page hidden" aria-label="Настройки">
       <button class="settings-back" id="settingsBack" type="button">← На главную</button>
       <div class="settings-heading"><p class="eyebrow">ВАШ АККАУНТ</p><h1>Настройки</h1><p>Управляйте своим профилем и безопасностью.</p></div>
@@ -103,7 +106,7 @@
       </div>
       <button class="settings-logout" id="settingsLogout" type="button">Выйти из аккаунта</button>
     </section>
-  </main>
+
 
   <footer>Рядом <span>·</span> демонстрационная версия</footer>
   <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Главное меню">
@@ -186,14 +189,14 @@
 
   <section class="messages-page hidden" id="messagesPage" aria-label="Личные сообщения"></section>
 
-  <div class="modal hidden" id="accountModal">
-    <div class="modal-card">
-      <button class="close" id="closeAccount" aria-label="Закрыть">×</button>
+  <section class="profile-page hidden" id="profilePage" aria-label="Профиль">
+    <div class="profile-page-inner">
+      <button class="profile-back" id="closeAccount" type="button">← На главную</button>
       <div id="accountContent"></div>
     </div>
-  </div>
+  </section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=guest-signin-nav-20261213"></script>
+  <script src="app.js?v=standalone-profile-settings-20261213"></script>
 </body>
 </html>
