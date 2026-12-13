@@ -2064,3 +2064,15 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 
 /* Внутренние уведомления «Рядом» */
 .notifications-page{position:fixed;inset:64px 0 0;z-index:5;overflow:auto;background:var(--surface,#f6f7f5);padding:24px max(16px,calc((100vw - 900px)/2)) 32px;color:#24312e}.notifications-head{max-width:900px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}.notifications-head .eyebrow{margin:0 0 4px;color:#81908a;font-size:10px;letter-spacing:1px}.notifications-head h1{margin:0;font-size:26px;letter-spacing:-.5px}.notifications-head-actions{display:flex;gap:8px;align-items:center}.notifications-head-actions button{border:1px solid #e1e8e4;background:#fff;border-radius:10px;padding:9px 12px;color:#2f7772;font-size:12px;font-weight:700;cursor:pointer}.notifications-list{max-width:900px;margin:0 auto;background:#fff;border:1px solid #e6ece8;border-radius:14px;overflow:hidden}.notification-item{width:100%;display:flex;align-items:center;gap:14px;padding:16px;border:0;border-bottom:1px solid #edf1ee;background:#fff;text-align:left;color:#26332f;cursor:pointer}.notification-item:last-child{border-bottom:0}.notification-item:hover{background:#f7faf8}.notification-item.is-unread{background:#f2f8f5}.notification-symbol{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#e6f1ed;color:#2f7772;font-size:19px}.notification-copy{display:grid;gap:4px;min-width:0;flex:1}.notification-copy b{font-size:14px}.notification-copy small{font-size:12px;color:#66746f;overflow-wrap:anywhere}.notification-copy time{font-size:10px;color:#99a39f}.notification-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#2f7772}.notifications-empty{padding:48px 20px;text-align:center;color:#8a9691}.notifications-empty>span{display:block;font-size:30px;color:#2f7772}.notifications-empty b{display:block;margin:10px 0 5px;color:#33413c}.notifications-empty p{margin:0;font-size:12px;line-height:1.5}@media(max-width:700px){.notifications-page{inset:64px 0 0;padding:16px 10px 24px}.notifications-head{align-items:flex-start}.notifications-head h1{font-size:21px}.notifications-head-actions{flex-direction:column;align-items:stretch}.notifications-head-actions button{padding:8px;font-size:10px}.notification-item{padding:13px 11px;gap:10px}.notification-symbol{width:38px;height:38px;flex-basis:38px}.notification-copy b{font-size:13px}.notification-copy small{font-size:11px}.notification-top-action .top-action-label{display:none}}
+
+
+/* Six compact destinations in the mobile navigation */
+@media(max-width:700px){
+ .mobile-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr));padding-left:3px;padding-right:3px;}
+ .mobile-nav-item{gap:2px;padding-left:0;padding-right:0;}
+ .mobile-nav-item small{font-size:8.5px;letter-spacing:-.15px;}
+ .mobile-nav-icon{height:23px;font-size:22px;}
+ .mobile-nav-icon svg{width:22px;height:22px;}
+ .mobile-create-icon{width:38px;height:38px;border-radius:13px;font-size:25px;}
+ .mobile-nav-create{transform:translateY(-5px);}
+}
