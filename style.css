@@ -1696,3 +1696,15 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
  .conversation-delete-card p{font-size:13px}
  .delete-dialog-actions button{min-height:48px;font-size:14px}
 }
+
+
+/* Поднимаем окно удаления выше нижней мобильной навигации */
+@media(max-width:700px){
+ .messages-page:has(.conversation-delete-backdrop:not(.hidden)){
+  z-index:1001!important;
+ }
+ .messages-page .conversation-delete-backdrop{
+  z-index:1002!important;
+  padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;
+ }
+}
