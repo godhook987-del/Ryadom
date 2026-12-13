@@ -731,6 +731,16 @@ async function renderReports(){
   const {data:listRows,error:listError}=listingIds.length?await supabaseClient.from("listings").select("id,title,status").in("id",listingIds):{data:[],error:null};
   if(listError)console.warn("Report listing lookup:",listError.message);
   const listingMap=new Map((listRows||[]).map(x=>[x.id,x]));
+  const reportIds=rows.map(r=>r.id).filter(Boolean);
+  const {data:historyRows,error:historyError}=reportIds.length
+   ?await supabaseClient.from("report_status_history").select("report_id,old_status,new_status,changed_by,changed_at").in("report_id",reportIds).order("changed_at",{ascending:false})
+   :{data:[],error:null};
+  if(historyError)throw historyError;
+  const historyMap=new Map();
+  (historyRows||[]).forEach(h=>{
+   if(!historyMap.has(h.report_id))historyMap.set(h.report_id,[]);
+   historyMap.get(h.report_id).push(h);
+  });
   $("accountContent").innerHTML='<p class="eyebrow">МОДЕРАЦИЯ</p><h2>Жалобы ('+rows.length+')</h2><div id="reportItems"></div><button class="secondary full" id="backToProfile">Назад в профиль</button>';
   const list=$("reportItems");
   if(!rows.length)list.innerHTML='<p class="muted">Новых жалоб пока нет.</p>';
@@ -739,7 +749,9 @@ async function renderReports(){
    const card=document.createElement("article");card.className="report-card";
    const date=new Date(r.created_at).toLocaleString("ru-RU");
    const statusLabels={new:"Новая",in_review:"В работе",resolved:"Решена",dismissed:"Отклонена"};
-   card.innerHTML='<div class="report-card-head"><b>'+escapeHtml(r.reason)+'</b><span class="report-status">'+(statusLabels[r.status]||"Новая")+'</span></div><p>'+escapeHtml(r.details||"Без дополнительных сведений")+'</p><small>'+escapeHtml(date)+'</small><p class="muted">Объявление: '+escapeHtml(listing?.title|| (r.listing_id?"недоступно или удалено":"не указано"))+'</p><p class="muted">ID автора жалобы: '+escapeHtml(r.reporter_id)+'</p><div class="report-actions"><button type="button" class="secondary" data-status="in_review">В работу</button><button type="button" class="secondary" data-status="resolved">Решена</button><button type="button" class="danger" data-status="dismissed">Отклонить</button></div>';
+   const history=historyMap.get(r.id)||[];
+   const historyHtml=history.length?'<div class="report-history"><b>История действий</b>'+history.map(h=>'<p><span>'+escapeHtml(statusLabels[h.old_status]||"Создана")+' → '+escapeHtml(statusLabels[h.new_status]||h.new_status)+'</span><small>Модератор · '+escapeHtml(new Date(h.changed_at).toLocaleString("ru-RU"))+'</small></p>').join("")+'</div>':'<div class="report-history"><b>История действий</b><p class="muted">Изменений статуса пока нет.</p></div>';
+   card.innerHTML='<div class="report-card-head"><b>'+escapeHtml(r.reason)+'</b><span class="report-status">'+(statusLabels[r.status]||"Новая")+'</span></div><p>'+escapeHtml(r.details||"Без дополнительных сведений")+'</p><small>'+escapeHtml(date)+'</small><p class="muted">Объявление: '+escapeHtml(listing?.title|| (r.listing_id?"недоступно или удалено":"не указано"))+'</p><p class="muted">ID автора жалобы: '+escapeHtml(r.reporter_id)+'</p>'+historyHtml+'<div class="report-actions"><button type="button" class="secondary" data-status="in_review">В работу</button><button type="button" class="secondary" data-status="resolved">Решена</button><button type="button" class="danger" data-status="dismissed">Отклонить</button></div>';
    card.querySelectorAll("button[data-status]").forEach(btn=>btn.onclick=async()=>{
     const nextStatus=btn.dataset.status;
     btn.disabled=true;
