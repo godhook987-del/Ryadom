@@ -1139,7 +1139,8 @@ $("openMessages").onclick=openMessages;
 const profileMenu=$("profileDropdown"),profileMenuButton=$("openAccount");
 function closeProfileMenu(){if(profileMenu){profileMenu.classList.add("hidden");profileMenuButton?.setAttribute("aria-expanded","false");}}
 if(profileMenuButton&&profileMenu){
- profileMenuButton.onclick=()=>{if(window.matchMedia("(max-width:700px)").matches){openAccount();return;}const willOpen=profileMenu.classList.contains("hidden");profileMenu.classList.toggle("hidden",!willOpen);profileMenuButton.setAttribute("aria-expanded",String(willOpen));};
+ profileMenuButton.onclick=event=>{if(window.matchMedia("(max-width:700px)").matches){openAccount();return;}event.preventDefault();event.stopPropagation();const willOpen=profileMenu.classList.contains("hidden");profileMenu.classList.toggle("hidden",!willOpen);profileMenuButton.setAttribute("aria-expanded",String(willOpen));};
+ profileMenu.onclick=event=>event.stopPropagation();
  $("profileMenuSettings").onclick=()=>{closeProfileMenu();showSettingsPage();};
  $("profileMenuListings").onclick=()=>{closeProfileMenu();if(!currentUser()){openAccount();return;}showHomePage();currentView="mine";render();};
  $("profileMenuReviews").onclick=()=>{closeProfileMenu();openAccount();$("profileTabReviews")?.click();};
