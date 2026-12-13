@@ -1146,42 +1146,45 @@ $("categoryInput").addEventListener("change",()=>populateListingSubcategories())
 $("citySelect").addEventListener("change",()=>{const other=$("citySelect").value==="__custom__";$("cityOtherInput").classList.toggle("hidden",!other);$("cityOtherInput").required=other;if(!other){$("cityOtherInput").value=""}else{$("cityOtherInput").focus()}});
 $("openMessages").onclick=openMessages;
 const profileMenu=$("profileDropdown"),profileMenuButton=$("openAccount");
-function closeProfileMenu(){if(profileMenu){profileMenu.classList.add("hidden");profileMenuButton?.setAttribute("aria-expanded","false");}}
+function closeProfileMenu(){profileMenu?.classList.add("hidden");profileMenuButton?.setAttribute("aria-expanded","false");}
 function openProfileMenuTab(tabId){
  closeProfileMenu();
- openAccount();
- const tab=$(tabId);
- if(tab)tab.click();
+ if(tabId==="profileTabInfo"||tabId==="profileTabReviews"){
+  openAccount();
+  requestAnimationFrame(()=>{const tab=$(tabId);if(tab)tab.click();});
+ }
 }
 if(profileMenuButton&&profileMenu){
- profileMenuButton.onclick=null;
  profileMenuButton.addEventListener("click",event=>{
   if(window.matchMedia("(max-width:700px)").matches){openAccount();return;}
-  event.preventDefault();event.stopPropagation();
-  const open=profileMenu.classList.contains("hidden");
-  profileMenu.classList.toggle("hidden",!open);
-  profileMenuButton.setAttribute("aria-expanded",String(open));
+  event.preventDefault();
+  event.stopPropagation();
+  const shouldOpen=profileMenu.classList.contains("hidden");
+  if(shouldOpen){profileMenu.classList.remove("hidden");profileMenuButton.setAttribute("aria-expanded","true");}
+  else closeProfileMenu();
  });
  profileMenu.addEventListener("click",event=>{
-  event.stopPropagation();
   const item=event.target.closest("button[id^='profileMenu']");
   if(!item)return;
-  event.preventDefault();
+  event.preventDefault();event.stopPropagation();
   switch(item.id){
-   case "profileMenuAbout": openProfileMenuTab("profileTabInfo"); break;
-   case "profileMenuReviews": openProfileMenuTab("profileTabReviews"); break;
+   case "profileMenuAbout":openProfileMenuTab("profileTabInfo");break;
+   case "profileMenuReviews":openProfileMenuTab("profileTabReviews");break;
    case "profileMenuListings":
     closeProfileMenu();
-    if(!currentUser()){openAccount();break;}
-    showHomePage();currentView="mine";render();break;
-   case "profileMenuSettings": closeProfileMenu();showSettingsPage();break;
+    if(currentUser()){showHomePage();currentView="mine";render();}
+    else openAccount();
+    break;
+   case "profileMenuSettings":closeProfileMenu();showSettingsPage();break;
    case "profileMenuLogout":
     closeProfileMenu();
     (async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return;}syncAuthUser(null);showHomePage();render();})();
     break;
   }
  });
- document.addEventListener("click",event=>{if(!event.target.closest(".profile-menu-wrap"))closeProfileMenu();});
+ document.addEventListener("click",event=>{
+  if(!event.target.closest("#openAccount")&&!event.target.closest("#profileDropdown"))closeProfileMenu();
+ });
  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeProfileMenu();});
 }
 $("closeAccount").onclick=showHomePage;$("closeAccount").onclick=showHomePage;$("openFormTop").onclick=()=>openForm();$("emptyAction").onclick=()=>openForm();$("closeForm").onclick=closeForm;$("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
