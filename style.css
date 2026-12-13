@@ -1540,3 +1540,27 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
  transform:scale(.985);
  filter:brightness(.97);
 }
+
+/* Мобильный чат: нижняя навигация не перекрывает переписку и отправку */
+@media(max-width:700px){
+ .messages-page{
+  inset:58px 0 calc(76px + env(safe-area-inset-bottom))!important;
+  display:flex!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+  padding:10px 12px 8px!important;
+ }
+ .messages-top{flex:0 0 auto;margin-bottom:8px!important}
+ .messages-workspace{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow:hidden!important;
+ }
+ .messages-sidebar,.messages-conversation{min-height:0!important;height:100%!important}
+ .messages-conversation{display:flex;flex-direction:column;padding-bottom:10px!important}
+ .messages-conversation .chat-thread{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
+ .messages-conversation .chat-form{flex:0 0 auto!important;position:relative!important;margin-top:9px!important;padding-bottom:2px!important}
+ .messages-conversation .chat-form button{flex:0 0 auto!important}
+ .messages-conversation .small-note{flex:0 0 auto!important;margin-bottom:0!important}
+}
