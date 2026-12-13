@@ -929,6 +929,7 @@ function openAccount(){
   return;
  }
  $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><div class="turnstile-wrap"><div id="turnstileWidget"></div><p class="small-note" id="turnstileNote">Подтверди проверку, чтобы продолжить.</p></div><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><button id="resendConfirmation" type="button" class="secondary full" style="display:none;margin-top:10px">Отправить письмо подтверждения ещё раз</button><button id="forgotPassword" type="button" class="small-note" style="display:none;background:none;border:0;padding:10px 0;color:#6b5b00;text-decoration:underline;cursor:pointer">Забыли пароль?</button><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
+ addPasswordEye($("authPassword"));
  let mode="register";
  const setMode=m=>{mode=m;$("authTitle").textContent=m==="register"?"Создать аккаунт":"Войти в аккаунт";$("nameLabel").classList.toggle("hidden",m==="login");$("authName").required=m==="register";$("authPassword").autocomplete=m==="register"?"new-password":"current-password";$("showRegister").classList.toggle("active",m==="register");$("showLogin").classList.toggle("active",m==="login");$("authForm").querySelector("button[type=submit]").textContent=m==="register"?"Зарегистрироваться":"Войти";$("forgotPassword").style.display=m==="login"?"inline-block":"none"};
  $("showRegister").onclick=()=>setMode("register");$("showLogin").onclick=()=>setMode("login");
@@ -987,6 +988,15 @@ function openAccount(){
    errorBox.textContent=msg.toLowerCase().includes("invalid login credentials")?"Неверная почта или пароль.":msg.toLowerCase().includes("email not confirmed")?"Сначала подтверди электронную почту по ссылке из письма.":msg;
   }finally{resetTurnstile();submit.disabled=false;submit.textContent=mode==="register"?"Зарегистрироваться":"Войти";}
  };
+}
+function addPasswordEye(input){
+ if(!input||input.dataset.eyeReady==="1")return;
+ input.dataset.eyeReady="1";
+ const wrap=document.createElement("span");wrap.className="password-input-wrap";
+ input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
+ const eye=document.createElement("button");eye.type="button";eye.className="password-eye";eye.textContent="◉";eye.setAttribute("aria-label","Показать пароль");eye.setAttribute("aria-pressed","false");
+ eye.onclick=()=>{const show=input.type==="password";input.type=show?"text":"password";eye.textContent=show?"◉":"◎";eye.setAttribute("aria-label",show?"Скрыть пароль":"Показать пароль");eye.setAttribute("aria-pressed",String(show));input.focus()};
+ wrap.appendChild(eye);
 }
 // Поиск — главный элемент. Дополнительные параметры собраны в раскрываемых фильтрах.
 const filtersPanel=document.querySelector(".filters-panel");
@@ -1070,6 +1080,7 @@ $("settingsPersonalForm").onsubmit=async e=>{
  finally{button.disabled=false;button.textContent="Сохранить изменения"}
 };
 $("settingsLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
+addPasswordEye($("settingsNewPassword"));addPasswordEye($("settingsRepeatPassword"));
 $("settingsPasswordForm").onsubmit=async e=>{
  e.preventDefault();
  const errorBox=$("settingsPasswordError"),button=$("settingsPasswordForm").querySelector('button[type="submit"]');
