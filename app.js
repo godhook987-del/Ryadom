@@ -56,7 +56,7 @@ function currentUser(){
  if(!authUser)return null;
  let profile=users.find(u=>u.id===authUser.id);
  if(!profile){
-  profile={id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:"",avatar:""};
+  profile={id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:authUser.user_metadata?.phone||"",about:authUser.user_metadata?.about||"",avatar:""};
   users.push(profile);
  }
  return profile;
@@ -70,8 +70,8 @@ function syncAuthUser(user){
  if(settingsNav)settingsNav.setAttribute("aria-label",authUser?"Настройки":"Войти");
  if(authUser){
   const profile=users.find(u=>u.id===authUser.id);
-  if(profile){profile.email=authUser.email||profile.email;profile.name=authUser.user_metadata?.display_name||profile.name||authUser.email?.split("@")[0]||"Пользователь";delete profile.password;}
-  else users.push({id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:"",avatar:""});
+  if(profile){profile.email=authUser.email||profile.email;profile.name=authUser.user_metadata?.display_name||profile.name||authUser.email?.split("@")[0]||"Пользователь";profile.phone=authUser.user_metadata?.phone||profile.phone||"";profile.about=authUser.user_metadata?.about||profile.about||"";delete profile.password;}
+  else users.push({id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:authUser.user_metadata?.phone||"",about:authUser.user_metadata?.about||"",avatar:""});
  }else{
   // Private chat/profile data must not remain in a shared browser after logout.
   messages=[];
@@ -508,6 +508,7 @@ function showSettingsPage(){
  document.body.classList.remove("messages-open");
  $("wrap").classList.add("subpage-hidden");
  $("settingsPage").classList.remove("hidden");
+ openSettingsSection("Hub");
  $("settingsEmail").textContent=authUser?.email||"Не указана";
  $("settingsPasswordForm").querySelectorAll("input,button").forEach(el=>el.disabled=false);
  $("settingsPasswordError").textContent="";
@@ -849,12 +850,22 @@ function openAccount(){
    tabButtons.forEach((b,i)=>{b.classList.toggle("active",i===tab);b.setAttribute("aria-selected",String(i===tab))});
    const content=$("profileTabContent");
    if(tab===2){
-    content.innerHTML=`<div class="profile-section"><h3>Обо мне</h3>
-     <div class="profile-info-row"><span>Имя</span><b>${escapeHtml(u.name||"Не указано")}</b></div>
-     <div class="profile-info-row"><span>Телефон</span><b>${escapeHtml(u.phone||"Не указан")}</b></div>
-     <div class="profile-info-row"><span>Электронная почта</span><b>${escapeHtml(u.email||"Не указана")}</b></div>
-     <div class="profile-info-row"><span>На сайте с</span><b>${registered}</b></div></div>
-     <div class="profile-section"><h3>Активность</h3><div class="profile-stat-grid"><div><b>${ownListings.length}</b><span>Всего объявлений</span></div><div><b>${activeListings.length}</b><span>Опубликовано</span></div></div></div>`;
+    content.innerHTML=`<div class="profile-section"><h3>О себе</h3>
+     <p class="muted">Расскажите другим пользователям немного о себе. Эта информация будет видна в вашем профиле.</p>
+     <textarea id="profileAboutText" maxlength="500" rows="5" placeholder="Напишите несколько слов о себе…">${escapeHtml(u.about||"")}</textarea>
+     <button class="primary full" id="saveProfileAbout" type="button">Сохранить информацию</button>
+     <p class="form-error" id="profileAboutError" role="status"></p></div>`;
+    $("saveProfileAbout").onclick=async()=>{
+     const button=$("saveProfileAbout"),error=$("profileAboutError"),about=$("profileAboutText").value.trim();
+     button.disabled=true;button.textContent="Сохраняем…";error.textContent="";
+     try{
+      const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser?.user_metadata||{}),about}});
+      if(saveError)throw saveError;
+      authUser=data.user||authUser;u.about=about;save();
+      error.textContent="Информация о себе сохранена.";
+     }catch(err){error.textContent=err.message||"Не удалось сохранить информацию."}
+     finally{button.disabled=false;button.textContent="Сохранить информацию"}
+    };
    }else if(tab===1){
     if(!ownListings.length){content.innerHTML='<div class="profile-section profile-empty-state"><b>Пока нет объявлений</b><p>Создай первое объявление — оно появится здесь.</p><button class="primary" id="profileCreateListing" type="button">Создать объявление</button></div>';const create=$("profileCreateListing");if(create)create.onclick=()=>openForm();return;}
     content.innerHTML='<div class="profile-listings">'+ownListings.map(item=>`<article class="profile-listing-card">
@@ -1024,7 +1035,38 @@ $("navCreate").onclick=()=>{setMobileNavActive("create");openForm()};
 $("navProfile").onclick=()=>openAccount();
 $("navSettings").onclick=showSettingsPage;
 $("settingsBack").onclick=showHomePage;
-$("settingsProfile").onclick=()=>openAccount();
+function openSettingsSection(section){
+ const ids=["settingsHub","settingsPersonalGroup","settingsSecurityGroup","settingsAboutGroup"];
+ ids.forEach(id=>$(id).classList.toggle("hidden",id!=="settings"+section));
+ if(section==="Hub")$("settingsHub").classList.remove("hidden");
+ window.scrollTo({top:0,behavior:"instant"});
+}
+$("settingsProfile").onclick=()=>{
+ const u=currentUser();if(!u)return;
+ $("settingsDisplayName").value=u.name||"";
+ $("settingsPhone").value=u.phone||"";
+ $("settingsEmail").textContent=authUser?.email||"Не указана";
+ openSettingsSection("PersonalGroup");
+};
+$("settingsOpenSecurity").onclick=()=>openSettingsSection("SecurityGroup");
+$("settingsOpenAbout").onclick=()=>openSettingsSection("AboutGroup");
+document.querySelectorAll(".settings-section-back").forEach(button=>button.onclick=()=>openSettingsSection("Hub"));
+$("settingsPersonalForm").onsubmit=async e=>{
+ e.preventDefault();
+ const u=currentUser(),button=$("settingsPersonalForm").querySelector('button[type="submit"]'),error=$("settingsPersonalError");
+ if(!u||!authUser){error.textContent="Сначала войдите в аккаунт.";return}
+ const name=$("settingsDisplayName").value.trim(),phone=$("settingsPhone").value.trim();
+ if(!name){error.textContent="Укажите имя.";return}
+ button.disabled=true;button.textContent="Сохраняем…";error.textContent="";
+ try{
+  const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser.user_metadata||{}),display_name:name,phone}});
+  if(saveError)throw saveError;
+  authUser=data.user||authUser;u.name=name;u.phone=phone;u.email=authUser.email||u.email;save();
+  error.textContent="Личные данные сохранены.";
+  renderAccount();
+ }catch(err){error.textContent=err.message||"Не удалось сохранить данные."}
+ finally{button.disabled=false;button.textContent="Сохранить изменения"}
+};
 $("settingsLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
 $("settingsPasswordForm").onsubmit=async e=>{
  e.preventDefault();
