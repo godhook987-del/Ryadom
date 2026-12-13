@@ -496,7 +496,7 @@ function setMobileNavActive(name){
  const active=$(map[name]);if(active)active.classList.add("active");
 }
 function showSettingsPage(){
- if(!currentUser()){openAccount();return}
+ if(!currentUser()){openAccount();$("showLogin")?.click();return}
  $("profilePage").classList.add("hidden");
  $("messagesPage").classList.add("hidden");
  document.body.classList.remove("messages-open");
@@ -817,11 +817,11 @@ function renderAccount(){
  const u=currentUser();
  if(u){
   $("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button>${isModerator?`<button class="primary full" id="goModeration">Модерация объявлений</button><button class="secondary full" id="goReports">Жалобы</button>`:""}<button class="secondary full" id="logout">Выйти из аккаунта</button>`;
-  $("profileForm").onsubmit=async e=>{e.preventDefault();const f=$("avatarInput").files[0];if(f&&f.size>50*1024*1024){$("profileError").textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}let avatar=u.avatar||"";if(f){try{avatar=await compressImage(f,512,180*1024)}catch(err){$("profileError").textContent=err.message||"Не удалось обработать фото.";return}}u.name=$("profileName").value.trim();u.phone=$("profilePhone").value.trim();u.avatar=avatar;try{save();$("profilePage").classList.add("hidden");render()}catch(err){$("profileError").textContent="Не хватило памяти браузера. Выбери фото поменьше."}};
-  $("goMine").onclick=()=>{$("profilePage").classList.add("hidden");currentView="mine";currentCategory="Все";render()};
-  if($("goModeration"))$("goModeration").onclick=()=>{$("profilePage").classList.add("hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
+  $("profileForm").onsubmit=async e=>{e.preventDefault();const f=$("avatarInput").files[0];if(f&&f.size>50*1024*1024){$("profileError").textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}let avatar=u.avatar||"";if(f){try{avatar=await compressImage(f,512,180*1024)}catch(err){$("profileError").textContent=err.message||"Не удалось обработать фото.";return}}u.name=$("profileName").value.trim();u.phone=$("profilePhone").value.trim();u.avatar=avatar;try{save();renderAccount()}catch(err){$("profileError").textContent="Не хватило памяти браузера. Выбери фото поменьше."}};
+  $("goMine").onclick=()=>{$("profilePage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");currentView="mine";currentCategory="Все";render()};
+  if($("goModeration"))$("goModeration").onclick=()=>{$("profilePage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
   if($("goReports"))$("goReports").onclick=()=>renderReports();
-  $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("profilePage").classList.add("hidden");render()};
+  $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);showHomePage();render()};
   return;
  }
  $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><div class="turnstile-wrap"><div id="turnstileWidget"></div><p class="small-note" id="turnstileNote">Подтверди проверку, чтобы продолжить.</p></div><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><button id="resendConfirmation" type="button" class="secondary full" style="display:none;margin-top:10px">Отправить письмо подтверждения ещё раз</button><button id="forgotPassword" type="button" class="small-note" style="display:none;background:none;border:0;padding:10px 0;color:#6b5b00;text-decoration:underline;cursor:pointer">Забыли пароль?</button><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
@@ -869,14 +869,14 @@ function renderAccount(){
    if(mode==="register"){
     const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:window.location.origin+window.location.pathname,captchaToken}});
     if(error)throw error;
-    if(data.session&&data.user){syncAuthUser(data.user);$("profilePage").classList.add("hidden");render();return;}
+    if(data.session&&data.user){syncAuthUser(data.user);openAccount();return;}
     errorBox.textContent="Аккаунт создан. Проверь почту и перейди по ссылке подтверждения, затем войди на сайт. Если письма нет во входящих, проверь папку «Спам». Для повторной отправки письма пройди проверку и нажми кнопку ниже.";
     $("resendConfirmation").style.display="block";
     setMode("login");
    }else{
     const {data,error}=await supabaseClient.auth.signInWithPassword({email,password,options:{captchaToken}});
     if(error)throw error;
-    syncAuthUser(data.user);$("profilePage").classList.add("hidden");render();
+    syncAuthUser(data.user);openAccount();render();
    }
   }catch(err){
    const msg=String(err?.message||"Неизвестная ошибка");
@@ -929,7 +929,7 @@ $("navHome").onclick=showHomePage;
 $("navMessages").onclick=()=>{setMobileNavActive("messages");$("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("wrap").classList.add("subpage-hidden");openMessages()};
 $("navCreate").onclick=()=>{setMobileNavActive("create");openForm()};
 $("navProfile").onclick=openAccount;
-$("navSettings").onclick=showSettingsPage;
+$("navSettings").onclick=()=>{if(currentUser())showSettingsPage();else{openAccount();$("showLogin")?.click()}};
 $("settingsBack").onclick=showHomePage;
 $("settingsProfile").onclick=()=>openAccount();
 $("settingsLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
