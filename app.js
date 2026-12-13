@@ -467,7 +467,7 @@ async function loadChatData(){
  const ids=chatConversations.map(c=>c.id);
  let rows=[];
  if(ids.length){
-  const {data,error}=await supabaseClient.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id",ids).order("created_at",{ascending:true});
+  const {data,error}=await supabaseClient.from("messages").select("id,conversation_id,sender_id,body,created_at,read_at").in("conversation_id",ids).order("created_at",{ascending:true});
   if(error)throw error;rows=data||[];
  }
  const otherIds=[...new Set(chatConversations.map(c=>c.buyer_id===u.id?c.seller_id:c.buyer_id))];
@@ -480,7 +480,7 @@ async function loadChatData(){
  const readMessageIds=new Set(JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]"));
  messages=rows.map(m=>{
   const c=chatConversations.find(x=>x.id===m.conversation_id);
-  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:m.body,createdAt:new Date(m.created_at).getTime(),read:readMessageIds.has(String(m.id)),chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
+  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:m.body,createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
  });
  updateMessageCount();
 }
@@ -538,13 +538,18 @@ function updateMessageCount(){
 }
 function markConversationMessagesRead(conversationId){
  const u=currentUser();if(!u||!conversationId)return;
- const ids=messages.filter(m=>m.conversationId===conversationId&&m.toId===u.id&&!m.read).map(m=>String(m.id));
- if(!ids.length)return;
+ const pending=messages.filter(m=>m.conversationId===conversationId&&m.toId===u.id&&!m.readAt);
+ if(!pending.length)return;
+ const ids=pending.map(m=>String(m.id)),readAt=new Date().toISOString();
  const stored=new Set(JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]"));
  ids.forEach(id=>stored.add(id));
  localStorage.setItem("ryadom_read_messages_v1",JSON.stringify([...stored]));
- messages.forEach(m=>{if(ids.includes(String(m.id)))m.read=true});
+ messages.forEach(m=>{if(ids.includes(String(m.id))){m.read=true;m.readAt=readAt}});
  updateMessageCount();
+ supabaseClient.from("messages").update({read_at:readAt}).in("id",ids).is("read_at",null).then(({error})=>{
+  if(error){console.error("Message read receipt failed:",error);return}
+  if(!$("messagesPage").classList.contains("hidden")&&activeChat?.conversationId===conversationId)renderMessagesPage();
+ });
 }
 function chatKey(listingId,a,b){return [listingId,...[a,b].sort()].join("::")}
 function getChatMessages(listingId,a,b){const key=chatKey(listingId,a,b);return messages.filter(m=>m.chatKey===key).sort((x,y)=>x.createdAt-y.createdAt)}
@@ -599,7 +604,7 @@ function renderConversation(c,u){
  const listingId=c.listing_id;
  const thread=messages.filter(m=>m.conversationId===c.conversationId).sort((a,b)=>a.createdAt-b.createdAt);
  const other=c.other||users.find(x=>x.id===otherId),listing=c.listing||listings.find(x=>String(x.id)===String(listingId));
- return `<div class="conversation-head"><button class="back-to-dialogs" id="backToDialogs">← Диалоги</button><div class="chat-avatar large">${escapeHtml((other?.name||"П").trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(other?.name||"Пользователь")}</b><small>${escapeHtml(listing?.title||"Объявление удалено")}</small></div></div><div class="conversation-listing">Объявление: <b>${escapeHtml(listing?.title||"Объявление удалено")}</b></div><div class="chat-thread" id="chatThreadPage">${thread.length?thread.map(m=>`<div class="chat-bubble ${m.fromId===u.id?"mine":"theirs"}"><div>${escapeHtml(m.text)}</div><small>${new Date(m.createdAt).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small></div>`).join(""):`<p class="messages-empty">Начни переписку — напиши первое сообщение.</p>`}</div><form id="chatFormPage" class="chat-form"><input id="chatInputPage" maxlength="1000" required placeholder="Напиши сообщение…" autocomplete="off"><button class="primary" type="submit">Отправить</button></form><p class="small-note">Сообщения сохраняются в защищённой базе и доступны обоим участникам.</p>`;
+ return `<div class="conversation-head"><button class="back-to-dialogs" id="backToDialogs">← Диалоги</button><div class="chat-avatar large">${escapeHtml((other?.name||"П").trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(other?.name||"Пользователь")}</b><small>${escapeHtml(listing?.title||"Объявление удалено")}</small></div></div><div class="conversation-listing">Объявление: <b>${escapeHtml(listing?.title||"Объявление удалено")}</b></div><div class="chat-thread" id="chatThreadPage">${thread.length?thread.map(m=>`<div class="chat-bubble ${m.fromId===u.id?"mine":"theirs"}"><div>${escapeHtml(m.text)}</div><small>${new Date(m.createdAt).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${m.fromId===u.id?` · ${m.readAt?"Прочитано":"Не прочитано"}`:""}</small></div>`).join(""):`<p class="messages-empty">Начни переписку — напиши первое сообщение.</p>`}</div><form id="chatFormPage" class="chat-form"><input id="chatInputPage" maxlength="1000" required placeholder="Напиши сообщение…" autocomplete="off"><button class="primary" type="submit">Отправить</button></form><p class="small-note">Сообщения сохраняются в защищённой базе и доступны обоим участникам.</p>`;
 }
 async function openMessages(){if(!currentUser()){openAccount();return}activeChat=null;mobileChatList=true;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");try{await loadChatData();renderMessagesPage()}catch(e){console.error("Chat load failed:",e);$("messagesPage").innerHTML='<p class="messages-empty">Не удалось загрузить сообщения: '+escapeHtml(e.message||"ошибка подключения")+'</p>';}}
 async function openChat(listingId,otherId){
