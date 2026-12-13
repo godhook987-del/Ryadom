@@ -1142,14 +1142,40 @@ $("citySelect").addEventListener("change",()=>{const other=$("citySelect").value
 $("openMessages").onclick=openMessages;
 const profileMenu=$("profileDropdown"),profileMenuButton=$("openAccount");
 function closeProfileMenu(){if(profileMenu){profileMenu.classList.add("hidden");profileMenuButton?.setAttribute("aria-expanded","false");}}
+function openProfileMenuTab(tabId){
+ closeProfileMenu();
+ openAccount();
+ const tab=$(tabId);
+ if(tab)tab.click();
+}
 if(profileMenuButton&&profileMenu){
- profileMenuButton.onclick=event=>{if(window.matchMedia("(max-width:700px)").matches){openAccount();return;}event.preventDefault();event.stopPropagation();const willOpen=profileMenu.classList.contains("hidden");profileMenu.classList.toggle("hidden",!willOpen);profileMenuButton.setAttribute("aria-expanded",String(willOpen));};
- profileMenu.onclick=event=>event.stopPropagation();
- $("profileMenuSettings").onclick=()=>{closeProfileMenu();showSettingsPage();};
- $("profileMenuListings").onclick=()=>{closeProfileMenu();if(!currentUser()){openAccount();return;}showHomePage();currentView="mine";render();};
- $("profileMenuReviews").onclick=()=>{closeProfileMenu();openAccount();$("profileTabReviews")?.click();};
- $("profileMenuAbout").onclick=()=>{closeProfileMenu();openAccount();$("profileTabInfo")?.click();};
- $("profileMenuLogout").onclick=async()=>{closeProfileMenu();const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return;}syncAuthUser(null);showHomePage();render();};
+ profileMenuButton.onclick=null;
+ profileMenuButton.addEventListener("click",event=>{
+  if(window.matchMedia("(max-width:700px)").matches){openAccount();return;}
+  event.preventDefault();event.stopPropagation();
+  const open=profileMenu.classList.contains("hidden");
+  profileMenu.classList.toggle("hidden",!open);
+  profileMenuButton.setAttribute("aria-expanded",String(open));
+ });
+ profileMenu.addEventListener("click",event=>{
+  event.stopPropagation();
+  const item=event.target.closest("button[id^='profileMenu']");
+  if(!item)return;
+  event.preventDefault();
+  switch(item.id){
+   case "profileMenuAbout": openProfileMenuTab("profileTabInfo"); break;
+   case "profileMenuReviews": openProfileMenuTab("profileTabReviews"); break;
+   case "profileMenuListings":
+    closeProfileMenu();
+    if(!currentUser()){openAccount();break;}
+    showHomePage();currentView="mine";render();break;
+   case "profileMenuSettings": closeProfileMenu();showSettingsPage();break;
+   case "profileMenuLogout":
+    closeProfileMenu();
+    (async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return;}syncAuthUser(null);showHomePage();render();})();
+    break;
+  }
+ });
  document.addEventListener("click",event=>{if(!event.target.closest(".profile-menu-wrap"))closeProfileMenu();});
  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeProfileMenu();});
 }
