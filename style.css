@@ -2208,3 +2208,32 @@ a.secondary{
 /* Не показываем временную букву профиля до восстановления сессии */
 html.auth-profile-pending #topProfileAvatar,
 html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
+
+
+/* Адресный hover для текстовых действий, которые ранее терялись среди общих правил */
+#detailFavorite,
+#bumpListing,
+#goModeration,
+#saveProfileAbout{
+ transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease!important;
+}
+@media (hover:hover) and (pointer:fine){
+ #detailFavorite:hover,
+ #bumpListing:hover,
+ #goModeration:hover,
+ #saveProfileAbout:hover{
+  background:#205f5a!important;
+  border-color:#205f5a!important;
+  color:#fff!important;
+  filter:none!important;
+  box-shadow:0 3px 10px rgba(32,95,90,.18)!important;
+ }
+ #detailFavorite:active,
+ #bumpListing:active,
+ #goModeration:active,
+ #saveProfileAbout:active{
+  background:#194e4a!important;
+  border-color:#194e4a!important;
+  transform:translateY(1px);
+ }
+}
