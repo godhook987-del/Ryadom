@@ -2453,3 +2453,19 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
  }
  .messages-conversation .back-to-dialogs{display:none!important}
 }
+
+
+/* Attachment button must keep its normal appearance while pressed or uploading */
+.messages-conversation .chat-attach-button:active,
+.messages-conversation .chat-attach-button:focus,
+.messages-conversation .chat-attach-button:focus-visible{
+ filter:none!important;
+ opacity:1!important;
+}
+.messages-conversation .chat-attach-button:disabled{
+ opacity:1!important;
+ filter:none!important;
+ background:#fff!important;
+ color:#2f7772!important;
+ cursor:wait!important;
+}
