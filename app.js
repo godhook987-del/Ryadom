@@ -20,7 +20,7 @@ const starterListings = [
 let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
 let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null, messageSearchQuery="", messageReadFilter="all";
-let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false;
+let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
 let formExistingPhotos=[],formSelectedFiles=[],formMainPhotoKey="",formPreviewUrls=[];
 function normalizeListing(item){if(typeof item.views!=="number")item.views=0;item.photoUrls=Array.isArray(item.photoUrls)&&item.photoUrls.length?item.photoUrls:(item.photo?[item.photo]:[]);item.photo=item.photoUrls[0]||item.photo||"";return item}
 function getListingPhotos(item){const photos=Array.isArray(item?.photoUrls)?item.photoUrls:[];return [...new Set([...photos,...(item?.photo?[item.photo]:[])])].filter(Boolean).slice(0,10)}
@@ -463,7 +463,10 @@ async function loadChatData(){
  await ensureChatProfile();
  const {data:convs,error:convError}=await supabaseClient.from("conversations").select("id,listing_id,buyer_id,seller_id,created_at").or("buyer_id.eq."+u.id+",seller_id.eq."+u.id).order("created_at",{ascending:false});
  if(convError)throw convError;
- chatConversations=convs||[];
+ const {data:hiddenRows,error:hiddenError}=await supabaseClient.from("conversation_hides").select("conversation_id").eq("user_id",u.id);
+ if(hiddenError)throw hiddenError;
+ hiddenConversationIds=new Set((hiddenRows||[]).map(x=>String(x.conversation_id)));
+ chatConversations=(convs||[]).filter(c=>!hiddenConversationIds.has(String(c.id)));
  const ids=chatConversations.map(c=>c.id);
  let rows=[];
  if(ids.length){
@@ -586,15 +589,43 @@ function renderMessagesPage(){
      </div>
     </div>
     <div class="messages-sidebar-title">Диалоги <span>${visibleChats.length}</span></div>
-    <div class="chat-list">${visibleChats.length?visibleChats.map(c=>`<button class="chat-preview ${c.key===activeKey?"selected":""}" data-key="${escapeHtml(c.key)}"><span class="chat-avatar">${escapeHtml((c.other?.name||"П").trim().charAt(0).toUpperCase())}</span><span class="chat-preview-main"><b>${escapeHtml(c.other?.name||"Пользователь")}</b><small>${escapeHtml(c.listing?.title||"Объявление удалено")}</small><span>${escapeHtml(c.last.text||"Начни переписку")}</span></span><span class="chat-preview-side"><small>${new Date(c.last.createdAt).toLocaleDateString("ru-RU")}</small>${c.unread?'<i class="chat-unread-dot" aria-label="Непрочитанные сообщения"></i>':""}</span></button>`).join(""):`<div class="messages-empty"><b>${chats.length?"Ничего не найдено":"Пока нет диалогов"}</b><p>${chats.length?"Измени поиск или фильтр.":"Открой объявление и нажми «Написать продавцу»."}</p></div>`}</div>
+    <div class="chat-list">${visibleChats.length?visibleChats.map(c=>`<div class="chat-preview-wrap"><button class="chat-preview ${c.key===activeKey?"selected":""}" data-key="${escapeHtml(c.key)}"><span class="chat-avatar">${escapeHtml((c.other?.name||"П").trim().charAt(0).toUpperCase())}</span><span class="chat-preview-main"><b>${escapeHtml(c.other?.name||"Пользователь")}</b><small>${escapeHtml(c.listing?.title||"Объявление удалено")}</small><span>${escapeHtml(c.last.text||"Начни переписку")}</span></span><span class="chat-preview-side"><small>${new Date(c.last.createdAt).toLocaleDateString("ru-RU")}</small>${c.unread?'<i class="chat-unread-dot" aria-label="Непрочитанные сообщения"></i>':""}</span></button><button type="button" class="chat-delete-trigger" data-delete-chat="${escapeHtml(c.conversationId)}" aria-label="Удалить диалог" title="Удалить диалог">•••</button></div>`).join(""):`<div class="messages-empty"><b>${chats.length?"Ничего не найдено":"Пока нет диалогов"}</b><p>${chats.length?"Измени поиск или фильтр.":"Открой объявление и нажми «Написать продавцу»."}</p></div>`}</div>
    </aside>
    <section class="messages-conversation">${selected?renderConversation(selected,u):`<div class="conversation-placeholder"><div>✉</div><h2>Выбери диалог</h2><p>Здесь появится переписка с продавцом или покупателем.</p></div>`}</section>
+  </div>
+  <div class="conversation-delete-backdrop hidden" id="deleteConversationDialog" role="dialog" aria-modal="true" aria-labelledby="deleteConversationTitle">
+   <div class="conversation-delete-card">
+    <div class="delete-dialog-icon">⌫</div>
+    <h2 id="deleteConversationTitle">Удалить диалог?</h2>
+    <p>Переписка исчезнет только из твоего списка. У другого участника она останется.</p>
+    <div class="delete-dialog-actions"><button type="button" class="delete-cancel" id="cancelDeleteConversation">Отмена</button><button type="button" class="delete-confirm" id="confirmDeleteConversation">Удалить</button></div>
+   </div>
   </div>`;
   $("messagesBack").onclick=closeMessagesPage;
   const search=page.querySelector("#messageSearch");
   if(search)search.oninput=()=>{const pos=search.selectionStart;messageSearchQuery=search.value;renderMessagesPage();const next=page.querySelector("#messageSearch");next?.focus();next?.setSelectionRange(pos,pos)};
   page.querySelectorAll("[data-message-filter]").forEach(btn=>btn.onclick=()=>{messageReadFilter=btn.dataset.messageFilter;renderMessagesPage()});
   page.querySelectorAll(".chat-preview").forEach(btn=>btn.onclick=()=>{const c=chats.find(x=>x.key===btn.dataset.key);if(c){activeChat={listingId:c.last.listingId,otherId:c.last.fromId===u.id?c.last.toId:c.last.fromId,conversationId:c.conversationId};mobileChatList=false;renderMessagesPage()}});
+  const deleteDialog=page.querySelector("#deleteConversationDialog");
+  const closeDeleteDialog=()=>{deleteDialog?.classList.add("hidden");pendingDeleteConversation=null};
+  page.querySelector("#cancelDeleteConversation")?.addEventListener("click",closeDeleteDialog);
+  deleteDialog?.addEventListener("click",e=>{if(e.target===deleteDialog)closeDeleteDialog()});
+  page.querySelectorAll("[data-delete-chat]").forEach(btn=>btn.onclick=e=>{e.stopPropagation();pendingDeleteConversation=btn.dataset.deleteChat;deleteDialog?.classList.remove("hidden")});
+  page.querySelector("#confirmDeleteConversation")?.addEventListener("click",async()=>{
+   const confirmBtn=page.querySelector("#confirmDeleteConversation");
+   if(!pendingDeleteConversation||!confirmBtn)return;
+   confirmBtn.disabled=true;confirmBtn.textContent="Удаляем…";
+   try{
+    const {error}=await supabaseClient.from("conversation_hides").insert({user_id:u.id,conversation_id:pendingDeleteConversation});
+    if(error&&error.code!=="23505")throw error;
+    hiddenConversationIds.add(String(pendingDeleteConversation));
+    chatConversations=chatConversations.filter(c=>String(c.id)!==String(pendingDeleteConversation));
+    messages=messages.filter(m=>String(m.conversationId)!==String(pendingDeleteConversation));
+    if(String(activeChat?.conversationId)===String(pendingDeleteConversation)){activeChat=null;mobileChatList=true}
+    updateMessageCount();closeDeleteDialog();renderMessagesPage();
+   }catch(err){console.error("Conversation hide failed:",err);alert("Не удалось удалить диалог. Попробуй ещё раз.");}
+   finally{const b=page.querySelector("#confirmDeleteConversation");if(b){b.disabled=false;b.textContent="Удалить"}}
+  });
   const form=$("chatFormPage");if(form)form.onsubmit=async e=>{
    e.preventDefault();const field=$("chatInputPage"),value=field.value.trim();if(!value||!activeChat)return;
    const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
