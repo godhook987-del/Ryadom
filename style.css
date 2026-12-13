@@ -1485,3 +1485,10 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 @media(max-width:390px){.topbar .top-actions{gap:4px!important}.topbar .post-top{padding:0 8px!important}}
 .nav-message-count{position:absolute;top:-7px;right:-8px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;border-radius:20px;background:#df4d4d;color:#fff;border:1.5px solid #fff;font-size:10px;font-weight:800;line-height:1;box-sizing:border-box}
 .nav-message-count.hidden{display:none}
+
+/* Исправленный счётчик непрочитанных сообщений и скрытие верхней кнопки на телефонах */
+@media(max-width:700px){
+ .topbar .top-actions .messages-top-action{display:none!important}
+ .mobile-nav-item #navMessageCount.nav-message-count{position:absolute;top:2px;left:calc(50% + 7px);right:auto;display:flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border:2px solid #fff;border-radius:999px;background:#df4d4d;color:#fff;font-size:10px;font-weight:800;line-height:1;z-index:2}
+ .mobile-nav-item #navMessageCount.nav-message-count.hidden{display:none!important}
+}
