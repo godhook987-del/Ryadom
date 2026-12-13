@@ -1510,3 +1510,33 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 .delete-account-actions{display:flex;flex-direction:column;gap:10px;margin-top:22px}
 .delete-account-cancel{width:100%;min-height:46px;border:1px solid #d5dfdd;border-radius:11px;background:#f5f8f7;color:#315d59;font-weight:700;cursor:pointer}
 .delete-account-actions .settings-delete-account{min-height:46px}
+
+/* Единый мягкий hover для всех цветов кнопок управления объявлением */
+.owner-card button{
+ transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+@media (hover:hover) and (pointer:fine){
+ .owner-card button.primary:hover{
+  background:#286b66!important;
+  box-shadow:0 3px 10px #2f777226;
+  transform:translateY(-1px);
+ }
+ .owner-card button.secondary:hover{
+  background:#edf5f2!important;
+  border-color:#c8ddd5!important;
+  color:#285f58!important;
+  box-shadow:0 3px 9px #315f5810;
+  transform:translateY(-1px);
+ }
+ .owner-card button.danger:hover{
+  background:#ffe7e7!important;
+  border-color:#e8baba!important;
+  color:#a52c2c!important;
+  box-shadow:0 3px 9px #b21f1f12;
+  transform:translateY(-1px);
+ }
+}
+.owner-card button:active{
+ transform:scale(.985);
+ filter:brightness(.97);
+}
