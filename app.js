@@ -309,7 +309,7 @@ function showDetails(item){
  const photos=getListingPhotos(item);
  const returnCategory=(detailReturnState?.category&&detailReturnState.category!=="Все")?detailReturnState.category:(item.category||"Все");
  const returnSubcategory=detailReturnState?.subcategory||item.subcategory||"";
- page.innerHTML=`<button class="category-crumb" id="categoryCrumb" type="button">${escapeHtml(returnCategory||"Категория")} <span aria-hidden="true">›</span> <small>${escapeHtml(returnSubcategory||"Все объявления категории")}</small></button>
+ page.innerHTML=`${detailReturnState?.returnToReports?'<button class="secondary full" id="backToReports" type="button">← Назад к жалобам</button>':""}<button class="category-crumb" id="categoryCrumb" type="button">${escapeHtml(returnCategory||"Категория")} <span aria-hidden="true">›</span> <small>${escapeHtml(returnSubcategory||"Все объявления категории")}</small></button>
  <div class="detail-layout">
   <div class="detail-main">
    <div class="detail-gallery">${photos.length?`<div class="detail-image-wrap"><button class="detail-photo-open" id="openPhotoViewer" type="button" aria-label="Открыть фотографию крупно"><img class="detail-page-photo" id="detailMainPhoto" src="${photos[0]}" alt="${escapeHtml(item.title)}"></button></div>${photos.length>1?`<div class="detail-photo-thumbs" aria-label="Все фотографии">${photos.map((src,i)=>`<button type="button" class="detail-photo-thumb ${i===0?"active":""}" data-photo-index="${i}" aria-label="Фотография ${i+1}"><img src="${src}" alt=""></button>`).join("")}</div>`:""}`:`<div class="detail-image-wrap"><div class="detail-no-photo">Фото не добавлено</div></div>`}</div>
@@ -339,6 +339,8 @@ function showDetails(item){
  </div>`;
  document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState").forEach(el=>el.classList.add("hidden"));
  page.classList.remove("hidden");
+ const backToReports=$("backToReports");
+ if(backToReports)backToReports.onclick=()=>{closeDetailPage();detailReturnState=null;renderReports();};
  let viewerIndex=0,selectedPhotoIndex=0,viewerScale=1,pinchStartDistance=0,pinchStartScale=1;
  const viewer=$("photoViewer"),viewerImage=$("photoViewerImage"),viewerCounter=$("photoViewerCounter");
  // Переносим полноэкранный просмотр прямо в body: иначе overflow:hidden у карточки объявления обрезает окно.
@@ -754,7 +756,7 @@ async function renderReports(){
       const existingIndex=listings.findIndex(x=>String(x.id)===String(listing.id));
       if(existingIndex>=0)listings[existingIndex]=listing;else listings.unshift(listing);
       $("accountModal").classList.add("hidden");
-      detailReturnState={view:currentView,category:currentCategory,subcategory:currentSubcategory,q:$("searchInput")?.value||"",city:$("cityFilter")?.value||"",customCity:$("customCityFilter")?.value||"",min:$("priceMin")?.value||"",max:$("priceMax")?.value||"",sort:$("sortSelect")?.value||"new",scroll:String(window.scrollY||0)};
+      detailReturnState={view:currentView,category:currentCategory,subcategory:currentSubcategory,q:$("searchInput")?.value||"",city:$("cityFilter")?.value||"",customCity:$("customCityFilter")?.value||"",min:$("priceMin")?.value||"",max:$("priceMax")?.value||"",sort:$("sortSelect")?.value||"new",scroll:String(window.scrollY||0),returnToReports:true};
       history.replaceState(null,"",location.pathname+location.search+"#listing="+encodeURIComponent(listing.id));
       showDetails(listing);
       return;
