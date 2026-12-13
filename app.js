@@ -574,7 +574,7 @@ function renderMessagesPage(){
    const hay=[c.other?.name,c.listing?.title,c.last.text].join(" ").toLocaleLowerCase("ru-RU");
    return (!q||hay.includes(q))&&(messageReadFilter==="all"||(messageReadFilter==="unread"?c.unread>0:c.unread===0));
   });
-  page.innerHTML=`<div class="messages-top"><button class="messages-back" id="messagesBack">← На главную</button><div><p class="eyebrow">ЛИЧНОЕ ОБЩЕНИЕ</p><h1>Сообщения</h1></div><span class="messages-user">${escapeHtml(u.name)}</span></div>
+  page.innerHTML=`<div class="messages-top"><button class="messages-back" id="messagesBack">← На главную</button></div>
   <div class="messages-workspace ${activeChat&&!mobileChatList?"chat-active":""}">
    <aside class="messages-sidebar">
     <div class="messages-tools">
