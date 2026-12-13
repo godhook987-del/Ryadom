@@ -488,7 +488,8 @@ function subscribeChatRealtime(){
  if(chatRealtimeChannel){supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null}
  if(!authUser)return;
  chatRealtimeChannel=supabaseClient.channel("ryadom-chat-"+authUser.id)
-  .on("postgres_changes",{event:"*",schema:"public",table:"messages"},async()=>{if(chatRefreshBusy)return;chatRefreshBusy=true;try{await loadChatData();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}catch(e){console.error("Chat refresh failed:",e)}finally{chatRefreshBusy=false}})
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async()=>{if(chatRefreshBusy)return;chatRefreshBusy=true;try{await loadChatData();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}catch(e){console.error("Chat refresh failed:",e)}finally{chatRefreshBusy=false}})
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},payload=>{const changed=payload.new;if(!changed?.id)return;const local=messages.find(m=>String(m.id)===String(changed.id));if(local){local.readAt=changed.read_at||null;local.read=Boolean(changed.read_at);updateMessageCount();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}})
   .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Chat realtime channel error")});
 }
 function setMobileNavActive(name){
