@@ -2604,3 +2604,16 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
  .messages-conversation .chat-message-row .chat-message-actions{max-width:min(100%,290px)}
  .messages-conversation .chat-audio-play{min-height:40px}
 }
+
+
+/* Новый компактный аудиоплеер с волновой шкалой */
+.messages-conversation .chat-audio-player{display:flex;align-items:center;gap:8px;max-width:100%;min-width:0;margin:6px 0}
+.messages-conversation .chat-audio-control{width:34px;height:34px;min-width:34px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#2f7772;color:#fff;font-size:14px;line-height:1;cursor:pointer}
+.messages-conversation .chat-audio-control.stop{background:#e8efec;color:#315d57;font-size:12px}
+.messages-conversation .chat-audio-track{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.messages-conversation .chat-waveform{height:30px;display:flex;align-items:center;justify-content:space-between;gap:2px;min-width:0;flex:1;overflow:hidden}
+.messages-conversation .chat-waveform i{display:block;flex:1;min-width:2px;max-width:4px;border-radius:3px;background:#9bb8ae;opacity:.9}
+.messages-conversation .chat-waveform i.played{background:#2f7772}
+.messages-conversation .chat-audio-time{flex:none;color:#71807a;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.messages-conversation .chat-message-audio{display:none!important}
+.messages-conversation .chat-message-actions[hidden]{display:none!important}
