@@ -777,7 +777,7 @@ async function renderReports(){
       if(existingIndex>=0)listings[existingIndex]=listing;else listings.unshift(listing);
       $("accountModal").classList.add("hidden");
       detailReturnState={view:currentView,category:currentCategory,subcategory:currentSubcategory,q:$("searchInput")?.value||"",city:$("cityFilter")?.value||"",customCity:$("customCityFilter")?.value||"",min:$("priceMin")?.value||"",max:$("priceMax")?.value||"",sort:$("sortSelect")?.value||"new",scroll:String(window.scrollY||0),returnToReports:true};
-      history.replaceState(null,"",location.pathname+location.search+"#listing="+encodeURIComponent(listing.id));
+      window.history.replaceState(null,"",location.pathname+location.search+"#listing="+encodeURIComponent(listing.id));
       showDetails(listing);
       return;
      }
