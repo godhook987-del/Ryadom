@@ -9,7 +9,7 @@
     document.documentElement.classList.add("auth-profile-pending");
     try {
       const page = sessionStorage.getItem("ryadom_last_page");
-      if (!location.hash.startsWith("#listing") && ["profile","settings","messages","notifications"].includes(page)) {
+      if (!location.hash.startsWith("#listing") && ["profile","settings","notifications"].includes(page)) {
         document.documentElement.classList.add("restore-account-page");
       }
     } catch (e) {}
