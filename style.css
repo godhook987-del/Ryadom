@@ -2826,131 +2826,71 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
 
 
 
-/* Mobile landscape messages: use the same stacked layout as portrait phones. */
-@media (orientation:landscape) and (pointer:coarse) and (max-height:650px){
+
+/* Phone landscape: retain the mobile inbox layout and scroll the dialog list inside its own area. */
+@media (orientation:landscape) and (max-height:700px) and (hover:none){
  .messages-page:not(.hidden){
-  position:fixed!important;
-  inset:58px 0 0!important;
-  display:flex!important;
-  flex-direction:column!important;
-  width:100%!important;
-  height:auto!important;
-  min-height:0!important;
-  padding:0!important;
-  overflow:hidden!important;
-  box-sizing:border-box!important;
+  position:fixed!important;inset:64px 0 0!important;
+  display:flex!important;flex-direction:column!important;
+  width:100%!important;height:auto!important;min-height:0!important;
+  padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
  }
  .messages-page .messages-top{
-  display:flex!important;
-  flex:0 0 42px!important;
-  min-height:42px!important;
-  margin:0!important;
-  padding:5px 12px!important;
+  display:flex!important;flex:0 0 42px!important;min-height:42px!important;
+  margin:0!important;padding:5px 12px!important;
  }
  .messages-page .messages-workspace.inbox-mode{
-  display:flex!important;
-  flex:1 1 0!important;
-  flex-direction:column!important;
-  width:100%!important;
-  max-width:none!important;
-  height:auto!important;
-  min-height:0!important;
-  max-height:none!important;
-  margin:0!important;
-  padding:0!important;
-  overflow:hidden!important;
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;height:auto!important;
+  min-height:0!important;max-height:none!important;margin:0!important;
+  padding:0!important;overflow:hidden!important;
  }
  .messages-page .messages-workspace.inbox-mode .messages-sidebar{
-  display:flex!important;
-  flex:1 1 0!important;
-  flex-direction:column!important;
-  width:100%!important;
-  height:100%!important;
-  min-height:0!important;
-  max-height:none!important;
-  overflow:hidden!important;
-  border-radius:0!important;
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  max-height:none!important;overflow:hidden!important;border-radius:0!important;
  }
  .messages-page .messages-workspace.inbox-mode .messages-tools{
-  display:block!important;
-  position:relative!important;
-  flex:0 0 auto!important;
-  height:auto!important;
-  min-height:0!important;
-  margin:0!important;
-  padding:8px 12px!important;
-  border-bottom:1px solid #eef0ed!important;
+  display:block!important;position:relative!important;flex:0 0 auto!important;
+  height:auto!important;min-height:0!important;margin:0!important;
+  padding:8px 12px!important;border-bottom:1px solid #eef0ed!important;
  }
  .messages-page .messages-workspace.inbox-mode .messages-tools input{
-  display:block!important;
-  width:100%!important;
-  height:38px!important;
-  margin:0 0 7px!important;
+  display:block!important;width:100%!important;height:38px!important;margin:0 0 7px!important;
  }
  .messages-page .messages-workspace.inbox-mode .message-filters{
-  display:grid!important;
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  gap:6px!important;
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;
  }
  .messages-page .messages-workspace.inbox-mode .message-filters button{
-  height:32px!important;
-  font-size:11px!important;
+  display:block!important;height:32px!important;font-size:11px!important;
  }
  .messages-page .messages-workspace.inbox-mode .messages-sidebar-title{
-  display:flex!important;
-  flex:0 0 auto!important;
-  padding:8px 12px!important;
+  display:flex!important;flex:0 0 auto!important;padding:8px 12px!important;
  }
  .messages-page .messages-workspace.inbox-mode .chat-list{
-  display:block!important;
-  flex:1 1 0!important;
-  width:100%!important;
-  min-height:0!important;
-  height:auto!important;
-  max-height:none!important;
-  margin:0!important;
-  padding:0!important;
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
-  overscroll-behavior:contain!important;
+  display:block!important;flex:1 1 0!important;width:100%!important;
+  min-height:0!important;height:auto!important;max-height:none!important;
+  margin:0!important;padding:0!important;overflow-x:hidden!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
   -webkit-overflow-scrolling:touch!important;
  }
- .messages-page .messages-workspace.inbox-mode .chat-preview-wrap{
-  display:flex!important;
-  min-height:64px!important;
- }
+ .messages-page .messages-workspace.inbox-mode .chat-preview-wrap{display:flex!important;min-height:64px!important}
  .messages-page .messages-workspace.chat-active{
-  display:flex!important;
-  flex:1 1 0!important;
-  flex-direction:column!important;
-  width:100%!important;
-  max-width:none!important;
-  height:auto!important;
-  min-height:0!important;
-  max-height:none!important;
-  margin:0!important;
-  overflow:hidden!important;
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;height:auto!important;
+  min-height:0!important;max-height:none!important;margin:0!important;overflow:hidden!important;
  }
  .messages-page .messages-workspace.chat-active .messages-conversation{
-  display:flex!important;
-  flex:1 1 0!important;
-  flex-direction:column!important;
-  width:100%!important;
-  height:100%!important;
-  min-height:0!important;
-  max-height:none!important;
-  overflow:hidden!important;
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  max-height:none!important;overflow:hidden!important;
  }
  .messages-page .messages-conversation .conversation-head,
  .messages-page .messages-conversation .conversation-listing,
  .messages-page .messages-conversation .chat-form{flex:0 0 auto!important}
  .messages-page .messages-conversation .chat-thread{
-  flex:1 1 0!important;
-  min-height:0!important;
-  height:auto!important;
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
-  overscroll-behavior:contain!important;
-  -webkit-overflow-scrolling:touch!important;
+  flex:1 1 0!important;min-height:0!important;height:auto!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
  }
 }
