@@ -876,7 +876,7 @@ function renderMessagesPage(){
 function renderChatMessage(m,u){
  const deleted=Boolean(m.deletedAt);
  const image=!deleted&&m.imageUrl?'<a class="chat-image-link" href="'+escapeHtml(m.imageUrl)+'" target="_blank" rel="noopener noreferrer"><img class="chat-message-image" src="'+escapeHtml(m.imageUrl)+'" alt="Изображение в сообщении" loading="lazy"></a>':"";
- const audio=!deleted&&m.audioUrl?'<div class="chat-audio-player"><button type="button" class="chat-audio-play" data-audio-play aria-label="Прослушать голосовое сообщение"><span class="chat-audio-play-icon">▶</span><span>Прослушать</span></button><span class="chat-audio-duration"></span><audio class="chat-message-audio" preload="metadata" src="'+escapeHtml(m.audioUrl)+''></audio></div>':"";
+ const audio=!deleted&&m.audioUrl?'<div class="chat-audio-player"><button type="button" class="chat-audio-play" data-audio-play aria-label="Прослушать голосовое сообщение"><span class="chat-audio-play-icon">▶</span><span>Прослушать</span></button><span class="chat-audio-duration"></span><audio class="chat-message-audio" preload="metadata" src="'+escapeHtml(m.audioUrl)+'"></audio></div>':"";
  const caption=deleted?'<div class="chat-message-deleted">'+(m.deletedBy===u.id?"Вы удалили сообщение":"Собеседник удалил сообщение")+'</div>':(m.text?'<div>'+escapeHtml(m.text)+'</div>':"");
  const time=new Date(m.createdAt).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
  const receipt=!deleted&&m.fromId===u.id?' · '+(m.readAt?"Прочитано":"Не прочитано"):"";
