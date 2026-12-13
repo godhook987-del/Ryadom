@@ -2103,3 +2103,18 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
  .profile-dropdown-item{display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:9px 11px;border:0;border-radius:8px;background:transparent;color:#263a34;text-align:left;font-size:13px;font-weight:600;cursor:pointer}
  .profile-dropdown-item:hover{background:#f1f6f3}
 }
+
+
+/* Desktop toolbar final arrangement; scoped strictly to desktop */
+@media(min-width:701px){
+ .topbar .top-actions{display:flex!important;align-items:center!important;gap:12px!important}
+ .topbar .top-actions .post-top{order:1!important}
+ .topbar .top-actions #openNotifications{order:2!important}
+ .topbar .top-actions #openMessages{order:3!important}
+ .topbar .top-actions .profile-menu-wrap{order:4!important}
+ .topbar .top-actions .desktop-profile-circle{width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;display:grid!important;place-items:center!important}
+ .topbar .top-actions .desktop-profile-circle .profile-top-avatar{display:grid!important;place-items:center!important;width:40px!important;height:40px!important;border-radius:50%!important;overflow:hidden!important}
+ .topbar .top-actions .desktop-profile-circle .top-action-label,
+ .topbar .top-actions .desktop-profile-circle .top-action-chevron{display:none!important}
+ .topbar .profile-dropdown{min-width:190px}
+}
