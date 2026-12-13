@@ -496,7 +496,13 @@ function setMobileNavActive(name){
  const active=$(map[name]);if(active)active.classList.add("active");
 }
 function showSettingsPage(){
- if(!currentUser()){openAccount();$("showLogin")?.click();return}
+ if(!currentUser()){
+  $("settingsPage").classList.add("hidden");
+  openAccount();
+  const loginButton=$("showLogin");
+  if(loginButton)loginButton.click();
+  return;
+ }
  $("profilePage").classList.add("hidden");
  $("messagesPage").classList.add("hidden");
  document.body.classList.remove("messages-open");
@@ -508,8 +514,7 @@ function showSettingsPage(){
  $("settingsLogout").classList.remove("hidden");
  setMobileNavActive("settings");
  window.scrollTo({top:0,behavior:"instant"});
-}
-function showHomePage(){
+}function showHomePage(){
  $("wrap").classList.remove("subpage-hidden");
  $("settingsPage").classList.add("hidden");
  $("profilePage").classList.add("hidden");
@@ -812,8 +817,7 @@ function openAccount(){
  $("profilePage").classList.remove("hidden");
  setMobileNavActive("profile");
  window.scrollTo({top:0,behavior:"instant"});
-}
-function renderAccount(){
+}function renderAccount(){
  const u=currentUser();
  if(u){
   $("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button>${isModerator?`<button class="primary full" id="goModeration">Модерация объявлений</button><button class="secondary full" id="goReports">Жалобы</button>`:""}<button class="secondary full" id="logout">Выйти из аккаунта</button>`;
@@ -928,8 +932,8 @@ document.querySelectorAll(".category").forEach(btn=>btn.onclick=()=>{
 $("navHome").onclick=showHomePage;
 $("navMessages").onclick=()=>{setMobileNavActive("messages");$("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("wrap").classList.add("subpage-hidden");openMessages()};
 $("navCreate").onclick=()=>{setMobileNavActive("create");openForm()};
-$("navProfile").onclick=openAccount;
-$("navSettings").onclick=()=>{if(currentUser())showSettingsPage();else{openAccount();$("showLogin")?.click()}};
+$("navProfile").onclick=()=>openAccount();
+$("navSettings").onclick=showSettingsPage;
 $("settingsBack").onclick=showHomePage;
 $("settingsProfile").onclick=()=>openAccount();
 $("settingsLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
