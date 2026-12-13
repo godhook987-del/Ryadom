@@ -1344,3 +1344,7 @@ body.photo-viewer-open{overflow:hidden}
  .settings-row{min-height:60px}
 }
 @media(min-width:701px){.settings-back{display:none}}
+
+/* Чёткие единые контурные значки нижнего меню */
+.mobile-nav-icon svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mobile-create-icon svg{display:block;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
