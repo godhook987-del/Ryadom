@@ -1143,6 +1143,7 @@ if(profileMenuButton&&profileMenu){
  $("profileMenuSettings").onclick=()=>{closeProfileMenu();showSettingsPage();};
  $("profileMenuListings").onclick=()=>{closeProfileMenu();if(!currentUser()){openAccount();return;}showHomePage();currentView="mine";render();};
  $("profileMenuReviews").onclick=()=>{closeProfileMenu();openAccount();$("profileTabReviews")?.click();};
+ $("profileMenuAbout").onclick=()=>{closeProfileMenu();openAccount();$("profileTabInfo")?.click();};
  document.addEventListener("click",event=>{if(!event.target.closest(".profile-menu-wrap"))closeProfileMenu();});
  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeProfileMenu();});
 }
