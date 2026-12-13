@@ -523,6 +523,10 @@ async function loadChatData(){
   const {data,error}=await supabaseClient.from("messages").select("id,conversation_id,sender_id,body,created_at,read_at").in("conversation_id",ids).order("created_at",{ascending:true});
   if(error)throw error;rows=data||[];
  }
+ const {data:messageHideRows,error:messageHideError}=await supabaseClient.from("message_hides").select("message_id").eq("user_id",u.id);
+ if(messageHideError)throw messageHideError;
+ const hiddenMessageIds=new Set((messageHideRows||[]).map(x=>String(x.message_id)));
+ rows=rows.filter(m=>!hiddenMessageIds.has(String(m.id)));
  const otherIds=[...new Set(chatConversations.map(c=>c.buyer_id===u.id?c.seller_id:c.buyer_id))];
  let profileRows=[];
  if(otherIds.length){
@@ -543,6 +547,7 @@ function subscribeChatRealtime(){
  chatRealtimeChannel=supabaseClient.channel("ryadom-chat-"+authUser.id)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async()=>{if(chatRefreshBusy)return;chatRefreshBusy=true;try{await loadChatData();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}catch(e){console.error("Chat refresh failed:",e)}finally{chatRefreshBusy=false}})
   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},payload=>{const changed=payload.new;if(!changed?.id)return;const local=messages.find(m=>String(m.id)===String(changed.id));if(local){local.readAt=changed.read_at||null;local.read=Boolean(changed.read_at);updateMessageCount();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}})
+  .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},payload=>{const id=payload.old?.id;if(!id)return;messages=messages.filter(m=>String(m.id)!==String(id));updateMessageCount();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()})
   .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Chat realtime channel error")});
 }
 function setMobileNavActive(name){
@@ -702,6 +707,16 @@ function renderMessagesPage(){
   page.querySelector("#cancelDeleteConversation")?.addEventListener("click",closeDeleteDialog);
   deleteDialog?.addEventListener("click",e=>{if(e.target===deleteDialog)closeDeleteDialog()});
   page.querySelectorAll("[data-delete-chat]").forEach(btn=>btn.onclick=e=>{e.stopPropagation();pendingDeleteConversation=btn.dataset.deleteChat;deleteDialog?.classList.remove("hidden")});
+  page.querySelectorAll("[data-hide-message]").forEach(btn=>btn.onclick=async()=>{
+   const id=btn.dataset.hideMessage;btn.disabled=true;
+   try{const {error}=await supabaseClient.from("message_hides").insert({user_id:u.id,message_id:id});if(error&&error.code!=="23505")throw error;messages=messages.filter(m=>String(m.id)!==String(id));updateMessageCount();renderMessagesPage()}
+   catch(error){console.error("Message hide failed:",error);alert("Не удалось удалить сообщение у тебя.");btn.disabled=false}
+  });
+  page.querySelectorAll("[data-delete-message]").forEach(btn=>btn.onclick=async()=>{
+   const id=btn.dataset.deleteMessage;if(!confirm("Удалить это сообщение у всех участников?"))return;btn.disabled=true;
+   try{const {error}=await supabaseClient.from("messages").delete().eq("id",id);if(error)throw error;messages=messages.filter(m=>String(m.id)!==String(id));updateMessageCount();renderMessagesPage()}
+   catch(error){console.error("Message delete failed:",error);alert("Не удалось удалить сообщение у всех. Можно удалить только своё сообщение.");btn.disabled=false}
+  });
   page.querySelector("#confirmDeleteConversation")?.addEventListener("click",async()=>{
    const confirmBtn=page.querySelector("#confirmDeleteConversation");
    if(!pendingDeleteConversation||!confirmBtn)return;
@@ -837,7 +852,8 @@ function renderChatMessage(m,u){
  const caption=m.text?'<div>'+escapeHtml(m.text)+'</div>':"";
  const time=new Date(m.createdAt).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
  const receipt=m.fromId===u.id?' · '+(m.readAt?"Прочитано":"Не прочитано"):"";
- return '<div class="chat-bubble '+(m.fromId===u.id?"mine":"theirs")+'">'+image+audio+caption+'<small>'+time+receipt+'</small></div>';
+ const actions='<div class="chat-message-actions"><button type="button" data-hide-message="'+escapeHtml(m.id)+'">Удалить у меня</button>'+(m.fromId===u.id?'<button type="button" data-delete-message="'+escapeHtml(m.id)+'">Удалить у всех</button>':"")+'</div>';
+ return '<div class="chat-message-row '+(m.fromId===u.id?"mine":"theirs")+'"><div class="chat-bubble '+(m.fromId===u.id?"mine":"theirs")+'">'+image+audio+caption+'<small>'+time+receipt+'</small></div>'+actions+'</div>';
 }
 function renderConversation(c,u){
  const otherId=c.buyer_id===u.id?c.seller_id:c.buyer_id;
