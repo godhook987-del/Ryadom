@@ -1567,6 +1567,7 @@ if(listingId){
  if(currentCategory!=="Все")renderElectronicsSubcategories();
 }
 async function initializeSupabaseAuth(){
+ document.documentElement.classList.remove('restore-account-page');
  try{
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
