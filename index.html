@@ -7,12 +7,6 @@
   <title>Рядом — объявления</title>
   <script>
     document.documentElement.classList.add("auth-profile-pending");
-    try {
-      const page = sessionStorage.getItem("ryadom_last_page");
-      if (!location.hash.startsWith("#listing") && ["profile","settings","notifications"].includes(page)) {
-        document.documentElement.classList.add("restore-account-page");
-      }
-    } catch (e) {}
   </script>
   <link rel="stylesheet" href="style.css?v=create-page-real-section-20261213">
 </head>
