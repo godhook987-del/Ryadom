@@ -2469,3 +2469,25 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
  color:#2f7772!important;
  cursor:wait!important;
 }
+
+
+/* Final override: attachment button never dims in any interaction state */
+.messages-conversation .chat-composer button#chatAttachButton,
+.messages-conversation .chat-composer button#chatAttachButton:hover,
+.messages-conversation .chat-composer button#chatAttachButton:active,
+.messages-conversation .chat-composer button#chatAttachButton:focus,
+.messages-conversation .chat-composer button#chatAttachButton:focus-visible,
+.messages-conversation .chat-composer button#chatAttachButton:disabled{
+ opacity:1!important;
+ filter:none!important;
+ background:#fff!important;
+ color:#2f7772!important;
+ border-color:#dfe7e2!important;
+ box-shadow:none!important;
+ transform:none!important;
+}
+.messages-conversation .chat-composer button#chatAttachButton svg{
+ opacity:1!important;
+ filter:none!important;
+ stroke:#2f7772!important;
+}
