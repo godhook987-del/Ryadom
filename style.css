@@ -2165,3 +2165,41 @@ a.secondary{
   filter:brightness(.86);
  }
 }
+
+
+/* Единый видимый hover для цветных кнопок по всему сайту */
+@media (hover:hover) and (pointer:fine){
+ button.primary:not(:disabled):hover,
+ .primary:not(:disabled):hover{
+  background:#286b66!important;
+  border-color:#286b66!important;
+  color:#fff!important;
+  filter:none!important;
+ }
+ button.danger:not(:disabled):hover,
+ .danger:not(:disabled):hover{
+  background:#ffe7e7!important;
+  border-color:#e8baba!important;
+  color:#a52c2c!important;
+  filter:none!important;
+ }
+ button.secondary:not(:disabled):hover,
+ .secondary:not(:disabled):hover{
+  background:#edf5f2!important;
+  border-color:#c8ddd5!important;
+  color:#285f58!important;
+  filter:none!important;
+ }
+ .delete-confirm:not(:disabled):hover{
+  background:#a83e38!important;
+  border-color:#a83e38!important;
+  color:#fff!important;
+  filter:none!important;
+ }
+ button.primary:not(:disabled),
+ button.danger:not(:disabled),
+ button.secondary:not(:disabled),
+ .delete-confirm:not(:disabled){
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease!important;
+ }
+}
