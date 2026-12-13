@@ -1386,6 +1386,8 @@ async function initializeSupabaseAuth(){
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   syncAuthUser(data.session?.user||null);
+  render();
+  document.documentElement.classList.remove("auth-profile-pending");
   const savedPage=sessionStorage.getItem('ryadom_last_page');
   if(!listingId){
    if(savedPage==='profile'&&currentUser())openAccount();
@@ -1412,6 +1414,9 @@ async function initializeSupabaseAuth(){
    render();updateMessageCount();
   });
  }catch(err){
+  syncAuthUser(null);
+  render();
+  document.documentElement.classList.remove("auth-profile-pending");
   console.error("Supabase Auth initialization failed:",err);
   alert("Не удалось подключиться к авторизации. Проверь подключение к интернету и настройки Supabase.");
  }
