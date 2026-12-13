@@ -1111,3 +1111,63 @@ body.photo-viewer-open{overflow:hidden}
 .photo-manager-actions button{min-height:34px!important;padding:7px 8px!important;font-size:11px!important}
 .photo-replace-input{display:none!important}
 .photo-manager-item.photo-actions-open{border-color:#8fb7a2;box-shadow:0 4px 15px rgba(39,107,104,.14)}
+
+
+/* Точное оформление карточек фото по референсу — только внутри блока загрузки */
+.photo-upload-section .photo-manager-grid{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:12px!important;width:100%;padding:4px 0 8px!important;
+ overflow:visible!important;scroll-snap-type:none!important;
+}
+.photo-upload-section .photo-manager-item,
+.photo-upload-section .photo-manager-item.is-main{
+ position:relative!important;display:block!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;min-height:0!important;flex:none!important;
+ padding:0!important;overflow:visible!important;border:0!important;border-radius:22px!important;
+ background:transparent!important;box-shadow:none!important;
+}
+.photo-upload-section .photo-manager-item>img{
+ display:block!important;width:100%!important;height:auto!important;aspect-ratio:1/1!important;
+ object-fit:cover!important;border-radius:22px!important;background:#eef0ed;
+}
+.photo-upload-section .photo-manager-number{display:none!important}
+.photo-upload-section .photo-manager-main-label{
+ top:12px!important;left:12px!important;right:auto!important;
+ padding:7px 12px!important;border-radius:11px!important;
+ background:#080808!important;color:#fff!important;font-size:13px!important;
+ font-weight:600!important;letter-spacing:0!important;text-transform:none!important;
+ box-shadow:none!important;
+}
+.photo-upload-section .photo-edit-trigger{
+ position:absolute!important;right:12px!important;bottom:12px!important;z-index:5!important;
+ display:grid!important;place-items:center!important;width:64px!important;height:64px!important;
+ padding:0!important;border:0!important;border-radius:21px!important;
+ background:#050505!important;color:#fff!important;font-size:29px!important;
+ line-height:1!important;box-shadow:0 2px 8px #0002!important;cursor:pointer!important;
+}
+.photo-upload-section .photo-manager-actions{
+ display:none!important;position:absolute!important;right:12px!important;bottom:84px!important;
+ z-index:6!important;width:min(190px,calc(100% - 24px))!important;
+ padding:8px!important;border:1px solid #e8e8e8!important;border-radius:14px!important;
+ background:#fff!important;box-shadow:0 8px 26px #0003!important;
+}
+.photo-upload-section .photo-manager-item.photo-actions-open .photo-manager-actions{
+ display:grid!important;grid-template-columns:1fr!important;gap:6px!important;
+}
+.photo-upload-section .photo-manager-actions button{
+ display:block!important;width:100%!important;min-height:39px!important;padding:8px 10px!important;
+ border:0!important;border-radius:9px!important;background:#f2f3f2!important;
+ color:#171717!important;font-size:12px!important;font-weight:600!important;text-align:left!important;
+}
+.photo-upload-section .photo-manager-actions button:disabled{
+ background:#e4efea!important;color:#276b68!important;opacity:1!important;
+}
+.photo-upload-section .photo-manager-actions .photo-manager-remove{
+ background:#fff0ee!important;color:#b43e35!important;
+}
+@media(max-width:380px){
+ .photo-upload-section .photo-manager-grid{gap:8px!important}
+ .photo-upload-section .photo-manager-item>img{border-radius:17px!important}
+ .photo-upload-section .photo-edit-trigger{width:54px!important;height:54px!important;border-radius:18px!important;right:9px!important;bottom:9px!important}
+ .photo-upload-section .photo-manager-main-label{top:9px!important;left:9px!important}
+}
