@@ -437,7 +437,7 @@ function renderMessagesPage(){
  const u=currentUser();if(!u)return;
  const chats=buildChatList(u), page=$("messagesPage");
  const activeKey=activeChat?chatKey(activeChat.listingId,u.id,activeChat.otherId):"";
- const selected=chats.find(c=>activeChat?.conversationId?c.conversationId===activeChat.conversationId:c.key===activeKey);
+ const selected=chats.find(c=>(activeChat?.conversationId&&c.conversationId===activeChat.conversationId)||c.key===activeKey);
  page.innerHTML=`<div class="messages-top"><button class="messages-back" id="messagesBack">← На главную</button><div><p class="eyebrow">ЛИЧНОЕ ОБЩЕНИЕ</p><h1>Сообщения</h1></div><span class="messages-user">${escapeHtml(u.name)}</span></div>
  <div class="messages-workspace ${activeChat&&!mobileChatList?"chat-active":""}">
   <aside class="messages-sidebar"><div class="messages-sidebar-title">Диалоги <span>${chats.length}</span></div><div class="chat-list">${chats.length?chats.map(c=>`<button class="chat-preview ${c.key===activeKey?"selected":""}" data-key="${escapeHtml(c.key)}"><span class="chat-avatar">${escapeHtml((c.other?.name||"П").trim().charAt(0).toUpperCase())}</span><span class="chat-preview-main"><b>${escapeHtml(c.other?.name||"Пользователь")}</b><small>${escapeHtml(c.listing?.title||"Объявление удалено")}</small><span>${escapeHtml(c.last.text||"Начни переписку")}</span></span><span class="chat-preview-side"><small>${new Date(c.last.createdAt).toLocaleDateString("ru-RU")}</small></span></button>`).join(""):`<div class="messages-empty"><div>✉</div><b>Пока нет диалогов</b><p>Открой объявление и нажми «Написать продавцу».</p></div>`}</div></aside>
@@ -470,50 +470,57 @@ function renderMessagesPage(){
  const thread=$("chatThreadPage");if(thread)thread.scrollTop=thread.scrollHeight;
 }
 function renderConversation(c,u){
- const otherId=c.last.fromId===u.id?c.last.toId:c.last.fromId;
- const listingId=c.last.listingId;
- const thread=getChatMessages(listingId,u.id,otherId);
+ const otherId=c.buyer_id===u.id?c.seller_id:c.buyer_id;
+ const listingId=c.listing_id;
+ const thread=messages.filter(m=>m.conversationId===c.conversationId).sort((a,b)=>a.createdAt-b.createdAt);
  const other=c.other||users.find(x=>x.id===otherId),listing=c.listing||listings.find(x=>String(x.id)===String(listingId));
  return `<div class="conversation-head"><button class="back-to-dialogs" id="backToDialogs">← Диалоги</button><div class="chat-avatar large">${escapeHtml((other?.name||"П").trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(other?.name||"Пользователь")}</b><small>${escapeHtml(listing?.title||"Объявление удалено")}</small></div></div><div class="conversation-listing">Объявление: <b>${escapeHtml(listing?.title||"Объявление удалено")}</b></div><div class="chat-thread" id="chatThreadPage">${thread.length?thread.map(m=>`<div class="chat-bubble ${m.fromId===u.id?"mine":"theirs"}"><div>${escapeHtml(m.text)}</div><small>${new Date(m.createdAt).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small></div>`).join(""):`<p class="messages-empty">Начни переписку — напиши первое сообщение.</p>`}</div><form id="chatFormPage" class="chat-form"><input id="chatInputPage" maxlength="1000" required placeholder="Напиши сообщение…" autocomplete="off"><button class="primary" type="submit">Отправить</button></form><p class="small-note">Сообщения сохраняются в защищённой базе и доступны обоим участникам.</p>`;
 }
 async function openMessages(){if(!currentUser()){openAccount();return}activeChat=null;mobileChatList=true;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");try{await loadChatData();renderMessagesPage()}catch(e){console.error("Chat load failed:",e);$("messagesPage").innerHTML='<p class="messages-empty">Не удалось загрузить сообщения: '+escapeHtml(e.message||"ошибка подключения")+'</p>';}}
 async function openChat(listingId,otherId){
- const u=currentUser();if(!u)return;
+ const u=currentUser();if(!u){openAccount();return}
  if(!listingId){alert("Не удалось определить объявление.");return}
- activeChat={listingId,otherId};mobileChatList=false;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");
+ document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");
+ $("messagesPage").innerHTML='<div class="messages-empty">Открываем переписку…</div>';
  try{
-  let listing=listings.find(x=>String(x.id)===String(listingId));
-  let sellerId=listing?.ownerId||null;
-  // Всегда сверяем владельца с базой, если локальная карточка неполная или устарела.
-  if(!sellerId||!otherId||String(sellerId)!==String(otherId)){
-   const {data,error}=await supabaseClient.from("listings").select("id,owner_id,title,status").eq("id",listingId).maybeSingle();
-   if(error)throw new Error("Не удалось проверить объявление: "+error.message);
-   if(!data)throw new Error("Объявление не найдено или недоступно для переписки.");
-   sellerId=data.owner_id;
-   if(listing){listing.ownerId=sellerId;listing.status=data.status;listing.title=data.title}
-   else{listing=listingFromRow({...data,photo_urls:[]});listings.push(listing)}
-  }
+  // Источник истины — строка объявления в Supabase, а не локальный кеш браузера.
+  const {data:row,error:listingError}=await supabaseClient.from("listings")
+   .select("id,owner_id,title,status").eq("id",listingId).maybeSingle();
+  if(listingError)throw new Error("Не удалось проверить объявление: "+listingError.message);
+  if(!row)throw new Error("Объявление не найдено или недоступно.");
+  const sellerId=row.owner_id;
   if(!sellerId)throw new Error("У объявления не определён продавец.");
   if(String(sellerId)===String(u.id))throw new Error("Это твоё объявление. Написать самому себе нельзя.");
-  activeChat={listingId,otherId:sellerId,conversationId:null};
+  if(row.status!=="published")throw new Error("Объявление ещё не опубликовано, поэтому написать продавцу пока нельзя.");
+  let listing=listings.find(x=>String(x.id)===String(listingId));
+  if(listing){listing.ownerId=sellerId;listing.status=row.status;listing.title=row.title}
+  else{listing=listingFromRow({...row,photo_urls:[]});listings.push(listing)}
+  await ensureChatProfile();
   await loadChatData();
   let conv=chatConversations.find(c=>String(c.listing_id)===String(listingId)&&c.buyer_id===u.id&&c.seller_id===sellerId)
-    ||chatConversations.find(c=>String(c.listing_id)===String(listingId)&&c.buyer_id===sellerId&&c.seller_id===u.id);
+   ||chatConversations.find(c=>String(c.listing_id)===String(listingId)&&c.buyer_id===sellerId&&c.seller_id===u.id);
   if(!conv){
-   if(listing.status!=="published")throw new Error("Объявление ещё не опубликовано, поэтому написать продавцу пока нельзя.");
    const {data,error}=await supabaseClient.from("conversations")
     .insert({listing_id:listingId,buyer_id:u.id,seller_id:sellerId})
     .select("id,listing_id,buyer_id,seller_id,created_at").single();
    if(error&&error.code==="23505"){
     const found=await supabaseClient.from("conversations").select("id,listing_id,buyer_id,seller_id,created_at")
-     .eq("listing_id",listingId).eq("buyer_id",u.id).single();
-    if(found.error)throw found.error;conv=found.data;
+     .eq("listing_id",listingId).eq("buyer_id",u.id).maybeSingle();
+    if(found.error)throw found.error;
+    conv=found.data;
    }else if(error)throw error;else conv=data;
-   chatConversations=[conv,...chatConversations.filter(c=>c.id!==conv.id)];
   }
-  activeChat={listingId,otherId:sellerId,conversationId:conv.id};
+  if(!conv)throw new Error("Диалог не появился в базе данных.");
+  chatConversations=[conv,...chatConversations.filter(c=>c.id!==conv.id)];
+  const otherName=users.find(x=>x.id===sellerId)?.name||"Пользователь";
+  if(!users.some(x=>x.id===sellerId))users.push({id:sellerId,name:otherName,email:"",phone:"",avatar:""});
+  activeChat={listingId:String(listingId),otherId:sellerId,conversationId:conv.id};
+  mobileChatList=false;
   renderMessagesPage();
- }catch(e){console.error("Chat open failed:",e);$("messagesPage").innerHTML='<div class="messages-empty">Не удалось открыть чат: '+escapeHtml(e.message||"ошибка доступа")+'</div>';}
+ }catch(e){
+  console.error("Chat open failed:",e);
+  $("messagesPage").innerHTML='<div class="messages-empty">Не удалось открыть чат: '+escapeHtml(e.message||"ошибка доступа")+'</div>';
+ }
 }
 function closeMessagesPage(){document.body.classList.remove("messages-open");$("messagesPage").classList.add("hidden");activeChat=null;mobileChatList=false}
 
