@@ -7,6 +7,22 @@
   <title>Рядом — объявления</title>
   <script>
     document.documentElement.classList.add("auth-profile-pending");
+    // Возвращаем каталог, если браузер восстановил старую страницу из памяти
+    // после переключения режима «Версия для ПК» или поворота экрана.
+    window.addEventListener("pageshow", function(event) {
+      if (!event.persisted) return;
+      var main = document.getElementById("wrap");
+      if (main) main.classList.remove("subpage-hidden");
+      ["profilePage", "settingsPage", "messagesPage", "notificationsPage"].forEach(function(id) {
+        var page = document.getElementById(id);
+        if (page) page.classList.add("hidden");
+      });
+      document.body.classList.remove("messages-open");
+    });
+    document.addEventListener("DOMContentLoaded", function() {
+      var main = document.getElementById("wrap");
+      if (main) main.classList.remove("subpage-hidden");
+    }, { once: true });
   </script>
   <link rel="stylesheet" href="style.css?v=desktop-content-recovery-20261214">
 </head>
