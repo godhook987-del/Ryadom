@@ -744,7 +744,15 @@ function renderMessagesPage(){
   page.querySelectorAll("[data-delete-message]").forEach(btn=>btn.onclick=async()=>{
    const id=btn.dataset.deleteMessage;if(!confirm("Удалить это сообщение у всех участников?"))return;btn.disabled=true;
    try{const {error}=await supabaseClient.rpc("delete_message_for_everyone",{p_message_id:id});if(error)throw error;await loadChatData();renderMessagesPage()}
-   catch(error){console.error("Message delete failed:",error);alert(error?.message||"Не удалось удалить сообщение у всех. Проверь, что прошло не больше 15 минут и это твоё сообщение.");btn.disabled=false}
+   catch(error){
+    console.error("Message delete failed:",{code:error?.code,message:error?.message,details:error?.details,hint:error?.hint});
+    let message="Не удалось удалить сообщение у всех. Попробуй ещё раз.";
+    if(error?.code==="PGRST202")message="Сервер пока не видит функцию удаления. Обнови страницу через минуту и попробуй снова.";
+    else if(error?.code==="42501")message="Недостаточно прав для удаления сообщения. Проверь вход в аккаунт.";
+    else if(error?.code==="P0001"&&error?.message)message=error.message;
+    else if(/15 minutes|15 минут|only.*own|sender/i.test(error?.message||""))message="Удалить у всех можно только своё сообщение в течение 15 минут после отправки.";
+    alert(message);btn.disabled=false;
+   }
   });
   page.querySelector("#confirmDeleteConversation")?.addEventListener("click",async()=>{
    const confirmBtn=page.querySelector("#confirmDeleteConversation");
@@ -1576,12 +1584,14 @@ async function initializeSupabaseAuth(){
   syncAuthUser(data.session?.user||null);
   render();
   document.documentElement.classList.remove("auth-profile-pending");
-  // Сохраняем страницу только для реального восстановления после перезагрузки.
-  // Значение одноразовое: оно не должно повторно открывать старый раздел
-  // при повторной инициализации страницы (например, после поворота экрана).
-  const savedPage=sessionStorage.getItem('ryadom_last_page');
-  sessionStorage.removeItem('ryadom_last_page');
-  if(!listingId){
+  // Не восстанавливаем старый раздел, если браузер перезагрузил страницу из-за поворота экрана.
+  const currentOrientation=window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait";
+  const previousOrientation=sessionStorage.getItem("ryadom_view_orientation");
+  const orientationChanged=Boolean(previousOrientation&&previousOrientation!==currentOrientation);
+  sessionStorage.setItem("ryadom_view_orientation",currentOrientation);
+  const savedPage=sessionStorage.getItem("ryadom_last_page");
+  sessionStorage.removeItem("ryadom_last_page");
+  if(!orientationChanged&&!listingId){
    if(savedPage==='profile'&&currentUser())openAccount();
    else if(savedPage==='settings'&&currentUser())showSettingsPage();
    else if(savedPage==='messages'&&currentUser())openMessages();
