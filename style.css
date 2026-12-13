@@ -2687,3 +2687,20 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
  #mobileBottomNav .mobile-nav-create small{color:inherit!important}
  #mobileBottomNav .mobile-nav-create.active{color:#2F7772!important}
 }
+
+
+/* Keep bottom navigation above the standalone create page and clickable. */
+@media(max-width:700px){
+ body>#mobileBottomNav{
+  position:fixed!important;left:0!important;right:0!important;bottom:0!important;
+  z-index:2147482000!important;pointer-events:auto!important;
+ }
+ body>#mobileBottomNav .mobile-nav-item{
+  position:relative!important;z-index:1!important;pointer-events:auto!important;
+ }
+ #formModal.create-page{
+  z-index:100!important;
+  bottom:calc(66px + env(safe-area-inset-bottom))!important;
+  pointer-events:auto!important;
+ }
+}
