@@ -1573,7 +1573,11 @@ async function initializeSupabaseAuth(){
   syncAuthUser(data.session?.user||null);
   render();
   document.documentElement.classList.remove("auth-profile-pending");
+  // Сохраняем страницу только для реального восстановления после перезагрузки.
+  // Значение одноразовое: оно не должно повторно открывать старый раздел
+  // при повторной инициализации страницы (например, после поворота экрана).
   const savedPage=sessionStorage.getItem('ryadom_last_page');
+  sessionStorage.removeItem('ryadom_last_page');
   if(!listingId){
    if(savedPage==='profile'&&currentUser())openAccount();
    else if(savedPage==='settings'&&currentUser())showSettingsPage();
