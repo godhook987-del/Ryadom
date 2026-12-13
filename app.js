@@ -52,6 +52,33 @@ async function refreshModeratorAccess(){
  catch(e){isModerator=false;console.warn("Moderator access check failed:",e)}
  return isModerator;
 }
+// Временная диагностика заголовков IP. Показывает только наличие и формат, не сами адреса.
+function mountHeaderDiagnosticButton(){
+ const existing=document.getElementById("ryadomHeaderDiagnostic");
+ if(!authUser){if(existing)existing.remove();return;}
+ if(existing)return;
+ const button=document.createElement("button");
+ button.id="ryadomHeaderDiagnostic";
+ button.type="button";
+ button.textContent="Проверить защиту";
+ button.style.cssText="position:fixed;right:12px;bottom:12px;z-index:9999;border:1px solid #d8b000;border-radius:20px;background:#fff8cf;color:#222;padding:10px 14px;font:600 13px Arial,sans-serif;box-shadow:0 2px 10px #0002;";
+ button.addEventListener("click",async()=>{
+  if(!authUser){button.remove();return;}
+  button.disabled=true;button.textContent="Проверяем…";
+  try{
+   const {data,error}=await supabaseClient.rpc("ryadom_ip_header_diagnostic");
+   if(error)throw error;
+   const yes=v=>v?"найден":"не найден";
+   button.textContent="XFF: "+yes(data?.x_forwarded_for_valid_ip)+" · CF: "+yes(data?.cf_connecting_ip_valid_ip);
+   button.title="Заголовки доступны: "+(data?.request_headers_available?"да":"нет")+". Значения IP не отображаются и не сохраняются.";
+  }catch(error){
+   console.warn("Header diagnostic failed:",error);
+   button.textContent="Проверка не удалась";
+   button.title="Не удалось выполнить диагностику. Проверь вход в аккаунт и доступность функции.";
+  }finally{button.disabled=false;}
+ });
+ document.body.appendChild(button);
+}
 function currentUser(){
  if(!authUser)return null;
  let profile=users.find(u=>u.id===authUser.id);
@@ -825,10 +852,12 @@ async function initializeSupabaseAuth(){
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   syncAuthUser(data.session?.user||null);
+  mountHeaderDiagnosticButton();
   if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime()}catch(chatError){console.warn("Chat initialization:",chatError)}}
   await refreshModeratorAccess();
   supabaseClient.auth.onAuthStateChange(async (event,sessionData)=>{
    syncAuthUser(sessionData?.user||null);
+   mountHeaderDiagnosticButton();
    if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime()}catch(chatError){console.warn("Chat auth sync:",chatError)}}else{if(chatRealtimeChannel){supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null}chatConversations=[];messages=[];updateMessageCount()}
    await refreshModeratorAccess();
    if(event==="PASSWORD_RECOVERY")showPasswordRecoveryForm();
