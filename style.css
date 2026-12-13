@@ -2081,3 +2081,7 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
  #mobileBottomNav .mobile-nav-icon,#mobileBottomNav .mobile-create-icon{margin-left:auto!important;margin-right:auto!important;}
  #mobileBottomNav .mobile-nav-item small{display:block!important;text-align:center!important;}
 }
+
+
+/* Настройки в верхнем меню доступны только на компьютере */
+@media(max-width:700px){.topbar .top-actions .settings-top-action{display:none!important}}
