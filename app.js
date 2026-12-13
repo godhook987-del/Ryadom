@@ -64,6 +64,10 @@ function currentUser(){
 function syncAuthUser(user){
  authUser=user||null;
  session=authUser?.id||"";
+ const settingsLabel=$("navSettingsLabel");
+ if(settingsLabel)settingsLabel.textContent=authUser?"Настройки":"Войти";
+ const settingsNav=$("navSettings");
+ if(settingsNav)settingsNav.setAttribute("aria-label",authUser?"Настройки":"Войти");
  if(authUser){
   const profile=users.find(u=>u.id===authUser.id);
   if(profile){profile.email=authUser.email||profile.email;profile.name=authUser.user_metadata?.display_name||profile.name||authUser.email?.split("@")[0]||"Пользователь";delete profile.password;}
@@ -492,15 +496,16 @@ function setMobileNavActive(name){
  const active=$(map[name]);if(active)active.classList.add("active");
 }
 function showSettingsPage(){
+ if(!currentUser()){setMobileNavActive("profile");openAccount();return}
  $("accountModal").classList.add("hidden");
  $("messagesPage").classList.add("hidden");
  document.body.classList.remove("messages-open");
  $("wrap").classList.add("settings-active");
  $("settingsPage").classList.remove("hidden");
- $("settingsEmail").textContent=authUser?.email||"Войдите в аккаунт, чтобы увидеть почту";
- $("settingsPasswordForm").querySelectorAll("input,button").forEach(el=>el.disabled=!currentUser());
- $("settingsPasswordError").textContent=currentUser()?"":"Войдите в аккаунт, чтобы изменить пароль.";
- $("settingsLogout").classList.toggle("hidden",!currentUser());
+ $("settingsEmail").textContent=authUser?.email||"Не указана";
+ $("settingsPasswordForm").querySelectorAll("input,button").forEach(el=>el.disabled=false);
+ $("settingsPasswordError").textContent="";
+ $("settingsLogout").classList.remove("hidden");
  setMobileNavActive("settings");
  window.scrollTo({top:0,behavior:"instant"});
 }
