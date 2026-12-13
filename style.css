@@ -2130,7 +2130,9 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 
 /* Desktop profile menu stays above every page layer */
 @media(min-width:701px){
- .topbar{position:sticky!important;z-index:1000!important}
- .topbar .profile-menu-wrap{position:relative!important;z-index:1001!important}
- .topbar .profile-dropdown{z-index:1002!important}
+ /* Keep the shared header and its dropdown above page overlays on every desktop section. */
+ .topbar{position:sticky!important;z-index:1100!important}
+ .topbar .profile-menu-wrap{position:relative!important;z-index:1101!important}
+ .topbar .profile-dropdown{z-index:1102!important;pointer-events:auto!important}
+ .topbar #openAccount{position:relative!important;z-index:1101!important;pointer-events:auto!important}
 }
