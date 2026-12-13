@@ -10,7 +10,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="#" id="homeLink"><span>Рядом</span></a>
-    <nav class="top-actions" aria-label="Основные действия"><button class="top-icon-action messages-top-action" id="openMessages" aria-label="Сообщения"><span class="top-action-icon" aria-hidden="true">✉</span><span class="top-action-label">Сообщения</span><span id="messageCount" class="message-count hidden">0</span></button><button class="top-icon-action profile-top-action" id="openAccount" aria-label="Профиль"><span class="profile-top-avatar" id="topProfileAvatar" aria-hidden="true">В</span><span class="top-action-label" id="topProfileLabel">Войти</span><span class="top-action-chevron" aria-hidden="true">⌄</span></button><button class="post-top" id="openFormTop"><span aria-hidden="true">＋</span><span>Создать объявление</span></button></nav>
+    <nav class="top-actions" aria-label="Основные действия"><button class="top-icon-action notification-top-action" id="openNotifications" aria-label="Уведомления"><span class="top-action-icon" aria-hidden="true">♧</span><span class="top-action-label">Уведомления</span><span id="notificationCount" class="message-count hidden">0</span></button><button class="top-icon-action messages-top-action" id="openMessages" aria-label="Сообщения"><span class="top-action-icon" aria-hidden="true">✉</span><span class="top-action-label">Сообщения</span><span id="messageCount" class="message-count hidden">0</span></button><button class="top-icon-action profile-top-action" id="openAccount" aria-label="Профиль"><span class="profile-top-avatar" id="topProfileAvatar" aria-hidden="true">В</span><span class="top-action-label" id="topProfileLabel">Войти</span><span class="top-action-chevron" aria-hidden="true">⌄</span></button><button class="post-top" id="openFormTop"><span aria-hidden="true">＋</span><span>Создать объявление</span></button></nav>
   </header>
 
   <main class="wrap" id="wrap">
@@ -143,6 +143,7 @@
   <footer>Рядом <span>·</span> демонстрационная версия</footer>
   <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Главное меню">
     <button class="mobile-nav-item active" id="navHome" type="button" aria-label="Домой"><span class="mobile-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><small>Домой</small></button>
+    <button class="mobile-nav-item" id="navNotifications" type="button" aria-label="Уведомления"><span class="mobile-nav-icon">♧</span><span id="navNotificationCount" class="nav-message-count hidden">0</span><small>Уведомления</small></button>
     <button class="mobile-nav-item" id="navMessages" type="button" aria-label="Сообщения"><span class="mobile-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg></span><span id="navMessageCount" class="nav-message-count hidden">0</span><small>Сообщения</small></button>
     <button class="mobile-nav-item mobile-nav-create" id="navCreate" type="button" aria-label="Создать объявление"><span class="mobile-create-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><small>Создать</small></button>
     <button class="mobile-nav-item" id="navProfile" type="button" aria-label="Профиль"><span class="mobile-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></span><small>Профиль</small></button>
@@ -220,6 +221,7 @@
 
 
   <section class="messages-page hidden" id="messagesPage" aria-label="Личные сообщения"></section>
+  <section id="notificationsPage" class="notifications-page hidden" aria-label="Уведомления"></section>
 
   <section class="profile-page hidden" id="profilePage" aria-label="Профиль">
     <div class="profile-page-inner">
