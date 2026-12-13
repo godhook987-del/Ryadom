@@ -1,6 +1,15 @@
 const STORAGE_KEY = "ryadom_listings_v3";
-// Помечаем смену ориентации до возможной перезагрузки страницы.
-window.addEventListener("orientationchange",()=>{try{sessionStorage.setItem("ryadom_orientation_changed","1")}catch(e){}});
+// При повороте экрана сбрасываем сохранённую браузером прокрутку, из-за которой главная может выглядеть пустой.
+let ryadomLastOrientation=window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait";
+function handleRyadomOrientationChange(){
+ const nextOrientation=window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait";
+ if(nextOrientation===ryadomLastOrientation)return;
+ ryadomLastOrientation=nextOrientation;
+ try{sessionStorage.setItem("ryadom_orientation_changed","1")}catch(e){}
+ requestAnimationFrame(()=>{window.scrollTo({top:0,left:0,behavior:"instant"});requestAnimationFrame(()=>window.scrollTo(0,0))});
+}
+window.addEventListener("orientationchange",handleRyadomOrientationChange,{passive:true});
+window.addEventListener("resize",handleRyadomOrientationChange,{passive:true});
 const FAVORITES_KEY = "ryadom_favorites_v1";
 const USERS_KEY = "ryadom_users_v1";
 const SESSION_KEY = "ryadom_session_v1";
@@ -1625,6 +1634,7 @@ async function initializeSupabaseAuth(){
   sessionStorage.setItem("ryadom_view_orientation",currentOrientation);
   const savedPage=sessionStorage.getItem("ryadom_last_page");
   sessionStorage.removeItem("ryadom_last_page");
+  if(orientationChanged&&!listingId){requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:"instant"}));}
   if(!orientationChanged&&!listingId){
    if(savedPage==='profile'&&currentUser())openAccount();
    else if(savedPage==='settings'&&currentUser())showSettingsPage();
