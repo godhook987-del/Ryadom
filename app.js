@@ -486,6 +486,34 @@ function subscribeChatRealtime(){
   .on("postgres_changes",{event:"*",schema:"public",table:"messages"},async()=>{if(chatRefreshBusy)return;chatRefreshBusy=true;try{await loadChatData();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}catch(e){console.error("Chat refresh failed:",e)}finally{chatRefreshBusy=false}})
   .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Chat realtime channel error")});
 }
+function setMobileNavActive(name){
+ document.querySelectorAll(".mobile-nav-item").forEach(b=>b.classList.remove("active"));
+ const map={home:"navHome",messages:"navMessages",create:"navCreate",profile:"navProfile",settings:"navSettings"};
+ const active=$(map[name]);if(active)active.classList.add("active");
+}
+function showSettingsPage(){
+ if(!currentUser()){openAccount();return}
+ $("accountModal").classList.add("hidden");
+ $("wrap").classList.add("settings-active");
+ $("settingsPage").classList.remove("hidden");
+ $("settingsEmail").textContent=authUser?.email||"Не указана";
+ setMobileNavActive("settings");
+ window.scrollTo({top:0,behavior:"instant"});
+}
+function showHomePage(){
+ $("wrap").classList.remove("settings-active");
+ $("settingsPage").classList.add("hidden");
+ $("messagesPage").classList.add("hidden");
+ document.body.classList.remove("messages-open");
+ setMobileNavActive("home");
+ if(location.hash.startsWith("#listing"))history.replaceState(null,"",location.pathname+location.search);
+ closeDetailPage();currentView="all";currentCategory="Все";currentSubcategory="";
+ if($("categoryFilter"))$("categoryFilter").value="Все";
+ if($("subcategoryFilter")){$("subcategoryFilter").value="";populateSubcategoryFilter()}
+ document.querySelectorAll(".category").forEach(b=>b.classList.toggle("active",b.dataset.category==="Все"));
+ const panel=$("electronicsSubcategories");if(panel)panel.classList.add("hidden");
+ render();window.scrollTo({top:0,behavior:"instant"});
+}
 function updateMessageCount(){
  const u=currentUser();const count=u?messages.filter(m=>m.toId===u.id&&!m.read).length:0;
  const badge=$("messageCount");if(badge){badge.textContent=count;badge.classList.toggle("hidden",!count)}
@@ -765,7 +793,7 @@ async function renderReports(){
   $("backToProfile").onclick=()=>renderAccount();
  }
 }
-function openAccount(){renderAccount();$("accountModal").classList.remove("hidden")}
+function openAccount(){renderAccount();$("accountModal").classList.remove("hidden");setMobileNavActive("profile")}
 function renderAccount(){
  const u=currentUser();
  if(u){
@@ -862,7 +890,7 @@ function populateListingSubcategories(selected=""){
 $("categoryInput").addEventListener("change",()=>populateListingSubcategories());
 $("citySelect").addEventListener("change",()=>{const other=$("citySelect").value==="__custom__";$("cityOtherInput").classList.toggle("hidden",!other);$("cityOtherInput").required=other;if(!other){$("cityOtherInput").value=""}else{$("cityOtherInput").focus()}});
 $("openMessages").onclick=openMessages;$("openAccount").onclick=openAccount;$("closeAccount").onclick=()=>$("accountModal").classList.add("hidden");$("openFormTop").onclick=()=>openForm();$("emptyAction").onclick=()=>openForm();$("closeForm").onclick=closeForm;$("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
-$("homeLink").onclick=e=>{e.preventDefault();if(location.hash.startsWith("#listing")){history.replaceState(null,"",location.pathname+location.search)}closeDetailPage();currentView="all";currentCategory="Все";currentSubcategory="";if($("categoryFilter"))$("categoryFilter").value="Все";if($("subcategoryFilter")){$("subcategoryFilter").value="";populateSubcategoryFilter()}document.querySelectorAll(".category").forEach(b=>b.classList.toggle("active",b.dataset.category==="Все"));const panel=$("electronicsSubcategories");if(panel)panel.classList.add("hidden");render();window.scrollTo({top:0,behavior:"instant"})};$("searchInput").oninput=render;
+$("homeLink").onclick=e=>{e.preventDefault();showHomePage()};$("searchInput").oninput=render;
 ["cityFilter","priceMin","priceMax","sortSelect"].forEach(id=>$(id).addEventListener("input",render));
 ["cityFilter","sortSelect"].forEach(id=>$(id).addEventListener("change",render));
 $("resetFilters").onclick=()=>{$("searchInput").value="";$("cityFilter").value="";$("customCityFilter").value="";$("customCityFilter").classList.add("hidden");$("categoryFilter").value="Все";currentCategory="Все";currentSubcategory="";populateSubcategoryFilter();$("priceMin").value="";$("priceMax").value="";$("sortSelect").value="new";$("electronicsSubcategories").classList.add("hidden");document.querySelectorAll(".category").forEach(b=>b.classList.toggle("active",b.dataset.category==="Все"));render()};
@@ -878,6 +906,30 @@ document.querySelectorAll(".category").forEach(btn=>btn.onclick=()=>{
  document.querySelectorAll(".category").forEach(b=>{b.classList.toggle("active",b===btn);if(b.dataset.category==="Электроника")b.setAttribute("aria-expanded",String(b===btn&&currentCategory==="Электроника"))});
  const panel=$("electronicsSubcategories");panel.classList.toggle("hidden",currentCategory==="Все"||!categorySubcategories(currentCategory).length);if(currentCategory!=="Все")renderElectronicsSubcategories();render();
 });
+$("navHome").onclick=showHomePage;
+$("navMessages").onclick=()=>{setMobileNavActive("messages");$("settingsPage").classList.add("hidden");$("wrap").classList.remove("settings-active");openMessages()};
+$("navCreate").onclick=()=>{setMobileNavActive("create");openForm()};
+$("navProfile").onclick=openAccount;
+$("navSettings").onclick=showSettingsPage;
+$("settingsBack").onclick=showHomePage;
+$("settingsProfile").onclick=()=>openAccount();
+$("settingsLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("settings-active");showHomePage();render()};
+$("settingsPasswordForm").onsubmit=async e=>{
+ e.preventDefault();
+ const errorBox=$("settingsPasswordError"),button=$("settingsPasswordForm").querySelector('button[type="submit"]');
+ const password=$("settingsNewPassword").value,repeat=$("settingsRepeatPassword").value;
+ errorBox.textContent="";
+ if(!currentUser()){errorBox.textContent="Сначала войдите в аккаунт.";return}
+ if(password.length<8){errorBox.textContent="Пароль должен содержать не менее 8 символов.";return}
+ if(password!==repeat){errorBox.textContent="Пароли не совпадают.";return}
+ button.disabled=true;button.textContent="Сохраняем…";
+ try{
+  const {error}=await supabaseClient.auth.updateUser({password});
+  if(error)throw error;
+  $("settingsPasswordForm").reset();errorBox.textContent="Пароль успешно изменён.";
+ }catch(err){errorBox.textContent=err.message||"Не удалось изменить пароль. Попробуйте позже."}
+ finally{button.disabled=false;button.textContent="Изменить пароль"}
+};
 $("listingForm").onsubmit=async e=>{
  e.preventDefault();$("formError").textContent="";
  const user=currentUser();if(!user){$("formError").textContent="Сначала войди в аккаунт.";return}
