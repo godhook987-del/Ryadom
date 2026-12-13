@@ -65,6 +65,10 @@ function currentUser(){
 function syncAuthUser(user){
  authUser=user||null;
  session=authUser?.id||"";
+ const notificationAction=$("openNotifications");
+ if(notificationAction)notificationAction.classList.toggle("hidden",!authUser);
+ const mobileNotificationAction=$("navNotifications");
+ if(mobileNotificationAction)mobileNotificationAction.classList.toggle("hidden",!authUser);
  const settingsLabel=$("navSettingsLabel");
  if(settingsLabel)settingsLabel.textContent=authUser?"Настройки":"Войти";
 
