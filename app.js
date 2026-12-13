@@ -479,13 +479,24 @@ function renderConversation(c,u){
 async function openMessages(){if(!currentUser()){openAccount();return}activeChat=null;mobileChatList=true;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");try{await loadChatData();renderMessagesPage()}catch(e){console.error("Chat load failed:",e);$("messagesPage").innerHTML='<p class="messages-empty">Не удалось загрузить сообщения: '+escapeHtml(e.message||"ошибка подключения")+'</p>';}}
 async function openChat(listingId,otherId){
  const u=currentUser();if(!u)return;
- const listing=listings.find(x=>String(x.id)===String(listingId));
- if(!listing||!otherId||otherId===u.id){alert("Не удалось открыть этот диалог.");return}
+ if(!listingId||!otherId){alert("Не удалось определить объявление или продавца.");return}
  activeChat={listingId,otherId};mobileChatList=false;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");
  try{
+  let listing=listings.find(x=>String(x.id)===String(listingId));
+  let sellerId=listing?.ownerId||null;
+  if(!sellerId){
+   const {data,error}=await supabaseClient.from("listings").select("id,owner_id,title,status").eq("id",listingId).maybeSingle();
+   if(error)throw new Error("Не удалось проверить объявление: "+error.message);
+   if(!data)throw new Error("Объявление не найдено или оно недоступно для переписки.");
+   sellerId=data.owner_id;
+   listing=listingFromRow({...data,photo_urls:[]});
+   if(!listings.some(x=>String(x.id)===String(listingId)))listings.push(listing);
+  }
+  if(String(sellerId)!==String(otherId))throw new Error("Продавец объявления не совпадает с владельцем. Обнови страницу объявления.");
+  if(String(sellerId)===String(u.id))throw new Error("Это твоё объявление. Написать самому себе нельзя.");
   await loadChatData();
-  const exists=chatConversations.some(c=>String(c.listing_id)===String(listingId)&&c.buyer_id===u.id&&c.seller_id===otherId);
-  if(!exists&&listing.ownerId!==otherId)throw new Error("Продавец объявления не совпадает с владельцем.");
+  const exists=chatConversations.some(c=>String(c.listing_id)===String(listingId)&&((c.buyer_id===u.id&&c.seller_id===sellerId)||(c.buyer_id===sellerId&&c.seller_id===u.id)));
+  if(!exists&&listing.status&&listing.status!=="published"&&sellerId!==u.id)throw new Error("Объявление ещё не опубликовано, поэтому написать продавцу пока нельзя.");
   renderMessagesPage();
  }catch(e){console.error("Chat open failed:",e);$("messagesPage").innerHTML='<div class="messages-empty">Не удалось открыть чат: '+escapeHtml(e.message||"ошибка доступа")+'</div>';}
 }
