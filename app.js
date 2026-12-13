@@ -450,7 +450,7 @@ function renderMessagesPage(){
   const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
   try{
    const {listingId,otherId}=activeChat;
-   let conv=chatConversations.find(c=>String(c.listing_id)===String(listingId)&&c.buyer_id===u.id&&c.seller_id===otherId);
+   let conv=chatConversations.find(c=>String(c.listing_id)===String(listingId)&&((c.buyer_id===u.id&&c.seller_id===otherId)||(c.buyer_id===otherId&&c.seller_id===u.id)));
    if(!conv){
     const listing=listings.find(x=>String(x.id)===String(listingId));
     if(!listing||listing.ownerId!==otherId)throw new Error("Не удалось подтвердить продавца этого объявления.");
