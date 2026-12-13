@@ -1144,6 +1144,7 @@ if(profileMenuButton&&profileMenu){
  $("profileMenuListings").onclick=()=>{closeProfileMenu();if(!currentUser()){openAccount();return;}showHomePage();currentView="mine";render();};
  $("profileMenuReviews").onclick=()=>{closeProfileMenu();openAccount();$("profileTabReviews")?.click();};
  $("profileMenuAbout").onclick=()=>{closeProfileMenu();openAccount();$("profileTabInfo")?.click();};
+ $("profileMenuLogout").onclick=async()=>{closeProfileMenu();const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return;}syncAuthUser(null);showHomePage();render();};
  document.addEventListener("click",event=>{if(!event.target.closest(".profile-menu-wrap"))closeProfileMenu();});
  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeProfileMenu();});
 }
