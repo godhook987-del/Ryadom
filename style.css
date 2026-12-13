@@ -2718,3 +2718,9 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
 @media (min-width:701px){
  #mobileBottomNav{display:none!important}
 }
+
+
+/* В режиме «Версия для ПК» скрытая страница сообщений не должна перекрывать каталог. */
+@media (min-width:701px){
+ .messages-page.hidden{display:none!important}
+}
