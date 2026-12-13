@@ -9,20 +9,21 @@
     document.documentElement.classList.add("auth-profile-pending");
     // Возвращаем каталог, если браузер восстановил старую страницу из памяти
     // после переключения режима «Версия для ПК» или поворота экрана.
-    window.addEventListener("pageshow", function(event) {
-      if (!event.persisted) return;
+    function restoreTouchCatalog() {
+      if (!window.matchMedia("(min-width: 701px) and (hover: none) and (pointer: coarse)").matches) return;
       var main = document.getElementById("wrap");
-      if (main) main.classList.remove("subpage-hidden");
-      ["profilePage", "settingsPage", "messagesPage", "notificationsPage"].forEach(function(id) {
+      if (!main) return;
+      var subpages = ["profilePage", "settingsPage", "messagesPage", "notificationsPage"];
+      var anotherPageIsOpen = subpages.some(function(id) {
         var page = document.getElementById(id);
-        if (page) page.classList.add("hidden");
+        return page && !page.classList.contains("hidden");
       });
-      document.body.classList.remove("messages-open");
-    });
-    document.addEventListener("DOMContentLoaded", function() {
-      var main = document.getElementById("wrap");
-      if (main) main.classList.remove("subpage-hidden");
-    }, { once: true });
+      if (!anotherPageIsOpen) main.classList.remove("subpage-hidden");
+    }
+    window.addEventListener("pageshow", restoreTouchCatalog);
+    window.addEventListener("resize", restoreTouchCatalog);
+    window.addEventListener("orientationchange", restoreTouchCatalog);
+    document.addEventListener("DOMContentLoaded", restoreTouchCatalog, { once: true });
   </script>
   <link rel="stylesheet" href="style.css?v=desktop-content-recovery-20261214">
 </head>
