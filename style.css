@@ -2525,3 +2525,6 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
 .messages-conversation .chat-composer button#chatAttachButton svg{
  stroke:currentColor!important;
 }
+
+/* Hide the pre-send image thumbnail; keep attachment and upload controls active */
+.messages-conversation #chatImagePreview{display:none!important}
