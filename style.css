@@ -1102,3 +1102,12 @@ body.photo-viewer-open{overflow:hidden}
  .photo-upload-section .photo-manager-item.is-main{flex:0 0 116px;width:116px;min-width:116px}
  .photo-upload-section .photo-manager-item>img{height:84px}
 }
+
+/* Карандаш и меню действий на каждой фотографии */
+.photo-manager-item{position:relative}
+.photo-edit-trigger{position:absolute;right:11px;bottom:58px;z-index:3;display:grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(255,255,255,.75);border-radius:50%;background:rgba(255,255,255,.96);color:#276b68;font-size:20px;line-height:1;box-shadow:0 3px 12px rgba(20,45,34,.2);cursor:pointer}
+.photo-manager-actions{display:none!important}
+.photo-manager-item.photo-actions-open .photo-manager-actions{display:grid!important;grid-template-columns:1fr!important;gap:6px;margin-top:8px}
+.photo-manager-actions button{min-height:34px!important;padding:7px 8px!important;font-size:11px!important}
+.photo-replace-input{display:none!important}
+.photo-manager-item.photo-actions-open{border-color:#8fb7a2;box-shadow:0 4px 15px rgba(39,107,104,.14)}
