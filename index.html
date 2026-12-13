@@ -123,13 +123,21 @@
         <label>Описание
           <textarea id="descriptionInput" maxlength="600" rows="4" placeholder="Расскажи о товаре или услуге"></textarea>
         </label>
-        <label>Фотографии <span class="muted">(до 10 снимков, каждый до 50 МБ; сжатие автоматически)</span>
-          <input id="photoInput" type="file" accept="image/*" multiple>
-        </label>
-        <p id="photoManagerCount" class="photo-manager-count">Выбрано 0 из 10 фотографий</p>
-        <div id="photoManager" class="photo-manager" aria-live="polite"></div>
-        <p id="photoUploadStatus" class="photo-upload-status" role="status" aria-live="polite"></p>
-        <p class="small-note">Можно выбрать до 10 фотографий. При редактировании можно удалить старые снимки и выбрать главное фото.</p>
+        <section class="photo-upload-section" aria-label="Фотографии объявления">
+          <div class="photo-upload-heading">
+            <div><strong>Фотографии</strong><span>Покажите объявление с лучшей стороны</span></div>
+            <span class="photo-limit">До 10 фото</span>
+          </div>
+          <label class="photo-upload-trigger" for="photoInput">
+            <span class="photo-upload-plus" aria-hidden="true">＋</span>
+            <span><strong>Добавить фотографии</strong><small>Выберите снимки из галереи телефона</small></span>
+          </label>
+          <input id="photoInput" class="photo-input-hidden" type="file" accept="image/*" multiple>
+          <p id="photoManagerCount" class="photo-manager-count">0 из 10 фотографий</p>
+          <div id="photoManager" class="photo-manager" aria-live="polite"></div>
+          <p id="photoUploadStatus" class="photo-upload-status" role="status" aria-live="polite"></p>
+          <p class="photo-upload-hint">Первое фото будет обложкой. Можно выбрать другое главное фото.</p>
+        </section>
         <p class="form-error" id="formError"></p>
         <input type="hidden" id="editingId">
         <button class="primary full" type="submit">Опубликовать объявление</button>
