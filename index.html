@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#276B68">
   <title>Рядом — объявления</title>
-  <link rel="stylesheet" href="style.css?v=report-history-20261213-4">
+  <link rel="stylesheet" href="style.css?v=mobile-app-menu-20261213">
 </head>
 <body>
   <header class="topbar">
@@ -13,7 +13,7 @@
     <nav class="top-actions" aria-label="Основные действия"><button class="top-icon-action messages-top-action" id="openMessages" aria-label="Сообщения"><span class="top-action-icon" aria-hidden="true">✉</span><span class="top-action-label">Сообщения</span><span id="messageCount" class="message-count hidden">0</span></button><button class="top-icon-action profile-top-action" id="openAccount" aria-label="Профиль"><span class="profile-top-avatar" id="topProfileAvatar" aria-hidden="true">В</span><span class="top-action-label" id="topProfileLabel">Войти</span><span class="top-action-chevron" aria-hidden="true">⌄</span></button><button class="post-top" id="openFormTop"><span aria-hidden="true">＋</span><span>Создать объявление</span></button></nav>
   </header>
 
-  <main class="wrap">
+  <main class="wrap" id="wrap">
     <section class="hero">
       <div>
         <p class="eyebrow">ДОСКА ОБЪЯВЛЕНИЙ</p>
@@ -79,9 +79,40 @@
       <button class="primary" id="emptyAction">Разместить объявление</button>
     </section>
     <section id="detailPage" class="detail-page hidden" aria-live="polite"></section>
+    <section id="settingsPage" class="settings-page hidden" aria-label="Настройки">
+      <button class="settings-back" id="settingsBack" type="button">← На главную</button>
+      <div class="settings-heading"><p class="eyebrow">ВАШ АККАУНТ</p><h1>Настройки</h1><p>Управляйте своим профилем и безопасностью.</p></div>
+      <div class="settings-group">
+        <h2>Аккаунт</h2>
+        <button class="settings-row" id="settingsProfile" type="button"><span class="settings-row-icon">◉</span><span><b>Личные данные</b><small>Имя, телефон и фотография профиля</small></span><span class="settings-arrow">›</span></button>
+        <div class="settings-row settings-row-static"><span class="settings-row-icon">✉</span><span><b>Электронная почта</b><small id="settingsEmail">Войдите в аккаунт, чтобы увидеть почту</small></span></div>
+      </div>
+      <div class="settings-group">
+        <h2>Безопасность</h2>
+        <form id="settingsPasswordForm" class="settings-password-form">
+          <label>Новый пароль<input id="settingsNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Не менее 8 символов" required></label>
+          <label>Повторите новый пароль<input id="settingsRepeatPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Повторите пароль" required></label>
+          <p class="form-error" id="settingsPasswordError" role="status"></p>
+          <button class="primary full" type="submit">Изменить пароль</button>
+        </form>
+      </div>
+      <div class="settings-group">
+        <h2>О приложении</h2>
+        <div class="settings-row settings-row-static"><span class="settings-row-icon">Р</span><span><b>Рядом — доска объявлений</b><small>Находи нужное. Продавай легко.</small></span></div>
+        <div class="settings-row settings-row-static"><span class="settings-row-icon">ⓘ</span><span><b>Версия</b><small>Тестовая версия сайта</small></span></div>
+      </div>
+      <button class="settings-logout" id="settingsLogout" type="button">Выйти из аккаунта</button>
+    </section>
   </main>
 
   <footer>Рядом <span>·</span> демонстрационная версия</footer>
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Главное меню">
+    <button class="mobile-nav-item active" id="navHome" type="button" aria-label="Домой"><span class="mobile-nav-icon">⌂</span><small>Домой</small></button>
+    <button class="mobile-nav-item" id="navMessages" type="button" aria-label="Сообщения"><span class="mobile-nav-icon">▱<i id="navMessageDot" class="nav-message-dot hidden"></i></span><small>Сообщения</small></button>
+    <button class="mobile-nav-item mobile-nav-create" id="navCreate" type="button" aria-label="Создать объявление"><span class="mobile-create-icon">＋</span><small>Создать</small></button>
+    <button class="mobile-nav-item" id="navProfile" type="button" aria-label="Профиль"><span class="mobile-nav-icon">○</span><small>Профиль</small></button>
+    <button class="mobile-nav-item" id="navSettings" type="button" aria-label="Настройки"><span class="mobile-nav-icon">⚙</span><small>Настройки</small></button>
+  </nav>
 
   <div class="modal hidden" id="formModal">
     <div class="modal-card">
@@ -163,6 +194,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=hide-protection-diagnostic-20261213"></script>
+  <script src="app.js?v=mobile-app-menu-20261213"></script>
 </body>
 </html>
