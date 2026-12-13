@@ -1084,6 +1084,34 @@ $("settingsProfile").onclick=()=>{
 $("settingsOpenSecurity").onclick=()=>openSettingsSection("SecurityGroup");
 $("settingsOpenAbout").onclick=()=>openSettingsSection("AboutGroup");
 document.querySelectorAll(".settings-section-back").forEach(button=>button.onclick=()=>openSettingsSection("Hub"));
+$("settingsDeleteAccount").onclick=async()=>{
+ const u=currentUser();
+ if(!u||!authUser){alert("Сначала войдите в аккаунт.");return}
+ const first=confirm("Удалить профиль «"+(u.name||"Пользователь")+"»? Все ваши объявления, фотографии и переписки будут удалены без возможности восстановления.");
+ if(!first)return;
+ const confirmation=prompt("Для окончательного подтверждения введите слово УДАЛИТЬ");
+ if(confirmation!=="УДАЛИТЬ"){if(confirmation!==null)alert("Подтверждение не совпало. Профиль не удалён.");return}
+ const button=$("settingsDeleteAccount");
+ button.disabled=true;button.textContent="Удаляем профиль…";
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("delete-account",{body:{confirmation:"УДАЛИТЬ"}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||"Сервер не подтвердил удаление профиля.");
+  const deletedId=authUser.id;
+  listings=listings.filter(item=>item.ownerId!==deletedId);
+  messages=[];chatConversations=[];users=users.filter(item=>item.id!==deletedId);
+  save();
+  try{localStorage.removeItem("ryadom_read_messages_v1")}catch(e){}
+  await supabaseClient.auth.signOut({scope:"local"});
+  syncAuthUser(null);
+  alert("Профиль и связанные данные удалены.");
+  location.reload();
+ }catch(err){
+  console.error("Account deletion failed:",err);
+  alert(err.message||"Не удалось удалить профиль. Попробуйте позже.");
+  button.disabled=false;button.textContent="Удалить профиль";
+ }
+};
 $("settingsPersonalForm").onsubmit=async e=>{
  e.preventDefault();
  const u=currentUser(),button=$("settingsPersonalForm").querySelector('button[type="submit"]'),error=$("settingsPersonalError");
