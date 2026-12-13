@@ -697,6 +697,33 @@ function renderMessagesPage(){
     <div class="delete-dialog-actions"><button type="button" class="delete-cancel" id="cancelDeleteConversation">Отмена</button><button type="button" class="delete-confirm" id="confirmDeleteConversation">Удалить</button></div>
    </div>
   </div>`;
+  // Голосовые: воспроизведение запускается одной видимой кнопкой, без меню браузера.
+  page.querySelectorAll("[data-audio-play]").forEach(button=>{
+   const player=button.closest(".chat-audio-player"),audio=player?.querySelector("audio"),duration=player?.querySelector(".chat-audio-duration"),label=button.querySelector("span:last-child");
+   if(!audio)return;
+   const update=()=>{if(label)label.textContent=audio.paused?"Прослушать":"Пауза";const icon=button.querySelector(".chat-audio-play-icon");if(icon)icon.textContent=audio.paused?"▶":"Ⅱ"};
+   button.addEventListener("click",async()=>{try{if(audio.paused){await audio.play()}else{audio.pause()}}catch(error){console.error("Audio playback failed:",error);alert("Не удалось воспроизвести голосовое сообщение. Проверь подключение к интернету.")}});
+   audio.addEventListener("play",update);audio.addEventListener("pause",update);audio.addEventListener("ended",update);
+   audio.addEventListener("loadedmetadata",()=>{if(duration&&Number.isFinite(audio.duration)){const sec=Math.floor(audio.duration);duration.textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")}});
+  });
+  // Действия над сообщением открываются только долгим нажатием (или правым кликом на компьютере).
+  const messageRows=[...page.querySelectorAll(".chat-message-row")];
+  let holdTimer=null;
+  const closeMessageActions=()=>messageRows.forEach(row=>{row.classList.remove("show-actions");row.querySelector(".chat-message-actions")?.setAttribute("aria-hidden","true")});
+  messageRows.forEach(row=>{
+   const start=e=>{
+    if(e.target.closest("button,a,audio,input"))return;
+    clearTimeout(holdTimer);
+    holdTimer=setTimeout(()=>{closeMessageActions();row.classList.add("show-actions");row.querySelector(".chat-message-actions")?.setAttribute("aria-hidden","false");if(navigator.vibrate)navigator.vibrate(18)},550);
+   };
+   const cancel=()=>clearTimeout(holdTimer);
+   row.addEventListener("pointerdown",start,{passive:true});
+   row.addEventListener("pointerup",cancel);
+   row.addEventListener("pointerleave",cancel);
+   row.addEventListener("pointercancel",cancel);
+   row.addEventListener("contextmenu",e=>{e.preventDefault();cancel();closeMessageActions();row.classList.add("show-actions");row.querySelector(".chat-message-actions")?.setAttribute("aria-hidden","false")});
+  });
+  page.addEventListener("click",e=>{if(!e.target.closest(".chat-message-row"))closeMessageActions()});
   $("messagesBack").onclick=closeMessagesPage;
   const search=page.querySelector("#messageSearch");
   if(search)search.oninput=()=>{const pos=search.selectionStart;messageSearchQuery=search.value;renderMessagesPage();const next=page.querySelector("#messageSearch");next?.focus();next?.setSelectionRange(pos,pos)};
@@ -715,7 +742,7 @@ function renderMessagesPage(){
   page.querySelectorAll("[data-delete-message]").forEach(btn=>btn.onclick=async()=>{
    const id=btn.dataset.deleteMessage;if(!confirm("Удалить это сообщение у всех участников?"))return;btn.disabled=true;
    try{const {error}=await supabaseClient.rpc("delete_message_for_everyone",{p_message_id:id});if(error)throw error;await loadChatData();renderMessagesPage()}
-   catch(error){console.error("Message delete failed:",error);alert("Не удалось удалить сообщение у всех. Можно удалить только своё сообщение.");btn.disabled=false}
+   catch(error){console.error("Message delete failed:",error);alert(error?.message||"Не удалось удалить сообщение у всех. Проверь, что прошло не больше 15 минут и это твоё сообщение.");btn.disabled=false}
   });
   page.querySelector("#confirmDeleteConversation")?.addEventListener("click",async()=>{
    const confirmBtn=page.querySelector("#confirmDeleteConversation");
@@ -849,13 +876,13 @@ function renderMessagesPage(){
 function renderChatMessage(m,u){
  const deleted=Boolean(m.deletedAt);
  const image=!deleted&&m.imageUrl?'<a class="chat-image-link" href="'+escapeHtml(m.imageUrl)+'" target="_blank" rel="noopener noreferrer"><img class="chat-message-image" src="'+escapeHtml(m.imageUrl)+'" alt="Изображение в сообщении" loading="lazy"></a>':"";
- const audio=!deleted&&m.audioUrl?'<audio class="chat-message-audio" controls preload="metadata" src="'+escapeHtml(m.audioUrl)+'">Ваш браузер не поддерживает аудио.</audio>':"";
+ const audio=!deleted&&m.audioUrl?'<div class="chat-audio-player"><button type="button" class="chat-audio-play" data-audio-play aria-label="Прослушать голосовое сообщение"><span class="chat-audio-play-icon">▶</span><span>Прослушать</span></button><span class="chat-audio-duration"></span><audio class="chat-message-audio" preload="metadata" src="'+escapeHtml(m.audioUrl)+''></audio></div>':"";
  const caption=deleted?'<div class="chat-message-deleted">'+(m.deletedBy===u.id?"Вы удалили сообщение":"Собеседник удалил сообщение")+'</div>':(m.text?'<div>'+escapeHtml(m.text)+'</div>':"");
  const time=new Date(m.createdAt).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
  const receipt=!deleted&&m.fromId===u.id?' · '+(m.readAt?"Прочитано":"Не прочитано"):"";
  const canDeleteForAll=!deleted&&m.fromId===u.id&&(Date.now()-m.createdAt)<=15*60*1000;
- const actions='<div class="chat-message-actions"><button type="button" data-hide-message="'+escapeHtml(m.id)+'">Удалить у меня</button>'+(canDeleteForAll?'<button type="button" data-delete-message="'+escapeHtml(m.id)+'">Удалить у всех</button>':"")+'</div>';
- return '<div class="chat-message-row '+(m.fromId===u.id?"mine":"theirs")+'"><div class="chat-bubble '+(m.fromId===u.id?"mine":"theirs")+(deleted?" deleted":"")+'">'+image+audio+caption+'<small>'+time+receipt+'</small></div>'+actions+'</div>';
+ const actions=deleted?"":'<div class="chat-message-actions" aria-hidden="true"><button type="button" data-hide-message="'+escapeHtml(m.id)+'">Удалить у меня</button>'+(canDeleteForAll?'<button type="button" data-delete-message="'+escapeHtml(m.id)+'">Удалить у всех</button>':"")+'</div>';
+ return '<div class="chat-message-row '+(m.fromId===u.id?"mine":"theirs")+(deleted?" is-deleted":"")+'" data-message-row="'+escapeHtml(m.id)+'"><div class="chat-bubble '+(m.fromId===u.id?"mine":"theirs")+(deleted?" deleted":"")+'">'+image+audio+caption+'<small>'+time+receipt+'</small></div>'+actions+'</div>';
 }
 function renderConversation(c,u){
  const otherId=c.buyer_id===u.id?c.seller_id:c.buyer_id;
