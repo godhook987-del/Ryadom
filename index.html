@@ -84,27 +84,54 @@
 
     <section id="settingsPage" class="settings-page hidden" aria-label="Настройки">
       <button class="settings-back" id="settingsBack" type="button">← На главную</button>
-      <div class="settings-heading"><p class="eyebrow">ВАШ АККАУНТ</p><h1>Настройки</h1><p>Управляйте своим профилем и безопасностью.</p></div>
-      <div class="settings-group">
-        <h2>Аккаунт</h2>
-        <button class="settings-row" id="settingsProfile" type="button"><span class="settings-row-icon">◉</span><span><b>Личные данные</b><small>Имя, телефон и фотография профиля</small></span><span class="settings-arrow">›</span></button>
-        <div class="settings-row settings-row-static"><span class="settings-row-icon">✉</span><span><b>Электронная почта</b><small id="settingsEmail">Войдите в аккаунт, чтобы увидеть почту</small></span></div>
+      <div id="settingsHub">
+        <div class="settings-heading"><p class="eyebrow">ВАШ АККАУНТ</p><h1>Настройки</h1><p>Управляйте личными данными и безопасностью аккаунта.</p></div>
+        <div class="settings-group">
+          <h2>Аккаунт</h2>
+          <button class="settings-row" id="settingsProfile" type="button"><span class="settings-row-icon">◉</span><span><b>Личные данные</b><small>Имя, телефон и информация о себе</small></span><span class="settings-arrow">›</span></button>
+          <div class="settings-row settings-row-static"><span class="settings-row-icon">✉</span><span><b>Электронная почта</b><small id="settingsEmail">Войдите в аккаунт, чтобы увидеть почту</small></span></div>
+        </div>
+        <div class="settings-group">
+          <h2>Другие настройки</h2>
+          <button class="settings-row" id="settingsOpenSecurity" type="button"><span class="settings-row-icon">♙</span><span><b>Безопасность</b><small>Изменение пароля и защита аккаунта</small></span><span class="settings-arrow">›</span></button>
+          <button class="settings-row" id="settingsOpenAbout" type="button"><span class="settings-row-icon">ⓘ</span><span><b>О приложении</b><small>Информация о доске объявлений «Рядом»</small></span><span class="settings-arrow">›</span></button>
+        </div>
+        <button class="settings-logout" id="settingsLogout" type="button">Выйти из аккаунта</button>
       </div>
-      <div class="settings-group">
-        <h2>Безопасность</h2>
-        <form id="settingsPasswordForm" class="settings-password-form">
-          <label>Новый пароль<input id="settingsNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Не менее 8 символов" required></label>
-          <label>Повторите новый пароль<input id="settingsRepeatPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Повторите пароль" required></label>
-          <p class="form-error" id="settingsPasswordError" role="status"></p>
-          <button class="primary full" type="submit">Изменить пароль</button>
+      <div id="settingsPersonalGroup" class="hidden">
+        <button class="settings-section-back" type="button">← Назад к настройкам</button>
+        <div class="settings-heading"><p class="eyebrow">АККАУНТ</p><h1>Личные данные</h1><p>Эти сведения можно изменить в любое время.</p></div>
+        <form id="settingsPersonalForm" class="settings-group settings-personal-form">
+          <label>Имя<input id="settingsDisplayName" maxlength="30" required placeholder="Ваше имя"></label>
+          <label>Телефон<input id="settingsPhone" type="tel" maxlength="30" placeholder="Номер телефона"></label>
+          <label>О себе<textarea id="settingsAbout" maxlength="500" rows="5" placeholder="Расскажите немного о себе"></textarea></label>
+          <p class="muted">Рассказ о себе будет виден другим пользователям в вашем профиле.</p>
+          <p class="form-error" id="settingsPersonalError" role="status"></p>
+          <button class="primary full" type="submit">Сохранить изменения</button>
         </form>
+        <div class="settings-group"><h2>Электронная почта</h2><div class="settings-row settings-row-static"><span class="settings-row-icon">✉</span><span><b>Почта аккаунта</b><small id="settingsEmailPersonal"></small></span></div></div>
       </div>
-      <div class="settings-group">
-        <h2>О приложении</h2>
-        <div class="settings-row settings-row-static"><span class="settings-row-icon">Р</span><span><b>Рядом — доска объявлений</b><small>Находи нужное. Продавай легко.</small></span></div>
-        <div class="settings-row settings-row-static"><span class="settings-row-icon">ⓘ</span><span><b>Версия</b><small>Тестовая версия сайта</small></span></div>
+      <div id="settingsSecurityGroup" class="hidden">
+        <button class="settings-section-back" type="button">← Назад к настройкам</button>
+        <div class="settings-heading"><p class="eyebrow">ЗАЩИТА АККАУНТА</p><h1>Безопасность</h1><p>Используйте надёжный пароль и не сообщайте его другим.</p></div>
+        <div class="settings-group">
+          <h2>Изменить пароль</h2>
+          <form id="settingsPasswordForm" class="settings-password-form">
+            <label>Новый пароль<input id="settingsNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Не менее 8 символов" required></label>
+            <label>Повторите новый пароль<input id="settingsRepeatPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Повторите пароль" required></label>
+            <p class="form-error" id="settingsPasswordError" role="status"></p>
+            <button class="primary full" type="submit">Изменить пароль</button>
+          </form>
+        </div>
       </div>
-      <button class="settings-logout" id="settingsLogout" type="button">Выйти из аккаунта</button>
+      <div id="settingsAboutGroup" class="hidden">
+        <button class="settings-section-back" type="button">← Назад к настройкам</button>
+        <div class="settings-heading"><p class="eyebrow">РЯДОМ</p><h1>О приложении</h1></div>
+        <div class="settings-group">
+          <div class="settings-row settings-row-static"><span class="settings-row-icon">Р</span><span><b>Рядом — доска объявлений</b><small>Находи нужное. Продавай легко.</small></span></div>
+          <div class="settings-row settings-row-static"><span class="settings-row-icon">ⓘ</span><span><b>Версия</b><small>Тестовая версия сайта</small></span></div>
+        </div>
+      </div>
     </section>
 
 
@@ -197,6 +224,6 @@
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=profile-vertical-compact-preview-20261213"></script>
+  <script src="app.js?v=settings-pages-profile-edit-20261213"></script>
 </body>
 </html>
