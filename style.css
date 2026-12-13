@@ -2138,8 +2138,7 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 }
 
 
-/* During account-page restoration hide only the home content, not the header or destination page. */
-html.restore-account-page #wrap{visibility:hidden!important}
+/* Account restoration must never hide the home page while session loading is pending. */
 
 /* Универсальный hover для всех кнопок, включая цветные варианты */
 button:not(:disabled),
