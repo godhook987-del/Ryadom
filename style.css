@@ -1564,3 +1564,7 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
  .messages-conversation .chat-form button{flex:0 0 auto!important}
  .messages-conversation .small-note{flex:0 0 auto!important;margin-bottom:0!important}
 }
+
+
+/* Mobile fix: a hidden messages layer must never cover the home page */
+@media(max-width:700px){.messages-page.hidden{display:none!important}}
