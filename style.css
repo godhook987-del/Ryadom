@@ -2823,3 +2823,17 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
 @media(max-width:700px) and (orientation:landscape) and (max-height:500px){
  .messages-page:not(.hidden){inset:58px 0 calc(66px + env(safe-area-inset-bottom)) 0!important}
 }
+
+
+/* Compact messages toolbar on phones rotated to landscape. */
+@media (max-width:1000px) and (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+ .messages-page .messages-workspace.inbox-mode .messages-sidebar .messages-tools{
+  display:none!important;
+ }
+ .messages-page .messages-workspace.inbox-mode .messages-sidebar{
+  padding-top:0!important;
+ }
+ .messages-page .messages-workspace.inbox-mode .chat-list{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;
+ }
+}
