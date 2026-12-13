@@ -2118,3 +2118,11 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
  .topbar .top-actions .desktop-profile-circle .top-action-chevron{display:none!important}
  .topbar .profile-dropdown{min-width:190px}
 }
+
+
+/* Надёжная зона нажатия круглого меню профиля — только компьютер */
+@media(min-width:701px){
+ .topbar .profile-menu-wrap{position:relative;z-index:60}
+ .topbar .profile-menu-wrap .desktop-profile-circle{position:relative;z-index:61;pointer-events:auto!important;cursor:pointer!important}
+ .topbar .profile-dropdown{z-index:62;pointer-events:auto}
+}
