@@ -1496,3 +1496,11 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 /* Единый счётчик непрочитанных сообщений на компьютере и телефоне */
 .messages-top-action .message-count{position:absolute;top:-7px;right:-7px;display:flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin:0;border:2px solid #fff;border-radius:999px;background:#df4d4d;color:#fff;font-size:10px;font-weight:800;line-height:1;z-index:2}
 .messages-top-action .message-count.hidden{display:none!important}
+
+
+.settings-danger-zone{margin-top:18px;padding:18px;border:1px solid #e8caca;border-radius:16px;background:#fffafa}
+.settings-danger-zone h2{margin:0 0 7px;color:#8f3030;font-size:16px}
+.settings-danger-zone p{margin:0 0 14px;color:#6b6262;font-size:13px;line-height:1.5}
+.settings-delete-account{width:100%;min-height:44px;border:1px solid #c94b4b;border-radius:11px;background:#fff;color:#b83232;font-weight:700;cursor:pointer}
+.settings-delete-account:disabled{opacity:.6;cursor:wait}
+
