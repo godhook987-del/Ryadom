@@ -1293,3 +1293,11 @@ body.photo-viewer-open{overflow:hidden}
 .report-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
 .report-actions button{flex:1;min-width:90px;font-size:12px;padding:9px 8px}
 #reportItems{max-height:62vh;overflow:auto;padding-right:2px}
+
+
+/* История действий по жалобе */
+.report-history{margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#f8fafc}
+.report-history>b{display:block;margin-bottom:8px;font-size:13px}
+.report-history p{display:flex;flex-direction:column;gap:3px;margin:7px 0;font-size:13px}
+.report-history p:last-child{margin-bottom:0}
+.report-history small{color:#64748b;font-size:11px}
