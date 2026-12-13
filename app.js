@@ -955,7 +955,10 @@ function openForm(item=null){
  $("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("messagesPage").classList.add("hidden");$("notificationsPage").classList.add("hidden");
  document.body.classList.remove("messages-open");
  $("wrap").classList.add("subpage-hidden");
- $("formModal").classList.add("create-page-mode");
+ const createPage=$("formModal");
+ createPage.classList.remove("modal");
+ createPage.classList.add("create-page");
+ createPage.querySelector(".modal-card")?.classList.replace("modal-card","create-page-content");
  setMobileNavActive("create");
  window.scrollTo({top:0,behavior:"instant"});
  editingId=item?item.id:"";
@@ -971,7 +974,11 @@ function openForm(item=null){
  $("formModal").querySelector(".eyebrow").textContent=item?"РЕДАКТИРОВАНИЕ":"НОВОЕ ОБЪЯВЛЕНИЕ";$("formModal").querySelector("h2").textContent=item?"Измени объявление":"Что продаёшь или предлагаешь?";$("listingForm").querySelector("button[type=submit]").textContent=item?"Сохранить изменения":"Опубликовать объявление";$("formModal").classList.remove("hidden")
 }
 function closeForm(){
- $("formModal").classList.add("hidden");$("formModal").classList.remove("create-page-mode");
+ const createPage=$("formModal");
+ createPage.classList.add("hidden");
+ createPage.classList.remove("create-page","modal");
+ createPage.classList.add("modal");
+ createPage.querySelector(".create-page-content")?.classList.replace("create-page-content","modal-card");
  editingId="";formExistingPhotos=[];formSelectedFiles=[];formMainPhotoKey="";formPreviewUrls.forEach(url=>URL.revokeObjectURL(url));formPreviewUrls=[];
  showHomePage();
 }
