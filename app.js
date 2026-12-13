@@ -19,7 +19,7 @@ const starterListings = [
 ];
 let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
 let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
-let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null;
+let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null, messageSearchQuery="", messageReadFilter="all";
 let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false;
 let formExistingPhotos=[],formSelectedFiles=[],formMainPhotoKey="",formPreviewUrls=[];
 function normalizeListing(item){if(typeof item.views!=="number")item.views=0;item.photoUrls=Array.isArray(item.photoUrls)&&item.photoUrls.length?item.photoUrls:(item.photo?[item.photo]:[]);item.photo=item.photoUrls[0]||item.photo||"";return item}
@@ -560,46 +560,65 @@ function buildChatList(u){
   const thread=messages.filter(m=>m.conversationId===c.id);
   const last=thread[thread.length-1]||{text:"Начни переписку",createdAt:new Date(c.created_at).getTime(),fromId:c.buyer_id,toId:c.seller_id,listingId:c.listing_id,chatKey:key};
   const otherId=c.buyer_id===u.id?c.seller_id:c.buyer_id;
-  return {key,conversationId:c.id,last,other:users.find(x=>x.id===otherId),listing:listings.find(x=>String(x.id)===String(c.listing_id)),unread:0};
+  return {key,conversationId:c.id,last,other:users.find(x=>x.id===otherId),listing:listings.find(x=>String(x.id)===String(c.listing_id)),unread:thread.filter(m=>m.toId===u.id&&!m.readAt).length};
  }).sort((a,b)=>b.last.createdAt-a.last.createdAt);
 }
 function renderMessagesPage(){
- const u=currentUser();if(!u)return;
- if(activeChat?.conversationId)markConversationMessagesRead(activeChat.conversationId);
- const chats=buildChatList(u), page=$("messagesPage");
- const activeKey=activeChat?chatKey(activeChat.listingId,u.id,activeChat.otherId):"";
- const selected=chats.find(c=>(activeChat?.conversationId&&c.conversationId===activeChat.conversationId)||c.key===activeKey);
- page.innerHTML=`<div class="messages-top"><button class="messages-back" id="messagesBack">← На главную</button><div><p class="eyebrow">ЛИЧНОЕ ОБЩЕНИЕ</p><h1>Сообщения</h1></div><span class="messages-user">${escapeHtml(u.name)}</span></div>
- <div class="messages-workspace ${activeChat&&!mobileChatList?"chat-active":""}">
-  <aside class="messages-sidebar"><div class="messages-sidebar-title">Диалоги <span>${chats.length}</span></div><div class="chat-list">${chats.length?chats.map(c=>`<button class="chat-preview ${c.key===activeKey?"selected":""}" data-key="${escapeHtml(c.key)}"><span class="chat-avatar">${escapeHtml((c.other?.name||"П").trim().charAt(0).toUpperCase())}</span><span class="chat-preview-main"><b>${escapeHtml(c.other?.name||"Пользователь")}</b><small>${escapeHtml(c.listing?.title||"Объявление удалено")}</small><span>${escapeHtml(c.last.text||"Начни переписку")}</span></span><span class="chat-preview-side"><small>${new Date(c.last.createdAt).toLocaleDateString("ru-RU")}</small></span></button>`).join(""):`<div class="messages-empty"><div>✉</div><b>Пока нет диалогов</b><p>Открой объявление и нажми «Написать продавцу».</p></div>`}</div></aside>
-  <section class="messages-conversation">${selected?renderConversation(selected,u):`<div class="conversation-placeholder"><div>✉</div><h2>Выбери диалог</h2><p>Здесь появится переписка с продавцом или покупателем.</p></div>`}</section>
- </div>`;
- $("messagesBack").onclick=closeMessagesPage;
- page.querySelectorAll(".chat-preview").forEach(btn=>btn.onclick=()=>{const c=chats.find(x=>x.key===btn.dataset.key);if(c){activeChat={listingId:c.last.listingId,otherId:c.last.fromId===u.id?c.last.toId:c.last.fromId,conversationId:c.conversationId};mobileChatList=false;renderMessagesPage()}});
- const form=$("chatFormPage");if(form)form.onsubmit=async e=>{
-  e.preventDefault();const field=$("chatInputPage"),value=field.value.trim();if(!value||!activeChat)return;
-  const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
-  try{
-   const {listingId,otherId}=activeChat;
-   let conv=chatConversations.find(c=>String(c.listing_id)===String(listingId)&&((c.buyer_id===u.id&&c.seller_id===otherId)||(c.buyer_id===otherId&&c.seller_id===u.id)));
-   if(!conv){
-    const listing=listings.find(x=>String(x.id)===String(listingId));
-    if(!listing||listing.ownerId!==otherId)throw new Error("Не удалось подтвердить продавца этого объявления.");
-    const {data,error}=await supabaseClient.from("conversations").insert({listing_id:listingId,buyer_id:u.id,seller_id:otherId}).select("id,listing_id,buyer_id,seller_id,created_at").single();
-    if(error&&error.code==="23505"){
-     const found=await supabaseClient.from("conversations").select("id,listing_id,buyer_id,seller_id,created_at").eq("listing_id",listingId).eq("buyer_id",u.id).single();
-     if(found.error)throw found.error;conv=found.data;
-    }else if(error)throw error;else conv=data;
-   }
-   const {error}=await supabaseClient.from("messages").insert({conversation_id:conv.id,sender_id:u.id,body:value});
-   if(error)throw error;
-   field.value="";await loadChatData();activeChat={listingId,otherId};mobileChatList=false;renderMessagesPage();
-  }catch(err){console.error("Message send failed:",err);alert("Не удалось отправить сообщение: "+(err.message||"проверь подключение и права доступа."));}
-  finally{const b=$("chatFormPage")?.querySelector('button[type="submit"]');if(b)b.disabled=false;}
- };
- const back=$("backToDialogs");if(back)back.onclick=()=>{mobileChatList=true;renderMessagesPage()};
- const thread=$("chatThreadPage");if(thread)thread.scrollTop=thread.scrollHeight;
-}
+  const u=currentUser();if(!u)return;
+  if(activeChat?.conversationId)markConversationMessagesRead(activeChat.conversationId);
+  const chats=buildChatList(u),page=$("messagesPage");
+  const activeKey=activeChat?chatKey(activeChat.listingId,u.id,activeChat.otherId):"";
+  const selected=chats.find(c=>(activeChat?.conversationId&&c.conversationId===activeChat.conversationId)||c.key===activeKey);
+  const q=messageSearchQuery.trim().toLocaleLowerCase("ru-RU");
+  const visibleChats=chats.filter(c=>{
+   const hay=[c.other?.name,c.listing?.title,c.last.text].join(" ").toLocaleLowerCase("ru-RU");
+   return (!q||hay.includes(q))&&(messageReadFilter==="all"||(messageReadFilter==="unread"?c.unread>0:c.unread===0));
+  });
+  page.innerHTML=`<div class="messages-top"><button class="messages-back" id="messagesBack">← На главную</button><div><p class="eyebrow">ЛИЧНОЕ ОБЩЕНИЕ</p><h1>Сообщения</h1></div><span class="messages-user">${escapeHtml(u.name)}</span></div>
+  <div class="messages-workspace ${activeChat&&!mobileChatList?"chat-active":""}">
+   <aside class="messages-sidebar">
+    <div class="messages-tools">
+     <input id="messageSearch" type="search" value="${escapeHtml(messageSearchQuery)}" placeholder="Поиск сообщений…" autocomplete="off" aria-label="Поиск сообщений">
+     <div class="message-filters" role="group" aria-label="Фильтр сообщений">
+      <button type="button" data-message-filter="all" class="${messageReadFilter==="all"?"active":""}">Все</button>
+      <button type="button" data-message-filter="read" class="${messageReadFilter==="read"?"active":""}">Прочитанные</button>
+      <button type="button" data-message-filter="unread" class="${messageReadFilter==="unread"?"active":""}">Непрочитанные</button>
+     </div>
+    </div>
+    <div class="messages-sidebar-title">Диалоги <span>${visibleChats.length}</span></div>
+    <div class="chat-list">${visibleChats.length?visibleChats.map(c=>`<button class="chat-preview ${c.key===activeKey?"selected":""}" data-key="${escapeHtml(c.key)}"><span class="chat-avatar">${escapeHtml((c.other?.name||"П").trim().charAt(0).toUpperCase())}</span><span class="chat-preview-main"><b>${escapeHtml(c.other?.name||"Пользователь")}</b><small>${escapeHtml(c.listing?.title||"Объявление удалено")}</small><span>${escapeHtml(c.last.text||"Начни переписку")}</span></span><span class="chat-preview-side"><small>${new Date(c.last.createdAt).toLocaleDateString("ru-RU")}</small>${c.unread?'<i class="chat-unread-dot" aria-label="Непрочитанные сообщения"></i>':""}</span></button>`).join(""):`<div class="messages-empty"><b>${chats.length?"Ничего не найдено":"Пока нет диалогов"}</b><p>${chats.length?"Измени поиск или фильтр.":"Открой объявление и нажми «Написать продавцу»."}</p></div>`}</div>
+   </aside>
+   <section class="messages-conversation">${selected?renderConversation(selected,u):`<div class="conversation-placeholder"><div>✉</div><h2>Выбери диалог</h2><p>Здесь появится переписка с продавцом или покупателем.</p></div>`}</section>
+  </div>`;
+  $("messagesBack").onclick=closeMessagesPage;
+  const search=page.querySelector("#messageSearch");
+  if(search)search.oninput=()=>{const pos=search.selectionStart;messageSearchQuery=search.value;renderMessagesPage();const next=page.querySelector("#messageSearch");next?.focus();next?.setSelectionRange(pos,pos)};
+  page.querySelectorAll("[data-message-filter]").forEach(btn=>btn.onclick=()=>{messageReadFilter=btn.dataset.messageFilter;renderMessagesPage()});
+  page.querySelectorAll(".chat-preview").forEach(btn=>btn.onclick=()=>{const c=chats.find(x=>x.key===btn.dataset.key);if(c){activeChat={listingId:c.last.listingId,otherId:c.last.fromId===u.id?c.last.toId:c.last.fromId,conversationId:c.conversationId};mobileChatList=false;renderMessagesPage()}});
+  const form=$("chatFormPage");if(form)form.onsubmit=async e=>{
+   e.preventDefault();const field=$("chatInputPage"),value=field.value.trim();if(!value||!activeChat)return;
+   const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
+   try{
+    const {listingId,otherId}=activeChat;
+    let conv=chatConversations.find(c=>String(c.listing_id)===String(listingId)&&((c.buyer_id===u.id&&c.seller_id===otherId)||(c.buyer_id===otherId&&c.seller_id===u.id)));
+    if(!conv){
+     const listing=listings.find(x=>String(x.id)===String(listingId));
+     if(!listing||listing.ownerId!==otherId)throw new Error("Не удалось подтвердить продавца этого объявления.");
+     const {data,error}=await supabaseClient.from("conversations").insert({listing_id:listingId,buyer_id:u.id,seller_id:otherId}).select("id,listing_id,buyer_id,seller_id,created_at").single();
+     if(error&&error.code==="23505"){
+      const found=await supabaseClient.from("conversations").select("id,listing_id,buyer_id,seller_id,created_at").eq("listing_id",listingId).eq("buyer_id",u.id).single();
+      if(found.error)throw found.error;conv=found.data;
+     }else if(error)throw error;else conv=data;
+    }
+    const {error}=await supabaseClient.from("messages").insert({conversation_id:conv.id,sender_id:u.id,body:value});
+    if(error)throw error;
+    field.value="";await loadChatData();activeChat={listingId,otherId};mobileChatList=false;renderMessagesPage();
+   }catch(err){console.error("Message send failed:",err);alert("Не удалось отправить сообщение: "+(err.message||"проверь подключение и права доступа."));}
+   finally{const b=$("chatFormPage")?.querySelector('button[type="submit"]');if(b)b.disabled=false;}
+  };
+  const back=$("backToDialogs");if(back)back.onclick=()=>{mobileChatList=true;renderMessagesPage()};
+  const thread=$("chatThreadPage");if(thread)thread.scrollTop=thread.scrollHeight;
+ }
 function renderConversation(c,u){
  const otherId=c.buyer_id===u.id?c.seller_id:c.buyer_id;
  const listingId=c.listing_id;
