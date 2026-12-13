@@ -1432,3 +1432,15 @@ body.photo-viewer-open{overflow:hidden}
 .profile-page #accountContent .avatar-preview-actions>div{display:flex;flex-wrap:wrap;gap:7px}
 .profile-page #accountContent .avatar-preview-actions button{min-height:33px;padding:6px 10px;font-size:11px}
 @media(max-width:420px){.profile-page #accountContent .avatar-preview-panel{max-width:100%;align-items:center}.profile-page #accountContent .avatar-preview-panel>img{width:60px!important;height:60px!important;max-width:60px!important;flex-basis:60px!important}.profile-page #accountContent .avatar-preview-actions>div{display:flex;flex-wrap:wrap}}
+
+
+/* Отдельные экраны настроек и форма редактирования личных данных */
+#settingsHub,#settingsPersonalGroup,#settingsSecurityGroup,#settingsAboutGroup{width:100%;max-width:680px;margin:0 auto}
+.settings-section-back{display:inline-flex;align-items:center;min-height:40px;margin:0 0 12px;padding:7px 0;border:0;background:transparent;color:#52635a;font-size:14px;font-weight:700;cursor:pointer}
+.settings-personal-form{display:grid;gap:14px}
+.settings-personal-form label{display:grid;gap:7px;font-size:13px;font-weight:700;color:#42534a}
+.settings-personal-form input,.settings-personal-form textarea{width:100%;box-sizing:border-box;min-height:44px;padding:11px 12px;border:1px solid #dfe7e2;border-radius:10px;background:#fff;color:#202720;font:inherit;font-weight:400}
+.settings-personal-form textarea{min-height:110px;resize:vertical}
+.settings-personal-form .muted{margin:0;font-size:12px;line-height:1.5}
+.settings-page .settings-heading{margin-bottom:18px}
+.settings-page .settings-group{margin-bottom:14px}
