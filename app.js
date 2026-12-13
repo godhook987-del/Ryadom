@@ -1145,8 +1145,17 @@ function populateListingSubcategories(selected=""){
 $("categoryInput").addEventListener("change",()=>populateListingSubcategories());
 $("citySelect").addEventListener("change",()=>{const other=$("citySelect").value==="__custom__";$("cityOtherInput").classList.toggle("hidden",!other);$("cityOtherInput").required=other;if(!other){$("cityOtherInput").value=""}else{$("cityOtherInput").focus()}});
 $("openMessages").onclick=openMessages;
-const profileMenu=$("profileDropdown"),profileMenuButton=$("openAccount");
-function closeProfileMenu(){profileMenu?.classList.add("hidden");profileMenuButton?.setAttribute("aria-expanded","false");}
+const profileMenu=$("profileDropdown");
+let profileMenuButton=$("openAccount");
+if(profileMenuButton){
+ const cleanButton=profileMenuButton.cloneNode(true);
+ profileMenuButton.replaceWith(cleanButton);
+ profileMenuButton=cleanButton;
+}
+function closeProfileMenu(){
+ profileMenu?.classList.add("hidden");
+ profileMenuButton?.setAttribute("aria-expanded","false");
+}
 function openProfileMenuTab(tabId){
  closeProfileMenu();
  if(tabId==="profileTabInfo"||tabId==="profileTabReviews"){
@@ -1155,25 +1164,25 @@ function openProfileMenuTab(tabId){
  }
 }
 if(profileMenuButton&&profileMenu){
- profileMenuButton.addEventListener("click",event=>{
+ profileMenuButton.onclick=event=>{
   if(window.matchMedia("(max-width:700px)").matches){openAccount();return;}
   event.preventDefault();
   event.stopPropagation();
-  const shouldOpen=profileMenu.classList.contains("hidden");
-  if(shouldOpen){profileMenu.classList.remove("hidden");profileMenuButton.setAttribute("aria-expanded","true");}
-  else closeProfileMenu();
- });
- profileMenu.addEventListener("click",event=>{
+  const isHidden=profileMenu.classList.contains("hidden");
+  profileMenu.classList.toggle("hidden",!isHidden);
+  profileMenuButton.setAttribute("aria-expanded",String(isHidden));
+ };
+ profileMenu.onclick=event=>{
   const item=event.target.closest("button[id^='profileMenu']");
   if(!item)return;
-  event.preventDefault();event.stopPropagation();
+  event.preventDefault();
+  event.stopPropagation();
   switch(item.id){
    case "profileMenuAbout":openProfileMenuTab("profileTabInfo");break;
    case "profileMenuReviews":openProfileMenuTab("profileTabReviews");break;
    case "profileMenuListings":
     closeProfileMenu();
-    if(currentUser()){showHomePage();currentView="mine";render();}
-    else openAccount();
+    if(currentUser()){showHomePage();currentView="mine";render();}else openAccount();
     break;
    case "profileMenuSettings":closeProfileMenu();showSettingsPage();break;
    case "profileMenuLogout":
@@ -1181,7 +1190,7 @@ if(profileMenuButton&&profileMenu){
     (async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return;}syncAuthUser(null);showHomePage();render();})();
     break;
   }
- });
+ };
  document.addEventListener("click",event=>{
   if(!event.target.closest("#openAccount")&&!event.target.closest("#profileDropdown"))closeProfileMenu();
  });
