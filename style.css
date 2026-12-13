@@ -2203,3 +2203,8 @@ a.secondary{
   transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease!important;
  }
 }
+
+
+/* Не показываем временную букву профиля до восстановления сессии */
+html.auth-profile-pending #topProfileAvatar,
+html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
