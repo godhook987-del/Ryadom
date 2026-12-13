@@ -1348,3 +1348,21 @@ body.photo-viewer-open{overflow:hidden}
 /* Чёткие единые контурные значки нижнего меню */
 .mobile-nav-icon svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .mobile-create-icon svg{display:block;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Профиль и настройки — самостоятельные экраны, как сообщения */
+.profile-page,.settings-page{
+ position:fixed;inset:64px 0 0;z-index:5;overflow-y:auto;
+ background:var(--surface,#f6f6f3);color:var(--ink,#191919);
+ padding:22px max(16px,calc((100vw - 680px)/2)) calc(90px + env(safe-area-inset-bottom));
+}
+.profile-page-inner{max-width:680px;margin:0 auto}
+.profile-back{display:inline-flex;align-items:center;min-height:38px;margin:0 0 14px;padding:7px 0;border:0;background:transparent;color:#555;font-size:14px;font-weight:700}
+.profile-page #accountContent{background:#fff;border:1px solid #e8e8e5;border-radius:16px;padding:20px}
+.settings-page{max-width:none;margin:0}
+.settings-back{display:inline-flex;align-items:center;min-height:38px}
+.wrap.subpage-hidden{display:none!important}
+@media(max-width:700px){
+ .profile-page,.settings-page{inset:58px 0 0;padding:14px 14px calc(88px + env(safe-area-inset-bottom))}
+ .profile-page #accountContent{padding:16px;border-radius:14px}
+ .profile-back{margin-bottom:8px}
+}
