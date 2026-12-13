@@ -820,9 +820,82 @@ function openAccount(){
 }function renderAccount(){
  const u=currentUser();
  if(u){
-  $("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button>${isModerator?`<button class="primary full" id="goModeration">Модерация объявлений</button><button class="secondary full" id="goReports">Жалобы</button>`:""}<button class="secondary full" id="logout">Выйти из аккаунта</button>`;
-  $("profileForm").onsubmit=async e=>{e.preventDefault();const f=$("avatarInput").files[0];if(f&&f.size>50*1024*1024){$("profileError").textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}let avatar=u.avatar||"";if(f){try{avatar=await compressImage(f,512,180*1024)}catch(err){$("profileError").textContent=err.message||"Не удалось обработать фото.";return}}u.name=$("profileName").value.trim();u.phone=$("profilePhone").value.trim();u.avatar=avatar;try{save();renderAccount()}catch(err){$("profileError").textContent="Не хватило памяти браузера. Выбери фото поменьше."}};
-  $("goMine").onclick=()=>{$("profilePage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");currentView="mine";currentCategory="Все";render()};
+  const ownListings=listings.filter(x=>x.ownerId===u.id).sort((a,b)=>listingTime(b)-listingTime(a));
+  const activeListings=ownListings.filter(x=>x.status==="published");
+  const registered=authUser?.created_at?new Date(authUser.created_at).toLocaleDateString("ru-RU"):"—";
+  $("accountContent").innerHTML=`<p class="eyebrow">МОЙ ПРОФИЛЬ</p>
+   <div class="profile-head profile-view-head">
+    <div class="profile-avatar-wrap">${u.avatar?`<img class="avatar" id="profileAvatarPreview" src="${u.avatar}" alt="Фото профиля">`:`<div class="avatar avatar-empty" id="profileAvatarPreview">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}
+     <button class="avatar-edit-button" id="changeAvatarButton" type="button" aria-label="Изменить фотографию профиля" title="Изменить фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>
+     <input id="avatarInput" class="avatar-file-input" type="file" accept="image/*">
+    </div>
+    <div class="profile-view-title"><h2>${escapeHtml(u.name||"Пользователь")}</h2><p class="muted">${escapeHtml(u.email||"")}</p><small>На Рядом с ${registered}</small></div>
+   </div>
+   <div class="profile-tabs" role="tablist" aria-label="Разделы профиля">
+    <button class="profile-tab active" id="profileTabInfo" type="button" role="tab" aria-selected="true">О себе</button>
+    <button class="profile-tab" id="profileTabListings" type="button" role="tab" aria-selected="false">Мои объявления <span>${ownListings.length}</span></button>
+    <button class="profile-tab" id="profileTabReviews" type="button" role="tab" aria-selected="false">Отзывы</button>
+   </div>
+   <div id="profileTabContent">
+    <div class="profile-section"><h3>Обо мне</h3>
+     <div class="profile-info-row"><span>Имя</span><b>${escapeHtml(u.name||"Не указано")}</b></div>
+     <div class="profile-info-row"><span>Телефон</span><b>${escapeHtml(u.phone||"Не указан")}</b></div>
+     <div class="profile-info-row"><span>Электронная почта</span><b>${escapeHtml(u.email||"Не указана")}</b></div>
+     <div class="profile-info-row"><span>На сайте с</span><b>${registered}</b></div>
+    </div>
+    <div class="profile-section"><h3>Активность</h3><div class="profile-stat-grid"><div><b>${ownListings.length}</b><span>Всего объявлений</span></div><div><b>${activeListings.length}</b><span>Опубликовано</span></div></div></div>
+   </div>
+   ${isModerator?`<div class="profile-section"><h3>Инструменты модератора</h3><button class="primary full" id="goModeration">Модерация объявлений</button><button class="secondary full" id="goReports">Жалобы</button></div>`:""}
+   <button class="secondary full" id="logout">Выйти из аккаунта</button>
+   <p class="form-error" id="profileError" role="status"></p>`;
+  const tabButtons=[$("profileTabInfo"),$("profileTabListings"),$("profileTabReviews")];
+  const setProfileTab=tab=>{
+   tabButtons.forEach((b,i)=>{b.classList.toggle("active",i===tab);b.setAttribute("aria-selected",String(i===tab))});
+   const content=$("profileTabContent");
+   if(tab===0){
+    content.innerHTML=`<div class="profile-section"><h3>Обо мне</h3>
+     <div class="profile-info-row"><span>Имя</span><b>${escapeHtml(u.name||"Не указано")}</b></div>
+     <div class="profile-info-row"><span>Телефон</span><b>${escapeHtml(u.phone||"Не указан")}</b></div>
+     <div class="profile-info-row"><span>Электронная почта</span><b>${escapeHtml(u.email||"Не указана")}</b></div>
+     <div class="profile-info-row"><span>На сайте с</span><b>${registered}</b></div></div>
+     <div class="profile-section"><h3>Активность</h3><div class="profile-stat-grid"><div><b>${ownListings.length}</b><span>Всего объявлений</span></div><div><b>${activeListings.length}</b><span>Опубликовано</span></div></div></div>`;
+   }else if(tab===1){
+    if(!ownListings.length){content.innerHTML='<div class="profile-section profile-empty-state"><b>Пока нет объявлений</b><p>Создай первое объявление — оно появится здесь.</p><button class="primary" id="profileCreateListing" type="button">Создать объявление</button></div>';const create=$("profileCreateListing");if(create)create.onclick=()=>openForm();return;}
+    content.innerHTML='<div class="profile-listings">'+ownListings.map(item=>`<article class="profile-listing-card">
+      <div class="profile-listing-image">${item.photo?`<img src="${item.photo}" alt="">`:'<span>Фото нет</span>'}</div>
+      <div class="profile-listing-info"><span class="profile-listing-status ${item.status==="published"?"published":""}">${item.status==="published"?"Опубликовано":item.status==="pending_review"?"На проверке":item.status==="rejected"?"Отклонено":item.status==="withdrawn"?"Снято с публикации":"Черновик"}</span>
+       <b>${escapeHtml(item.title||"Без названия")}</b><strong>${money(item.price)}</strong><small>${escapeHtml(item.city||"")}</small>
+       <button class="secondary profile-open-listing" type="button" data-profile-listing="${escapeHtml(String(item.id))}">Открыть объявление</button>
+      </div></article>`).join("")+'</div>';
+    content.querySelectorAll("[data-profile-listing]").forEach(button=>button.onclick=()=>{
+     const item=ownListings.find(x=>String(x.id)===button.dataset.profileListing);if(!item)return;
+     const params=new URLSearchParams({listing:String(item.id),category:"Все",subcategory:"",view:"mine",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"});
+     window.open(location.href.split("#")[0]+"#"+params.toString(),"_blank");
+    });
+   }else{
+    content.innerHTML='<div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>Здесь будут отображаться отзывы других пользователей после завершённых сделок.</p></div>';
+   }
+  };
+  $("profileTabInfo").onclick=()=>setProfileTab(0);
+  $("profileTabListings").onclick=()=>setProfileTab(1);
+  $("profileTabReviews").onclick=()=>setProfileTab(2);
+  $("changeAvatarButton").onclick=()=>$("avatarInput").click();
+  $("avatarInput").onchange=async()=>{
+   const file=$("avatarInput").files?.[0];if(!file)return;
+   const errorBox=$("profileError"),preview=$("profileAvatarPreview");
+   if(!file.type.startsWith("image/")){errorBox.textContent="Выбери фотографию в формате изображения.";return}
+   if(file.size>50*1024*1024){errorBox.textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}
+   errorBox.textContent="Обрабатываем фотографию…";
+   const temporaryUrl=URL.createObjectURL(file);
+   if(preview.tagName==="IMG")preview.src=temporaryUrl;
+   else{const image=document.createElement("img");image.id="profileAvatarPreview";image.className="avatar";image.alt="Предпросмотр фото профиля";image.src=temporaryUrl;preview.replaceWith(image);}
+   try{
+    const avatar=await compressImage(file,512,180*1024);
+    u.avatar=avatar;save();errorBox.textContent="Фотография профиля обновлена.";
+    const currentPreview=$("profileAvatarPreview");if(currentPreview)currentPreview.src=avatar;
+   }catch(err){errorBox.textContent=err.message||"Не удалось обработать фотографию."}
+   finally{URL.revokeObjectURL(temporaryUrl);$("avatarInput").value=""}
+  };
   if($("goModeration"))$("goModeration").onclick=()=>{$("profilePage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
   if($("goReports"))$("goReports").onclick=()=>renderReports();
   $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);showHomePage();render()};
