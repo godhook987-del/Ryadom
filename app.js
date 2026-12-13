@@ -492,11 +492,15 @@ function setMobileNavActive(name){
  const active=$(map[name]);if(active)active.classList.add("active");
 }
 function showSettingsPage(){
- if(!currentUser()){openAccount();return}
  $("accountModal").classList.add("hidden");
+ $("messagesPage").classList.add("hidden");
+ document.body.classList.remove("messages-open");
  $("wrap").classList.add("settings-active");
  $("settingsPage").classList.remove("hidden");
- $("settingsEmail").textContent=authUser?.email||"Не указана";
+ $("settingsEmail").textContent=authUser?.email||"Войдите в аккаунт, чтобы увидеть почту";
+ $("settingsPasswordForm").querySelectorAll("input,button").forEach(el=>el.disabled=!currentUser());
+ $("settingsPasswordError").textContent=currentUser()?"":"Войдите в аккаунт, чтобы изменить пароль.";
+ $("settingsLogout").classList.toggle("hidden",!currentUser());
  setMobileNavActive("settings");
  window.scrollTo({top:0,behavior:"instant"});
 }
