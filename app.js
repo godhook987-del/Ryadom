@@ -332,6 +332,7 @@ function showDetails(item){
     ${!mine?`<div class="seller-contact-actions ${item.phone?"":"single-action"}">${item.phone?`<button class="detail-phone" id="revealPhone" type="button"><span aria-hidden="true">☎</span><b>Позвонить</b></button>`:""}<button class="message-seller" id="contactSeller" type="button"><span aria-hidden="true">✉</span><b>Написать</b></button></div>${item.phone?`<div class="seller-phone hidden" id="sellerPhoneRevealed"><a href="tel:${escapeHtml(item.phone.replace(/[^+\d]/g,""))}">${escapeHtml(item.phone)}</a></div>`:`<p class="muted">Телефон продавца не указан.</p>`}`:""}
 
     <button class="primary full" id="detailFavorite">${favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"}</button>
+    ${!mine?`<button class="secondary full" id="reportListing" type="button">Пожаловаться на объявление</button>`:""}
    </div>
    ${(mine||isModerator)?`<div class="seller-card owner-card"><p class="eyebrow">УПРАВЛЕНИЕ</p>${mine?`<button class="secondary full" id="editListing">Редактировать</button><button class="secondary full" id="toggleStatus">${item.status==="paused"?"Вернуть в публикацию":"Снять с публикации"}</button><button class="primary full" id="bumpListing">Поднять объявление</button>${item.status==="pending_review"?'<button class="danger full" id="withdrawListing">Отменить объявление</button>':''}`:""}<button class="danger full" id="deleteListing">Удалить объявление</button></div>`:""}
   </aside>
@@ -392,6 +393,24 @@ function showDetails(item){
   if(locationCard&&window.matchMedia&&window.matchMedia("(hover: hover) and (pointer: fine)").matches){locationCard.addEventListener("mouseenter",()=>setMapOpen(true));locationCard.addEventListener("mouseleave",()=>setMapOpen(false));}
  }
  $("detailFavorite").onclick=()=>{toggleFavorite(item.id);$("detailFavorite").textContent=favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"};
+ const reportButton=$("reportListing");
+ if(reportButton)reportButton.onclick=async()=>{
+  if(!currentUser()){openAccount();return;}
+  const reason=prompt("Укажи причину жалобы:\\n1 — Мошенничество\\n2 — Запрещённый товар\\n3 — Неверная информация\\n4 — Другое");
+  if(!reason)return;
+  const reasonMap={"1":"Мошенничество","2":"Запрещённый товар","3":"Неверная информация","4":"Другое"};
+  const normalizedReason=reasonMap[reason.trim()]||reason.trim().slice(0,120);
+  const details=prompt("Дополнительные сведения (необязательно):")||"";
+  reportButton.disabled=true;reportButton.textContent="Отправляем…";
+  try{
+   const {error}=await supabaseClient.from("reports").insert({reporter_id:authUser.id,listing_id:item.id,reported_user_id:item.ownerId||null,reason:normalizedReason,details:details.slice(0,1000)});
+   if(error)throw error;
+   reportButton.textContent="Жалоба отправлена";
+  }catch(err){
+   alert("Не удалось отправить жалобу: "+(err.message||"ошибка"));
+   reportButton.disabled=false;reportButton.textContent="Пожаловаться на объявление";
+  }
+ };
  const revealPhone=$("revealPhone"), revealedPhone=$("sellerPhoneRevealed");
  if(revealPhone&&revealedPhone)revealPhone.onclick=()=>{revealedPhone.classList.remove("hidden");revealPhone.textContent="Номер телефона";revealPhone.disabled=true};
  if(!mine){$("contactSeller").onclick=()=>{if(!currentUser()){openAccount();return}openChat(item.id,item.ownerId||null)}}
@@ -697,14 +716,53 @@ function showPasswordRecoveryForm(){
   }
  };
 }
+async function renderReports(){
+ if(!isModerator||!authUser)return;
+ $("accountModal").classList.remove("hidden");
+ $("accountContent").innerHTML='<p class="eyebrow">МОДЕРАЦИЯ</p><h2>Жалобы</h2><p class="muted">Загружаем обращения…</p><button class="secondary full" id="backToProfile">Назад в профиль</button>';
+ $("backToProfile").onclick=()=>renderAccount();
+ try{
+  const {data,error}=await supabaseClient.from("reports").select("id,reporter_id,listing_id,reported_user_id,reason,details,created_at,status").order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  const rows=data||[];
+  const listingIds=[...new Set(rows.map(r=>r.listing_id).filter(Boolean))];
+  const {data:listRows,error:listError}=listingIds.length?await supabaseClient.from("listings").select("id,title,status").in("id",listingIds):{data:[],error:null};
+  if(listError)console.warn("Report listing lookup:",listError.message);
+  const listingMap=new Map((listRows||[]).map(x=>[x.id,x]));
+  $("accountContent").innerHTML='<p class="eyebrow">МОДЕРАЦИЯ</p><h2>Жалобы ('+rows.length+')</h2><div id="reportItems"></div><button class="secondary full" id="backToProfile">Назад в профиль</button>';
+  const list=$("reportItems");
+  if(!rows.length)list.innerHTML='<p class="muted">Новых жалоб пока нет.</p>';
+  rows.forEach(r=>{
+   const listing=listingMap.get(r.listing_id);
+   const card=document.createElement("article");card.className="report-card";
+   const date=new Date(r.created_at).toLocaleString("ru-RU");
+   const statusLabels={new:"Новая",in_review:"В работе",resolved:"Решена",dismissed:"Отклонена"};
+   card.innerHTML='<div class="report-card-head"><b>'+escapeHtml(r.reason)+'</b><span class="report-status">'+(statusLabels[r.status]||"Новая")+'</span></div><p>'+escapeHtml(r.details||"Без дополнительных сведений")+'</p><small>'+escapeHtml(date)+'</small><p class="muted">Объявление: '+escapeHtml(listing?.title|| (r.listing_id?"недоступно или удалено":"не указано"))+'</p><p class="muted">ID автора жалобы: '+escapeHtml(r.reporter_id)+'</p><div class="report-actions"><button type="button" class="secondary" data-status="in_review">В работу</button><button type="button" class="secondary" data-status="resolved">Решена</button><button type="button" class="danger" data-status="dismissed">Отклонить</button></div>';
+   card.querySelectorAll("button[data-status]").forEach(btn=>btn.onclick=async()=>{
+    btn.disabled=true;
+    try{
+     const {error}=await supabaseClient.from("reports").update({status:btn.dataset.status,reviewed_at:new Date().toISOString(),reviewed_by:authUser.id}).eq("id",r.id);
+     if(error)throw error;
+     await renderReports();
+    }catch(err){alert("Не удалось обновить жалобу: "+(err.message||"ошибка"));btn.disabled=false;}
+   });
+   list.appendChild(card);
+  });
+  $("backToProfile").onclick=()=>renderAccount();
+ }catch(err){
+  $("accountContent").innerHTML='<p class="eyebrow">МОДЕРАЦИЯ</p><h2>Жалобы</h2><p class="form-error">Не удалось загрузить жалобы: '+escapeHtml(err.message||"ошибка")+'</p><button class="secondary full" id="backToProfile">Назад в профиль</button>';
+  $("backToProfile").onclick=()=>renderAccount();
+ }
+}
 function openAccount(){renderAccount();$("accountModal").classList.remove("hidden")}
 function renderAccount(){
  const u=currentUser();
  if(u){
-  $("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button>${isModerator?`<button class="primary full" id="goModeration">Модерация объявлений</button>`:""}<button class="secondary full" id="logout">Выйти из аккаунта</button>`;
+  $("accountContent").innerHTML=`<p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><div class="profile-head">${u.avatar?`<img class="avatar" src="${u.avatar}" alt="">`:`<div class="avatar avatar-empty">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}<div><h2>Привет, ${escapeHtml(u.name)}!</h2><p class="muted">${escapeHtml(u.email)}</p></div></div><div class="account-stats">Всего объявлений: <b>${listings.filter(x=>x.ownerId===u.id).length}</b><br>Активных: <b>${listings.filter(x=>x.ownerId===u.id&&x.status!=="paused").length}</b></div><form id="profileForm"><label>Имя<input id="profileName" maxlength="30" required value="${escapeHtml(u.name)}"></label><label>Телефон<input id="profilePhone" type="tel" maxlength="25" value="${escapeHtml(u.phone||"")}" placeholder="+7 900 000-00-00"></label><label>Аватар <span class="muted">(до 50 МБ, сжатие автоматически)</span><input id="avatarInput" type="file" accept="image/*"></label><p class="form-error" id="profileError"></p><button class="primary full" type="submit">Сохранить профиль</button></form><button class="secondary full" id="goMine">Мои объявления</button>${isModerator?`<button class="primary full" id="goModeration">Модерация объявлений</button><button class="secondary full" id="goReports">Жалобы</button>`:""}<button class="secondary full" id="logout">Выйти из аккаунта</button>`;
   $("profileForm").onsubmit=async e=>{e.preventDefault();const f=$("avatarInput").files[0];if(f&&f.size>50*1024*1024){$("profileError").textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}let avatar=u.avatar||"";if(f){try{avatar=await compressImage(f,512,180*1024)}catch(err){$("profileError").textContent=err.message||"Не удалось обработать фото.";return}}u.name=$("profileName").value.trim();u.phone=$("profilePhone").value.trim();u.avatar=avatar;try{save();$("accountModal").classList.add("hidden");render()}catch(err){$("profileError").textContent="Не хватило памяти браузера. Выбери фото поменьше."}};
   $("goMine").onclick=()=>{$("accountModal").classList.add("hidden");currentView="mine";currentCategory="Все";render()};
   if($("goModeration"))$("goModeration").onclick=()=>{$("accountModal").classList.add("hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
+  if($("goReports"))$("goReports").onclick=()=>renderReports();
   $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("accountModal").classList.add("hidden");render()};
   return;
  }
