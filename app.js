@@ -129,6 +129,16 @@ async function removeListingPhoto(path){
  const {error}=await supabaseClient.storage.from("listing-photos").remove([path]);
  if(error)console.warn("Old listing photo could not be removed:",error.message);
 }
+function showToast(message){
+ let toast=document.getElementById("ryadomToast");
+ if(!toast){
+  toast=document.createElement("div");toast.id="ryadomToast";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");
+  Object.assign(toast.style,{position:"fixed",left:"50%",bottom:"calc(20px + env(safe-area-inset-bottom))",transform:"translate(-50%,16px)",zIndex:"99999",maxWidth:"calc(100% - 32px)",padding:"12px 18px",borderRadius:"12px",background:"#202b2a",color:"#fff",fontSize:"14px",lineHeight:"1.4",textAlign:"center",boxShadow:"0 6px 24px rgba(0,0,0,.2)",opacity:"0",transition:"opacity .2s ease, transform .2s ease",pointerEvents:"none"});
+  document.body.appendChild(toast);
+ }
+ toast.textContent=message;toast.style.opacity="1";toast.style.transform="translate(-50%,0)";
+ clearTimeout(toast._hideTimer);toast._hideTimer=setTimeout(()=>{toast.style.opacity="0";toast.style.transform="translate(-50%,16px)"},3200);
+}
 function money(v){return Number(v).toLocaleString("ru-RU")+" ₽"}
 function escapeHtml(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 const CHUVASHIA_CITIES=["Алатырь","Канаш","Козловка","Мариинский Посад","Новочебоксарск","Цивильск","Чебоксары","Шумерля","Ядрин"];
@@ -364,7 +374,7 @@ function showDetails(item){
  if(!mine){$("contactSeller").onclick=()=>{if(!currentUser()){openAccount();return}openChat(item.id,item.ownerId||null)}}
  if(mine){
   $("toggleStatus").onclick=()=>{item.status=item.status==="paused"?"active":"paused";save();closeDetailPage();render()};
-  $("bumpListing").onclick=()=>{item.bumpedAt=Date.now();listings=listings.filter(x=>x.id!==item.id);listings.unshift(item);save();closeDetailPage();render();alert("Объявление поднято в начало списка.")};
+  $("bumpListing").onclick=()=>{item.bumpedAt=Date.now();listings=listings.filter(x=>x.id!==item.id);listings.unshift(item);save();closeDetailPage();render();showToast("Объявление поднято в начало списка.")};
   $("editListing").onclick=()=>{closeDetailPage();openForm(item)};
   $("deleteListing").onclick=()=>{if(confirm("Удалить это объявление?")){listings=listings.filter(x=>x.id!==item.id);favorites=favorites.filter(x=>x!==item.id);save();closeDetailPage();render()}};
  }
@@ -786,7 +796,7 @@ $("listingForm").onsubmit=async e=>{
   }
   await loadListingsFromSupabase();
   closeForm();$("listingForm").reset();currentView="mine";render();
-  alert(wasEditing?"Изменения сохранены.":photoModerationStarted?"Объявление отправлено на проверку модератору. Фотография передана на автоматический AI-анализ.":"Объявление отправлено на проверку модератору. Фотографии останутся на ручной проверке.");
+  showToast(wasEditing?"Изменения сохранены.":photoModerationStarted?"Объявление отправлено на модерацию. Фотография передана на автоматическую проверку.":"Объявление отправлено на модерацию.");
  }catch(err){
   if(uploadedPhotos.length&&!databaseSaved)await Promise.all(uploadedPhotos.map(photo=>removeListingPhoto(photo.path).catch(()=>{})));
   console.error("Listing save failed",err);
