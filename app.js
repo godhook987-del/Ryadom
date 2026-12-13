@@ -1140,8 +1140,9 @@ const profileMenu=$("profileDropdown"),profileMenuButton=$("openAccount");
 function closeProfileMenu(){if(profileMenu){profileMenu.classList.add("hidden");profileMenuButton?.setAttribute("aria-expanded","false");}}
 if(profileMenuButton&&profileMenu){
  profileMenuButton.onclick=()=>{if(window.matchMedia("(max-width:700px)").matches){openAccount();return;}const willOpen=profileMenu.classList.contains("hidden");profileMenu.classList.toggle("hidden",!willOpen);profileMenuButton.setAttribute("aria-expanded",String(willOpen));};
- $("profileMenuOpen").onclick=()=>{closeProfileMenu();openAccount();};
  $("profileMenuSettings").onclick=()=>{closeProfileMenu();showSettingsPage();};
+ $("profileMenuListings").onclick=()=>{closeProfileMenu();if(!currentUser()){openAccount();return;}showHomePage();currentView="mine";render();};
+ $("profileMenuReviews").onclick=()=>{closeProfileMenu();openAccount();$("profileTabReviews")?.click();};
  document.addEventListener("click",event=>{if(!event.target.closest(".profile-menu-wrap"))closeProfileMenu();});
  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeProfileMenu();});
 }
