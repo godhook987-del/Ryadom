@@ -1543,7 +1543,7 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 
 /* Мобильный чат: нижняя навигация не перекрывает переписку и отправку */
 @media(max-width:700px){
- .messages-page:not(.hidden){
+ .messages-page{
   inset:58px 0 calc(76px + env(safe-area-inset-bottom))!important;
   display:flex!important;
   flex-direction:column!important;
@@ -1563,26 +1563,4 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
  .messages-conversation .chat-form{flex:0 0 auto!important;position:relative!important;margin-top:9px!important;padding-bottom:2px!important}
  .messages-conversation .chat-form button{flex:0 0 auto!important}
  .messages-conversation .small-note{flex:0 0 auto!important;margin-bottom:0!important}
-}
-
-/* Фото в личных сообщениях */
-.chat-image-input{display:none!important}
-.messages-conversation .chat-form .chat-attach-button{
- flex:0 0 42px!important;min-width:42px!important;width:42px!important;height:43px!important;
- padding:0!important;border:1px solid #dfe5e2!important;border-radius:10px!important;
- background:#f3f7f5!important;color:#286b66!important;font-size:21px!important;line-height:1!important;
-}
-.messages-conversation .chat-form .chat-attach-button:hover{background:#e8f1ed!important;border-color:#c8ddd5!important}
-.messages-conversation .chat-form .chat-attach-button:disabled{opacity:.55}
-.chat-image-link{display:block;max-width:min(100%,340px);margin:2px 0}
-.chat-image-message{display:block;width:auto;max-width:100%;max-height:300px;object-fit:contain;border-radius:10px}
-.chat-image-caption{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:440px){
- .messages-conversation .chat-form .chat-attach-button{flex-basis:38px!important;min-width:38px!important;width:38px!important;height:43px!important}
- .chat-image-message{max-height:240px}
-}
-/* Важно: закрытая страница сообщений не должна перекрывать сайт */
-@media(max-width:700px){
- .messages-page.hidden{display:none!important}
- .messages-page:not(.hidden){display:flex!important}
 }
