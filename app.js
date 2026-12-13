@@ -327,7 +327,7 @@ function showDetails(item){
 
     <button class="primary full" id="detailFavorite">${favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"}</button>
    </div>
-   ${mine?`<div class="seller-card owner-card"><p class="eyebrow">УПРАВЛЕНИЕ</p><button class="secondary full" id="editListing">Редактировать</button><button class="secondary full" id="toggleStatus">${item.status==="paused"?"Вернуть в публикацию":"Снять с публикации"}</button><button class="primary full" id="bumpListing">Поднять объявление</button>${item.status==="pending_review"?'<button class="danger full" id="withdrawListing">Отменить объявление</button>':''}</div>`:""}
+   ${mine?`<div class="seller-card owner-card"><p class="eyebrow">УПРАВЛЕНИЕ</p><button class="secondary full" id="editListing">Редактировать</button><button class="secondary full" id="toggleStatus">${item.status==="paused"?"Вернуть в публикацию":"Снять с публикации"}</button><button class="primary full" id="bumpListing">Поднять объявление</button>${item.status==="pending_review"?'<button class="danger full" id="withdrawListing">Отменить объявление</button>':''}<button class="danger full" id="deleteListing">Удалить объявление</button></div>`:""}
   </aside>
  </div>`;
  document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState").forEach(el=>el.classList.add("hidden"));
@@ -393,6 +393,27 @@ function showDetails(item){
   $("toggleStatus").onclick=()=>{item.status=item.status==="paused"?"active":"paused";save();closeDetailPage();render()};
   $("bumpListing").onclick=()=>{item.bumpedAt=Date.now();listings=listings.filter(x=>x.id!==item.id);listings.unshift(item);save();closeDetailPage();render();};
   $("editListing").onclick=()=>{closeDetailPage();openForm(item)};
+  const deleteButton=$("deleteListing");
+  if(deleteButton)deleteButton.onclick=async()=>{
+   if(!confirm("Удалить объявление без возможности восстановления? Связанные переписки по нему также будут удалены."))return;
+   deleteButton.disabled=true;deleteButton.textContent="Удаляем…";
+   try{
+    const {data,error}=await supabaseClient.from("listings").delete().eq("id",item.id).eq("owner_id",user.id).select("id").single();
+    if(error)throw error;
+    if(!data)throw new Error("Объявление не найдено или у вас нет прав на его удаление.");
+    for(const photoUrl of getListingPhotos(item)){
+     const storagePath=listingPhotoStoragePath(photoUrl);
+     if(storagePath)await removeListingPhoto(storagePath);
+    }
+    favorites=favorites.filter(x=>String(x)!==String(item.id));save();
+    await loadListingsFromSupabase();
+    closeDetailPage();currentView="mine";render();
+   }catch(err){
+    console.error("Listing deletion failed:",err);
+    alert("Не удалось удалить объявление: "+(err.message||"ошибка"));
+    deleteButton.disabled=false;deleteButton.textContent="Удалить объявление";
+   }
+  };
   const withdrawButton=$("withdrawListing");
   if(withdrawButton)withdrawButton.onclick=async()=>{
    if(!confirm("Отменить объявление? Оно исчезнет из проверки, но останется в истории аккаунта."))return;
