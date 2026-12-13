@@ -1543,7 +1543,7 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 
 /* Мобильный чат: нижняя навигация не перекрывает переписку и отправку */
 @media(max-width:700px){
- .messages-page{
+ .messages-page:not(.hidden){
   inset:58px 0 calc(76px + env(safe-area-inset-bottom))!important;
   display:flex!important;
   flex-direction:column!important;
