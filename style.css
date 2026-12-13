@@ -2341,3 +2341,115 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
  }
  .messages-conversation .small-note{display:none!important}
 }
+
+
+/* Desktop chat workspace: stable two-column layout and anchored composer */
+@media(min-width:701px){
+ .messages-page{
+  position:fixed!important;
+  inset:64px 0 0 0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  padding:18px 22px 20px!important;
+ }
+ .messages-page .messages-top{
+  flex:0 0 auto!important;
+  width:100%!important;
+  max-width:1180px!important;
+  margin:0 auto 12px!important;
+ }
+ .messages-page .messages-workspace{
+  flex:1 1 0!important;
+  width:100%!important;
+  max-width:1180px!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0 auto!important;
+  align-items:stretch!important;
+  overflow:hidden!important;
+ }
+ .messages-workspace.chat-active{
+  display:block!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+ }
+ .messages-workspace.chat-active .messages-conversation{
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  padding:0 22px 16px!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+ }
+ .messages-conversation .conversation-head,
+ .messages-conversation .conversation-listing{flex:0 0 auto!important}
+ .messages-conversation .chat-thread{
+  flex:1 1 0!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  padding:20px!important;
+ }
+ .messages-conversation .chat-form{
+  flex:0 0 auto!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:8px!important;
+  margin:12px 0 0!important;
+  padding:0!important;
+ }
+ .messages-conversation .chat-form .chat-composer{
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  width:100%!important;
+  min-width:0!important;
+ }
+ .messages-conversation .chat-composer #chatInputPage{
+  display:block!important;
+  flex:1 1 0!important;
+  width:0!important;
+  min-width:0!important;
+  height:46px!important;
+  box-sizing:border-box!important;
+ }
+ .messages-conversation .chat-composer .chat-attach-button{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 46px!important;
+  width:46px!important;
+  min-width:46px!important;
+  height:46px!important;
+  padding:0!important;
+ }
+ .messages-conversation .chat-composer .chat-attach-button svg{
+  width:22px!important;height:22px!important;display:block!important;
+ }
+ .messages-conversation .chat-composer button[type="submit"]{
+  flex:0 0 auto!important;
+  min-width:112px!important;
+  width:auto!important;
+  height:46px!important;
+  padding:0 20px!important;
+  white-space:nowrap!important;
+ }
+ .messages-conversation .chat-image-preview{
+  flex:0 0 auto!important;
+  max-height:84px!important;
+  overflow:hidden!important;
+ }
+ .messages-conversation .small-note{
+  flex:0 0 auto!important;
+  margin:7px 2px 0!important;
+ }
+ .messages-conversation .back-to-dialogs{display:none!important}
+}
