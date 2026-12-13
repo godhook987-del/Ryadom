@@ -12,7 +12,17 @@
     function restoreHomeCatalogIfNoSubpageIsOpen() {
       var main = document.getElementById("wrap");
       if (!main) return;
+      var desktopModeOnTouch = window.matchMedia("(min-width: 701px) and (pointer: coarse)").matches;
       var subpages = ["profilePage", "settingsPage", "messagesPage", "notificationsPage"];
+      if (desktopModeOnTouch) {
+        subpages.forEach(function(id) {
+          var page = document.getElementById(id);
+          if (page) page.classList.add("hidden");
+        });
+        document.body.classList.remove("messages-open");
+        main.classList.remove("subpage-hidden");
+        return;
+      }
       var anotherPageIsOpen = subpages.some(function(id) {
         var page = document.getElementById(id);
         return page && !page.classList.contains("hidden");
@@ -24,7 +34,7 @@
     window.addEventListener("orientationchange", restoreHomeCatalogIfNoSubpageIsOpen);
     document.addEventListener("DOMContentLoaded", restoreHomeCatalogIfNoSubpageIsOpen, { once: true });
   </script>
-  <link rel="stylesheet" href="style.css?v=desktop-catalog-recovery-20261214b">
+  <link rel="stylesheet" href="style.css?v=desktop-touch-mode-home-20261214">
 </head>
 <body>
   <header class="topbar">
@@ -271,6 +281,6 @@
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=desktop-catalog-recovery-20261214b"></script>
+  <script src="app.js?v=desktop-touch-mode-home-20261214"></script>
 </body>
 </html>
