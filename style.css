@@ -2726,18 +2726,41 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
 }
 
 
-/* Mobile landscape: release the space reserved for the hidden bottom navigation and fit fixed pages to the short viewport. */
+/* Mobile landscape: fit the messages screen between the header and the visible bottom navigation. */
 @media (max-width:700px) and (orientation:landscape) and (max-height:500px){
- .messages-page:not(.hidden){inset:58px 0 0!important;height:auto!important;min-height:0!important;padding:6px 8px 8px!important}
+ .messages-page:not(.hidden){
+  inset:58px 0 calc(66px + env(safe-area-inset-bottom)) 0!important;
+  display:flex!important;flex-direction:column!important;
+  height:auto!important;min-height:0!important;padding:5px 8px 6px!important;
+ }
  .messages-page.hidden{display:none!important}
- .messages-page .messages-top{margin-bottom:5px!important}
+ .messages-page .messages-top{flex:0 0 auto!important;margin-bottom:4px!important}
  .messages-page .messages-workspace.inbox-mode,
- .messages-page .messages-workspace.chat-active{min-height:0!important;height:auto!important;max-height:none!important}
- .messages-page .messages-workspace.chat-active .messages-conversation{min-height:0!important;height:100%!important;padding:0 6px 5px!important}
+ .messages-page .messages-workspace.chat-active{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  min-height:0!important;height:auto!important;max-height:none!important;overflow:hidden!important;
+ }
+ .messages-page .messages-workspace.inbox-mode .messages-sidebar{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;height:auto!important;min-height:0!important;overflow:hidden!important;
+ }
+ .messages-page .messages-workspace.inbox-mode .chat-list{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;overflow-y:auto!important;
+ }
+ .messages-page .messages-workspace.chat-active .messages-conversation{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;height:auto!important;min-height:0!important;overflow:hidden!important;
+  padding:0 6px 5px!important;
+ }
  .messages-page .messages-conversation .conversation-head,
  .messages-page .messages-conversation .conversation-listing{flex:0 0 auto!important}
- .messages-page .messages-conversation .chat-thread{min-height:0!important;overflow-y:auto!important}
- .messages-page .messages-conversation .chat-form{margin-top:5px!important;gap:4px!important}
+ .messages-page .messages-conversation .chat-thread{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;
+  overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;
+ }
+ .messages-page .messages-conversation .chat-form{flex:0 0 auto!important;margin-top:5px!important;gap:4px!important}
+ .messages-page .messages-conversation .chat-form input,
+ .messages-page .messages-conversation .chat-form button{height:38px!important;min-height:38px!important}
  #formModal.create-page{inset:58px 0 0!important;bottom:0!important;overflow-y:auto!important}
  #formModal.create-page .create-page-content{min-height:100%!important;padding:12px 14px 18px!important}
  .notifications-page{inset:58px 0 0!important;padding:8px 10px 14px!important}
