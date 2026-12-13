@@ -1171,3 +1171,21 @@ body.photo-viewer-open{overflow:hidden}
  .photo-upload-section .photo-edit-trigger{width:54px!important;height:54px!important;border-radius:18px!important;right:9px!important;bottom:9px!important}
  .photo-upload-section .photo-manager-main-label{top:9px!important;left:9px!important}
 }
+
+
+/* Финальная подгонка кнопки и метки под предоставленный скриншот */
+.photo-upload-section .photo-manager-grid{gap:9px!important;padding:4px 0 8px!important}
+.photo-upload-section .photo-edit-trigger{
+ right:10px!important;bottom:10px!important;width:36px!important;height:36px!important;
+ min-width:36px!important;min-height:36px!important;max-width:36px!important;max-height:36px!important;
+ padding:0!important;border:0!important;border-radius:12px!important;
+ background:#050505!important;color:#fff!important;font-size:0!important;line-height:0!important;
+ box-shadow:0 2px 7px #0003!important;
+}
+.photo-upload-section .photo-edit-trigger svg{display:block!important;width:18px!important;height:18px!important;stroke:#fff!important;fill:none!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.photo-upload-section .photo-manager-main-label{top:10px!important;left:10px!important;padding:5px 9px!important;border-radius:8px!important;font-size:12px!important;line-height:1.25!important}
+.photo-upload-section .photo-manager-item>img{border-radius:18px!important}
+@media(max-width:380px){
+ .photo-upload-section .photo-edit-trigger{right:8px!important;bottom:8px!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;border-radius:11px!important}
+ .photo-upload-section .photo-edit-trigger svg{width:17px!important;height:17px!important}
+}
