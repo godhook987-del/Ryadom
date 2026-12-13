@@ -2712,3 +2712,9 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
  #formModal.create-page{z-index:100!important;bottom:calc(66px + env(safe-area-inset-bottom))!important}
 }
 
+
+
+/* Нижняя навигация не показывается в компьютерной версии сайта. */
+@media (min-width:701px){
+ #mobileBottomNav{display:none!important}
+}
