@@ -763,8 +763,10 @@ async function renderReports(){
     btn.disabled=true;
     btn.textContent="Сохраняем…";
     try{
-     const {error}=await supabaseClient.from("reports").update({status:nextStatus,reviewed_at:new Date().toISOString(),reviewed_by:authUser.id}).eq("id",r.id);
-     if(error)throw error;
+     if(r.status!==nextStatus){
+      const {error}=await supabaseClient.from("reports").update({status:nextStatus,reviewed_at:new Date().toISOString(),reviewed_by:authUser.id}).eq("id",r.id);
+      if(error)throw error;
+     }
      if(nextStatus==="in_review"){
       if(!r.listing_id)throw new Error("В этой жалобе не указано объявление.");
       const {data:listingRow,error:listingError}=await supabaseClient.from("listings").select("*").eq("id",r.listing_id).maybeSingle();
