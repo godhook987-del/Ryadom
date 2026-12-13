@@ -985,7 +985,8 @@ function openAccount(){
    }
   }catch(err){
    const msg=String(err?.message||"Неизвестная ошибка");
-   errorBox.textContent=msg.toLowerCase().includes("invalid login credentials")?"Неверная почта или пароль.":msg.toLowerCase().includes("email not confirmed")?"Сначала подтверди электронную почту по ссылке из письма.":msg;
+   const lowerMsg=msg.toLowerCase();
+   errorBox.textContent=lowerMsg.includes("password should contain at least one character")?"Пароль должен содержать хотя бы одну строчную латинскую букву (a–z), одну заглавную латинскую букву (A–Z) и одну цифру (0–9).":lowerMsg.includes("invalid login credentials")?"Неверная почта или пароль.":lowerMsg.includes("email not confirmed")?"Сначала подтверди электронную почту по ссылке из письма.":msg;
   }finally{resetTurnstile();submit.disabled=false;submit.textContent=mode==="register"?"Зарегистрироваться":"Войти";}
  };
 }
@@ -1095,7 +1096,7 @@ $("settingsPasswordForm").onsubmit=async e=>{
   const {error}=await supabaseClient.auth.updateUser({password});
   if(error)throw error;
   $("settingsPasswordForm").reset();errorBox.textContent="Пароль успешно изменён.";
- }catch(err){errorBox.textContent=err.message||"Не удалось изменить пароль. Попробуйте позже."}
+ }catch(err){const msg=String(err?.message||"");errorBox.textContent=msg.toLowerCase().includes("password should contain at least one character")?"Пароль должен содержать хотя бы одну строчную латинскую букву (a–z), одну заглавную латинскую букву (A–Z) и одну цифру (0–9).":msg||"Не удалось изменить пароль. Попробуйте позже."}
  finally{button.disabled=false;button.textContent="Изменить пароль"}
 };
 $("listingForm").onsubmit=async e=>{
