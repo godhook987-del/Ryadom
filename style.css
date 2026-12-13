@@ -1478,3 +1478,10 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 /* Перечёркнутый глаз, когда пароль скрыт */
 .password-eye .eye-slash{display:none}
 .password-eye.password-is-hidden .eye-slash{display:block}
+
+
+/* На мобильном сверху оставляем создание объявления и профиль; счётчик — только непрочитанные сообщения */
+@media(max-width:650px){.topbar .top-actions{display:flex!important;align-items:center!important;gap:6px!important}.topbar .messages-top-action{display:none!important}.topbar .post-top,.topbar .profile-top-action{display:inline-flex!important}}
+@media(max-width:390px){.topbar .top-actions{gap:4px!important}.topbar .post-top{padding:0 8px!important}}
+.nav-message-count{position:absolute;top:-7px;right:-8px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;border-radius:20px;background:#df4d4d;color:#fff;border:1.5px solid #fff;font-size:10px;font-weight:800;line-height:1;box-sizing:border-box}
+.nav-message-count.hidden{display:none}
