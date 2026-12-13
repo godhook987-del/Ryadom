@@ -1473,3 +1473,8 @@ form .password-input-wrap,.settings-personal-form .password-input-wrap,.settings
 form .password-input-wrap>input,.settings-password-form .password-input-wrap>input{display:block!important;flex:1 1 100%!important;width:100%!important;height:46px!important;min-width:0!important;margin:0!important;padding:11px 52px 11px 12px!important;box-sizing:border-box!important;line-height:22px!important}
 form .password-input-wrap>.password-eye,.settings-password-form .password-input-wrap>.password-eye{position:absolute!important;right:5px!important;top:50%!important;bottom:auto!important;left:auto!important;transform:translateY(-50%)!important;display:flex!important;align-items:center!important;justify-content:center!important;width:38px!important;height:38px!important;min-width:38px!important;max-width:38px!important;margin:0!important;padding:7px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:#292929!important;z-index:20!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 form .password-input-wrap>.password-eye svg,.settings-password-form .password-input-wrap>.password-eye svg{display:block!important;width:24px!important;height:24px!important;min-width:24px!important;max-width:24px!important;stroke:currentColor!important;overflow:visible!important}
+
+
+/* Перечёркнутый глаз, когда пароль скрыт */
+.password-eye .eye-slash{display:none}
+.password-eye.password-is-hidden .eye-slash{display:block}
