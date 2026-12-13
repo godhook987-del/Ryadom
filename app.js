@@ -951,6 +951,9 @@ function closeMessagesPage(){document.body.classList.remove("messages-open");$("
 
 function openForm(item=null){
  if(!currentUser()){openAccount();return}
+ // Нижнее меню выносим из контейнеров страниц, чтобы оно не скрывалось и не перекрывалось формой создания.
+ const bottomNav=$('mobileBottomNav');
+ if(bottomNav&&bottomNav.parentElement!==document.body)document.body.appendChild(bottomNav);
  sessionStorage.setItem('ryadom_last_page','create');
  $("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("messagesPage").classList.add("hidden");$("notificationsPage").classList.add("hidden");
  document.body.classList.remove("messages-open");
