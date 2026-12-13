@@ -1364,7 +1364,7 @@ function populateListingSubcategories(selected=""){
 }
 $("categoryInput").addEventListener("change",()=>populateListingSubcategories());
 $("citySelect").addEventListener("change",()=>{const other=$("citySelect").value==="__custom__";$("cityOtherInput").classList.toggle("hidden",!other);$("cityOtherInput").required=other;if(!other){$("cityOtherInput").value=""}else{$("cityOtherInput").focus()}});
-$("openMessages").onclick=openMessages;
+$("openMessages").onclick=()=>{leaveCreatePageForNavigation();openMessages()};
 const profileMenu=$("profileDropdown");
 function closeProfileMenu(){
  profileMenu?.classList.add("hidden");
@@ -1381,6 +1381,7 @@ document.addEventListener("click",event=>{
  const accountButton=event.target.closest("#openAccount");
  const menuItem=event.target.closest("#profileDropdown button[id^='profileMenu']");
  if(accountButton){
+  leaveCreatePageForNavigation();
   if(window.matchMedia("(max-width:700px)").matches){openAccount();return;}
   event.preventDefault();
   event.stopPropagation();
@@ -1412,8 +1413,8 @@ document.addEventListener("click",event=>{
  if(!event.target.closest("#profileDropdown"))closeProfileMenu();
 },true);
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeProfileMenu();});
-$("closeAccount").onclick=showHomePage;$("closeAccount").onclick=showHomePage;$("openFormTop").onclick=()=>openForm();$("emptyAction").onclick=()=>openForm();$("closeForm").onclick=closeForm;$("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
-$("homeLink").onclick=e=>{e.preventDefault();showHomePage()};$("searchInput").oninput=render;
+$("closeAccount").onclick=showHomePage;$("openFormTop").onclick=()=>{leaveCreatePageForNavigation();openForm()};$("emptyAction").onclick=()=>openForm();$("closeForm").onclick=closeForm;$("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
+$("homeLink").onclick=e=>{e.preventDefault();leaveCreatePageForNavigation();showHomePage()};$("searchInput").oninput=render;
 ["cityFilter","priceMin","priceMax","sortSelect"].forEach(id=>$(id).addEventListener("input",render));
 ["cityFilter","sortSelect"].forEach(id=>$(id).addEventListener("change",render));
 $("resetFilters").onclick=()=>{$("searchInput").value="";$("cityFilter").value="";$("customCityFilter").value="";$("customCityFilter").classList.add("hidden");$("categoryFilter").value="Все";currentCategory="Все";currentSubcategory="";populateSubcategoryFilter();$("priceMin").value="";$("priceMax").value="";$("sortSelect").value="new";$("electronicsSubcategories").classList.add("hidden");document.querySelectorAll(".category").forEach(b=>b.classList.toggle("active",b.dataset.category==="Все"));render()};
@@ -1444,7 +1445,7 @@ $("navCreate").onclick=()=>{setMobileNavActive("create");openForm()};
 $("navProfile").onclick=()=>{leaveCreatePageForNavigation();openAccount()};
 $("navSettings").onclick=()=>{leaveCreatePageForNavigation();showSettingsPage()};
 
-$("openNotifications").onclick=showNotificationsPage;
+$("openNotifications").onclick=()=>{leaveCreatePageForNavigation();showNotificationsPage()};
 $("settingsBack").onclick=showHomePage;
 function openSettingsSection(section){
  const ids=["settingsHub","settingsPersonalGroup","settingsSecurityGroup","settingsAboutGroup"];
