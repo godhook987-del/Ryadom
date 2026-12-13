@@ -1407,3 +1407,16 @@ body.photo-viewer-open{overflow:hidden}
 .profile-empty-state b{font-size:13px}
 .profile-empty-state p{margin:0;color:#87918b;font-size:11px;line-height:1.5}
 @media(max-width:700px){.profile-page #accountContent{padding:14px}.profile-section{padding:13px}.profile-info-row{font-size:12px}.profile-listing-image{flex-basis:82px;width:82px;height:82px}}
+
+
+/* Вертикальные разделы профиля и предварительный просмотр аватара */
+.profile-tabs-vertical{display:grid;grid-template-columns:1fr;gap:7px;overflow:visible;margin:16px 0 10px;padding:0;border:0}
+.profile-tabs-vertical .profile-tab{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;padding:12px 14px;border:1px solid #e8eeea;border-radius:11px;background:#fff;text-align:left;font-size:14px;color:#42514a}
+.profile-tabs-vertical .profile-tab.active{border-color:#b9d5cb;background:#edf5f1;color:#276b68}
+.avatar-preview-panel{display:flex;align-items:center;gap:14px;margin:14px 0;padding:12px;border:1px solid #dce9e3;border-radius:13px;background:#f7faf8}
+.avatar-preview-panel>img{width:88px;height:88px;flex:0 0 88px;border-radius:12px;object-fit:cover;background:#e8eeea}
+.avatar-preview-actions{display:grid;gap:10px;min-width:0}
+.avatar-preview-actions>strong{font-size:13px;color:#40534a}
+.avatar-preview-actions>div{display:flex;flex-wrap:wrap;gap:8px}
+.avatar-preview-actions button{min-height:36px;padding:8px 12px;font-size:12px}
+@media(max-width:420px){.avatar-preview-panel{align-items:flex-start}.avatar-preview-panel>img{width:72px;height:72px;flex-basis:72px}.avatar-preview-actions>div{display:grid;grid-template-columns:1fr 1fr}.avatar-preview-actions button{padding:7px 8px;font-size:11px}}
