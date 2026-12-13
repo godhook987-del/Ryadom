@@ -951,6 +951,13 @@ function closeMessagesPage(){document.body.classList.remove("messages-open");$("
 
 function openForm(item=null){
  if(!currentUser()){openAccount();return}
+ sessionStorage.setItem('ryadom_last_page','create');
+ $("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("messagesPage").classList.add("hidden");$("notificationsPage").classList.add("hidden");
+ document.body.classList.remove("messages-open");
+ $("wrap").classList.add("subpage-hidden");
+ $("formModal").classList.add("create-page-mode");
+ setMobileNavActive("create");
+ window.scrollTo({top:0,behavior:"instant"});
  editingId=item?item.id:"";
  formExistingPhotos=getListingPhotos(item||{}).map((url,index)=>({key:"old:"+index,url}));
  formSelectedFiles=[];formMainPhotoKey=formExistingPhotos[0]?.key||"";
@@ -963,7 +970,11 @@ function openForm(item=null){
  renderListingPhotoManager();if($("photoUploadStatus"))$("photoUploadStatus").textContent="";
  $("formModal").querySelector(".eyebrow").textContent=item?"РЕДАКТИРОВАНИЕ":"НОВОЕ ОБЪЯВЛЕНИЕ";$("formModal").querySelector("h2").textContent=item?"Измени объявление":"Что продаёшь или предлагаешь?";$("listingForm").querySelector("button[type=submit]").textContent=item?"Сохранить изменения":"Опубликовать объявление";$("formModal").classList.remove("hidden")
 }
-function closeForm(){$("formModal").classList.add("hidden");editingId="";formExistingPhotos=[];formSelectedFiles=[];formMainPhotoKey="";formPreviewUrls.forEach(url=>URL.revokeObjectURL(url));formPreviewUrls=[]}
+function closeForm(){
+ $("formModal").classList.add("hidden");$("formModal").classList.remove("create-page-mode");
+ editingId="";formExistingPhotos=[];formSelectedFiles=[];formMainPhotoKey="";formPreviewUrls.forEach(url=>URL.revokeObjectURL(url));formPreviewUrls=[];
+ showHomePage();
+}
 function renderListingPhotoManager(){
  const box=$("photoManager");if(!box)return;
  formPreviewUrls.forEach(url=>URL.revokeObjectURL(url));formPreviewUrls=[];
