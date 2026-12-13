@@ -2010,3 +2010,13 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
  .messages-conversation .chat-bubble{max-width:84%!important}
  .messages-conversation .chat-form button{min-width:82px!important;padding:0 10px!important}
 }
+
+
+/* Compact message workspace on narrow desktop/tablet viewports */
+@media (min-width:701px) and (max-width:1050px){
+ .messages-page{padding:12px 12px 18px!important;overflow:auto!important}
+ .messages-workspace{height:auto!important;max-height:760px!important;min-height:540px!important;}
+ .messages-sidebar,.messages-conversation{min-height:0!important;height:100%!important}
+ .messages-sidebar .chat-list{justify-content:flex-start!important;gap:0!important}
+ .messages-conversation .chat-thread{min-height:180px!important;}
+}
