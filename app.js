@@ -1045,7 +1045,9 @@ $("settingsProfile").onclick=()=>{
  const u=currentUser();if(!u)return;
  $("settingsDisplayName").value=u.name||"";
  $("settingsPhone").value=u.phone||"";
+ $("settingsAbout").value=u.about||authUser?.user_metadata?.about||"";
  $("settingsEmail").textContent=authUser?.email||"Не указана";
+ $("settingsEmailPersonal").textContent=authUser?.email||"Не указана";
  openSettingsSection("PersonalGroup");
 };
 $("settingsOpenSecurity").onclick=()=>openSettingsSection("SecurityGroup");
@@ -1055,13 +1057,13 @@ $("settingsPersonalForm").onsubmit=async e=>{
  e.preventDefault();
  const u=currentUser(),button=$("settingsPersonalForm").querySelector('button[type="submit"]'),error=$("settingsPersonalError");
  if(!u||!authUser){error.textContent="Сначала войдите в аккаунт.";return}
- const name=$("settingsDisplayName").value.trim(),phone=$("settingsPhone").value.trim();
+ const name=$("settingsDisplayName").value.trim(),phone=$("settingsPhone").value.trim(),about=$("settingsAbout").value.trim();
  if(!name){error.textContent="Укажите имя.";return}
  button.disabled=true;button.textContent="Сохраняем…";error.textContent="";
  try{
-  const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser.user_metadata||{}),display_name:name,phone}});
+  const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser.user_metadata||{}),display_name:name,phone,about}});
   if(saveError)throw saveError;
-  authUser=data.user||authUser;u.name=name;u.phone=phone;u.email=authUser.email||u.email;save();
+  authUser=data.user||authUser;u.name=name;u.phone=phone;u.about=about;u.email=authUser.email||u.email;save();
   error.textContent="Личные данные сохранены.";
   renderAccount();
  }catch(err){error.textContent=err.message||"Не удалось сохранить данные."}
