@@ -826,7 +826,7 @@ function openAccount(){
   $("accountContent").innerHTML=`<p class="eyebrow">МОЙ ПРОФИЛЬ</p>
    <div class="profile-head profile-view-head">
     <div class="profile-avatar-wrap">${u.avatar?`<img class="avatar" id="profileAvatarPreview" src="${u.avatar}" alt="Фото профиля">`:`<div class="avatar avatar-empty" id="profileAvatarPreview">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}
-     <button class="avatar-edit-button" id="changeAvatarButton" type="button" aria-label="Изменить фотографию профиля" title="Изменить фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>
+     <button class="avatar-edit-button" id="changeAvatarButton" type="button" aria-label="Изменить фотографию профиля" title="Изменить фото">✏️</button>
      <input id="avatarInput" class="avatar-file-input" type="file" accept="image/*">
     </div>
     <div class="profile-view-title"><h2>${escapeHtml(u.name||"Пользователь")}</h2><p class="muted">${escapeHtml(u.email||"")}</p><small>На Рядом с ${registered}</small></div>
@@ -834,7 +834,7 @@ function openAccount(){
    <div class="profile-tabs" role="tablist" aria-label="Разделы профиля">
     <button class="profile-tab active" id="profileTabInfo" type="button" role="tab" aria-selected="true">О себе</button>
     <button class="profile-tab" id="profileTabListings" type="button" role="tab" aria-selected="false">Мои объявления <span>${ownListings.length}</span></button>
-    <button class="profile-tab" id="profileTabReviews" type="button" role="tab" aria-selected="false">Отзывы</button>
+    <button class="profile-tab" id="profileTabReviews" type="button" role="tab" aria-selected="false">Отзывы о себе</button>
    </div>
    <div id="profileTabContent">
     <div class="profile-section"><h3>Обо мне</h3>
