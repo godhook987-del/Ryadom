@@ -2728,3 +2728,21 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
 
 /* Нижнее меню отключено: навигация выполняется только через верхнюю панель. */
 #mobileBottomNav{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+
+/* Mobile landscape: release the space reserved for the hidden bottom navigation and fit fixed pages to the short viewport. */
+@media (max-width:700px) and (orientation:landscape) and (max-height:500px){
+ .messages-page:not(.hidden){inset:58px 0 0!important;height:auto!important;min-height:0!important;padding:6px 8px 8px!important}
+ .messages-page.hidden{display:none!important}
+ .messages-page .messages-top{margin-bottom:5px!important}
+ .messages-page .messages-workspace.inbox-mode,
+ .messages-page .messages-workspace.chat-active{min-height:0!important;height:auto!important;max-height:none!important}
+ .messages-page .messages-workspace.chat-active .messages-conversation{min-height:0!important;height:100%!important;padding:0 6px 5px!important}
+ .messages-page .messages-conversation .conversation-head,
+ .messages-page .messages-conversation .conversation-listing{flex:0 0 auto!important}
+ .messages-page .messages-conversation .chat-thread{min-height:0!important;overflow-y:auto!important}
+ .messages-page .messages-conversation .chat-form{margin-top:5px!important;gap:4px!important}
+ #formModal.create-page{inset:58px 0 0!important;bottom:0!important;overflow-y:auto!important}
+ #formModal.create-page .create-page-content{min-height:100%!important;padding:12px 14px 18px!important}
+ .notifications-page{inset:58px 0 0!important;padding:8px 10px 14px!important}
+}
