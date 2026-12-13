@@ -2655,20 +2655,29 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
 .messages-conversation .chat-message-row.show-actions .chat-message-actions{display:flex!important}
 
 
-/* The create action is a normal full-screen section, not a floating modal. */
+
+/* Create listing is rendered as its own page, never as a dimmed modal. */
+#formModal.create-page{
+ display:block!important;position:fixed!important;inset:64px 0 0!important;
+ z-index:20!important;padding:0!important;margin:0!important;
+ background:#f5f7f5!important;overflow-y:auto!important;
+ overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+}
+#formModal.create-page.hidden{display:none!important}
+#formModal.create-page .create-page-content{
+ position:relative!important;width:min(100%,760px)!important;max-width:760px!important;
+ min-height:calc(100% - 32px)!important;max-height:none!important;
+ margin:16px auto!important;padding:28px!important;border-radius:16px!important;
+ box-shadow:0 2px 14px #172a2210!important;overflow:visible!important;
+}
+#formModal.create-page .close{position:sticky!important;top:0!important;float:right!important;z-index:3}
 @media(max-width:700px){
- #formModal.create-page-mode{
-  display:block!important;position:fixed!important;inset:64px 0 calc(66px + env(safe-area-inset-bottom)) 0!important;
-  z-index:30!important;padding:0!important;margin:0!important;background:#f5f7f5!important;
-  overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ #formModal.create-page{inset:64px 0 calc(66px + env(safe-area-inset-bottom)) 0!important}
+ #formModal.create-page .create-page-content{
+  width:100%!important;max-width:none!important;min-height:100%!important;
+  margin:0!important;padding:22px 16px 30px!important;border-radius:0!important;
+  box-shadow:none!important;
  }
- #formModal.create-page-mode.hidden{display:none!important}
- #formModal.create-page-mode .modal-card{
-  position:relative!important;width:100%!important;max-width:none!important;min-height:100%!important;
-  max-height:none!important;margin:0!important;padding:22px 16px 30px!important;
-  border-radius:0!important;box-shadow:none!important;overflow:visible!important;
- }
- #formModal.create-page-mode .close{position:sticky!important;top:0!important;float:right!important;z-index:3}
  #mobileBottomNav .mobile-nav-create{transform:none!important;gap:3px!important;color:#858585!important}
  #mobileBottomNav .mobile-nav-create .mobile-create-icon{
   width:27px!important;height:27px!important;border-radius:8px!important;background:transparent!important;
