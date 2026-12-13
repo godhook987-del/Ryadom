@@ -2128,11 +2128,11 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 }
 
 
-/* Desktop profile menu stays above every page layer */
+/* Desktop header is fixed in its own top-level layer so page screens cannot intercept it. */
 @media(min-width:701px){
- /* Keep the shared header and its dropdown above page overlays on every desktop section. */
- .topbar{position:sticky!important;z-index:1100!important}
- .topbar .profile-menu-wrap{position:relative!important;z-index:1101!important}
- .topbar .profile-dropdown{z-index:1102!important;pointer-events:auto!important}
- .topbar #openAccount{position:relative!important;z-index:1101!important;pointer-events:auto!important}
+ body{padding-top:66px!important}
+ body>.topbar{position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;z-index:2147483000!important}
+ body>.topbar .profile-menu-wrap{position:relative!important;z-index:2147483001!important}
+ body>.topbar #openAccount{position:relative!important;z-index:2147483002!important;pointer-events:auto!important}
+ body>.topbar .profile-dropdown{z-index:2147483003!important;pointer-events:auto!important}
 }
