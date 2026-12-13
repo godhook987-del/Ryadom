@@ -1420,3 +1420,15 @@ body.photo-viewer-open{overflow:hidden}
 .avatar-preview-actions>div{display:flex;flex-wrap:wrap;gap:8px}
 .avatar-preview-actions button{min-height:36px;padding:8px 12px;font-size:12px}
 @media(max-width:420px){.avatar-preview-panel{align-items:flex-start}.avatar-preview-panel>img{width:72px;height:72px;flex-basis:72px}.avatar-preview-actions>div{display:grid;grid-template-columns:1fr 1fr}.avatar-preview-actions button{padding:7px 8px;font-size:11px}}
+
+
+/* Принудительно вертикальные пункты профиля и компактный предпросмотр */
+.profile-page #accountContent .profile-tabs.profile-tabs-vertical{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;width:100%;overflow:visible!important}
+.profile-page #accountContent .profile-tabs-vertical>.profile-tab{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-width:0!important;min-height:44px!important;white-space:normal!important;text-align:left!important}
+.profile-page #accountContent .profile-tabs-vertical>.profile-tab span{margin-left:7px}
+.profile-page #accountContent .avatar-preview-panel{max-width:390px;width:100%;box-sizing:border-box;padding:9px;gap:10px}
+.profile-page #accountContent .avatar-preview-panel>img{width:68px!important;height:68px!important;max-width:68px!important;flex:0 0 68px!important;object-fit:cover;border-radius:9px}
+.profile-page #accountContent .avatar-preview-actions{gap:7px}
+.profile-page #accountContent .avatar-preview-actions>div{display:flex;flex-wrap:wrap;gap:7px}
+.profile-page #accountContent .avatar-preview-actions button{min-height:33px;padding:6px 10px;font-size:11px}
+@media(max-width:420px){.profile-page #accountContent .avatar-preview-panel{max-width:100%;align-items:center}.profile-page #accountContent .avatar-preview-panel>img{width:60px!important;height:60px!important;max-width:60px!important;flex-basis:60px!important}.profile-page #accountContent .avatar-preview-actions>div{display:flex;flex-wrap:wrap}}
