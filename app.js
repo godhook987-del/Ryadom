@@ -1425,11 +1425,20 @@ document.querySelectorAll(".category").forEach(btn=>btn.onclick=()=>{
  document.querySelectorAll(".category").forEach(b=>{b.classList.toggle("active",b===btn);if(b.dataset.category==="Электроника")b.setAttribute("aria-expanded",String(b===btn&&currentCategory==="Электроника"))});
  const panel=$("electronicsSubcategories");panel.classList.toggle("hidden",currentCategory==="Все"||!categorySubcategories(currentCategory).length);if(currentCategory!=="Все")renderElectronicsSubcategories();render();
 });
-$("navHome").onclick=showHomePage;
-$("navMessages").onclick=()=>{setMobileNavActive("messages");$("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("wrap").classList.add("subpage-hidden");openMessages()};
+function leaveCreatePageForNavigation(){
+ const page=$("formModal");
+ if(!page||!page.classList.contains("create-page"))return;
+ page.classList.add("hidden");
+ page.classList.remove("create-page","modal");
+ page.classList.add("modal");
+ page.querySelector(".create-page-content")?.classList.replace("create-page-content","modal-card");
+ editingId="";
+}
+$("navHome").onclick=()=>{leaveCreatePageForNavigation();showHomePage()};
+$("navMessages").onclick=()=>{leaveCreatePageForNavigation();setMobileNavActive("messages");$("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("wrap").classList.add("subpage-hidden");openMessages()};
 $("navCreate").onclick=()=>{setMobileNavActive("create");openForm()};
-$("navProfile").onclick=()=>openAccount();
-$("navSettings").onclick=showSettingsPage;
+$("navProfile").onclick=()=>{leaveCreatePageForNavigation();openAccount()};
+$("navSettings").onclick=()=>{leaveCreatePageForNavigation();showSettingsPage()};
 
 $("openNotifications").onclick=showNotificationsPage;
 $("settingsBack").onclick=showHomePage;
