@@ -633,7 +633,7 @@ function renderChatMessageContent(raw){
  const parts=value.slice(marker.length).split("\n");
  const url=parts.shift().trim();
  const caption=parts.join("\n").trim();
- if(!/^https:\\/\\//i.test(url)||!url.includes("/storage/v1/object/public/listing-photos/"))return escapeHtml(value);
+ if(!url.startsWith("https://")||!url.includes("/storage/v1/object/public/listing-photos/"))return escapeHtml(value);
  return `<a class="chat-image-link" href="${escapeHtml(url)}" target="_blank" rel="noopener"><img class="chat-image-message" src="${escapeHtml(url)}" alt="Фотография в сообщении" loading="lazy"></a>${caption?`<div class="chat-image-caption">${escapeHtml(caption)}</div>`:""}`;
 }
 function renderConversation(c,u){
