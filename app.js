@@ -1618,7 +1618,7 @@ $("notificationSoundEnabled").onchange=()=>{
  const prefs=getNotificationPreferences();prefs.sound=$("notificationSoundEnabled").checked;saveNotificationPreferences(prefs);
 };
 $("testNotificationSound").onclick=()=>playIncomingMessageSound();
-const PUSH_VAPID_PUBLIC_KEY="BL8FO7U7ocT9qRZajn1-VjsVW7_QnQWZc53Q4ei7N_bepW9co8swkIQb7WFBxGQOQb6jcZj-cRVxfEGOnxEoi7U";
+const PUSH_VAPID_PUBLIC_KEY="BHETEgHsEwj0Gg7W3Vrjd-BML-96PS4nBcjUYWyXP9RGA6H-xpQ-ZgXu7y-g3FQdkHCnd0avv24iXi5HTuQhrFw";
 function pushBase64ToBytes(value){const pad="=".repeat((4-value.length%4)%4);return Uint8Array.from(atob((value+pad).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))}
 async function getPushRegistration(){if(!("serviceWorker"in navigator)||!("PushManager"in window))throw new Error("Браузер не поддерживает push.");return navigator.serviceWorker.register(new URL("sw.js",document.baseURI).href,{scope:new URL("./",document.baseURI).pathname})}
 async function pushFunctionRequest(payload){const r=await supabaseClient.functions.invoke("web-push",{body:payload});if(r.error)throw r.error;if(r.data&&r.data.error)throw new Error(r.data.error);return r.data}
