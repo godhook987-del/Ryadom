@@ -314,7 +314,7 @@ function showDetails(item){
   <aside class="detail-sidebar">
    <div class="seller-card">
     <p class="eyebrow">ПРОДАВЕЦ</p>
-    <div class="seller-name">${escapeHtml(seller?.name||"Частное лицо")}</div>
+    <button class="seller-name seller-profile-link" id="openSellerProfile" type="button" ${item.ownerId?`data-seller-id="${escapeHtml(String(item.ownerId))}"`:"disabled"}>${escapeHtml(seller?.name||"Частное лицо")}<span aria-hidden="true">›</span></button>
     <p class="muted">Объявление размещено на «Рядом»</p>
     ${!mine?`<div class="seller-contact-actions ${item.phone?"":"single-action"}">${item.phone?`<button class="detail-phone" id="revealPhone" type="button"><span aria-hidden="true">☎</span><b>Позвонить</b></button>`:""}<button class="message-seller" id="contactSeller" type="button"><span aria-hidden="true">✉</span><b>Написать</b></button></div>${item.phone?`<div class="seller-phone hidden" id="sellerPhoneRevealed"><a href="tel:${escapeHtml(item.phone.replace(/[^+\d]/g,""))}">${escapeHtml(item.phone)}</a></div>`:`<p class="muted">Телефон продавца не указан.</p>`}`:""}
 
@@ -382,6 +382,8 @@ function showDetails(item){
   if(locationCard&&window.matchMedia&&window.matchMedia("(hover: hover) and (pointer: fine)").matches){locationCard.addEventListener("mouseenter",()=>setMapOpen(true));locationCard.addEventListener("mouseleave",()=>setMapOpen(false));}
  }
  $("detailFavorite").onclick=()=>{toggleFavorite(item.id);$("detailFavorite").textContent=favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"};
+ const sellerProfileButton=$("openSellerProfile");
+ if(sellerProfileButton&&item.ownerId)sellerProfileButton.onclick=()=>openPublicProfile(item.ownerId);
  const reportButton=$("reportListing");
  if(reportButton)reportButton.onclick=async()=>{
   if(!currentUser()){openAccount();return;}
@@ -1143,6 +1145,43 @@ async function renderReports(){
  }catch(err){
   $("accountContent").innerHTML='<p class="eyebrow">МОДЕРАЦИЯ</p><h2>Жалобы</h2><p class="form-error">Не удалось загрузить жалобы: '+escapeHtml(err.message||"ошибка")+'</p><button class="secondary full" id="backToProfile">Назад в профиль</button>';
   $("backToProfile").onclick=()=>renderAccount();
+ }
+}
+async function openPublicProfile(profileId){
+ if(!profileId)return;
+ const page=$("profilePage"),content=$("accountContent");
+ $("wrap").classList.add("subpage-hidden");
+ $("settingsPage").classList.add("hidden");$("messagesPage").classList.add("hidden");$("notificationsPage").classList.add("hidden");
+ document.body.classList.remove("messages-open");
+ page.classList.remove("hidden");
+ setMobileNavActive("profile");
+ window.scrollTo({top:0,behavior:"instant"});
+ content.innerHTML='<button class="profile-back" id="publicProfileBack" type="button">← К объявлению</button><p class="eyebrow">ПРОФИЛЬ ПРОДАВЦА</p><h2>Загружаем профиль…</h2>';
+ $("publicProfileBack").onclick=()=>{page.classList.add("hidden");$("wrap").classList.remove("subpage-hidden");};
+ try{
+  const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("id,display_name").eq("id",profileId).maybeSingle();
+  if(profileError)throw profileError;
+  if(!profile)throw new Error("Профиль пока недоступен.");
+  const {data:rows,error:listError}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,photo_url,photo_urls").eq("owner_id",profileId).eq("status","published").order("created_at",{ascending:false}).limit(100);
+  if(listError)throw listError;
+  const publicListings=(rows||[]).map(listingFromRow);
+  const name=profile.display_name||"Пользователь";
+  content.innerHTML='<button class="profile-back" id="publicProfileBack" type="button">← К объявлению</button><p class="eyebrow">ПРОФИЛЬ ПРОДАВЦА</p><div class="profile-head profile-view-head"><div class="avatar avatar-empty">'+escapeHtml(name.trim().charAt(0).toUpperCase())+'</div><div class="profile-view-title"><h2>'+escapeHtml(name)+'</h2><p class="muted">Пользователь «Рядом»</p></div></div><div class="profile-section"><h3>Опубликованные объявления</h3><p class="muted">'+publicListings.length+' объявлений</p><div class="profile-listings" id="publicProfileListings"></div></div>';
+  $("publicProfileBack").onclick=()=>{page.classList.add("hidden");$("wrap").classList.remove("subpage-hidden");};
+  const list=$("publicProfileListings");
+  if(!publicListings.length){list.innerHTML='<p class="muted">У пользователя пока нет опубликованных объявлений.</p>';return;}
+  list.innerHTML=publicListings.map(item=>'<article class="profile-listing-card"><div class="profile-listing-image">'+(item.photo?'<img src="'+escapeHtml(item.photo)+'" alt="">':'<span>Фото нет</span>')+'</div><div class="profile-listing-info"><b>'+escapeHtml(item.title||"Без названия")+'</b><strong>'+money(item.price)+'</strong><small>'+escapeHtml(item.city||"")+'</small><button class="secondary profile-open-listing" type="button" data-public-listing="'+escapeHtml(String(item.id))+'">Открыть объявление</button></div></article>').join("");
+  list.querySelectorAll("[data-public-listing]").forEach(button=>button.onclick=()=>{
+   const item=publicListings.find(x=>String(x.id)===button.dataset.publicListing);if(!item)return;
+   listings=listings.filter(x=>String(x.id)!==String(item.id));listings.push(item);
+   detailReturnState={view:"all",category:"Все",subcategory:"",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"};
+   const params=new URLSearchParams({listing:String(item.id),category:"Все",subcategory:"",view:"all",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"});
+   history.pushState(null,"",location.pathname+location.search+"#"+params.toString());
+   page.classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showDetails(item);
+  });
+ }catch(error){
+  content.innerHTML='<button class="profile-back" id="publicProfileBack" type="button">← К объявлению</button><p class="eyebrow">ПРОФИЛЬ ПРОДАВЦА</p><h2>Не удалось открыть профиль</h2><p class="form-error">'+escapeHtml(error.message||"Попробуйте ещё раз.")+'</p>';
+  $("publicProfileBack").onclick=()=>{page.classList.add("hidden");$("wrap").classList.remove("subpage-hidden");};
  }
 }
 function openAccount(){
