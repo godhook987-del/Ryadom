@@ -1228,6 +1228,7 @@ function openAccount(){
     </div>
     <div class="profile-view-title"><h2>${escapeHtml(u.name||"Пользователь")}</h2><small>На Рядом с ${registered}</small></div>
    </div>
+   <div class="public-profile-rating"><span class="public-profile-stars">☆ ☆ ☆ ☆ ☆</span><b>Пока нет оценок</b><small>Отзывы появятся после завершённых сделок.</small></div>
    <div class="avatar-preview-panel hidden" id="avatarPreviewPanel">
     <img id="avatarPendingPreview" alt="Предварительный просмотр фотографии">
     <div class="avatar-preview-actions"><strong>Предпросмотр фотографии</strong><div><button class="secondary" id="cancelAvatarPreview" type="button">Отмена</button><button class="primary" id="saveAvatarPreview" type="button">Сохранить фото</button></div></div>
