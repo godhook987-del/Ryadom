@@ -1624,6 +1624,27 @@ async function initializeSupabaseAuth(){
   syncAuthUser(data.session?.user||null);
   render();
   document.documentElement.classList.remove("auth-profile-pending");
+  // Mobile only: open a directly linked listing before waiting for chats/moderator data.
+  let listingRestoredEarly=false;
+  if(listingId && window.matchMedia("(max-width:700px)").matches){
+   try{
+    const {data:earlyRow,error:earlyError}=await supabaseClient.from("listings").select("*").eq("id",listingId).maybeSingle();
+    if(earlyError)throw earlyError;
+    if(earlyRow){
+     const earlyListing=listingFromRow(earlyRow);
+     const existingIndex=listings.findIndex(x=>String(x.id)===listingId);
+     if(existingIndex>=0)listings[existingIndex]=earlyListing;else listings.push(earlyListing);
+     showDetails(earlyListing);
+     listingRestoredEarly=true;
+    }else{
+     showHomePage();
+     listingRestoredEarly=true;
+    }
+   }catch(earlyRestoreError){
+    console.error("Mobile listing fast restore failed:",earlyRestoreError);
+   }
+   if(listingRestoredEarly)document.documentElement.classList.remove("restore-listing-pending");
+  }
   sessionStorage.setItem("ryadom_view_orientation",window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait");
   document.documentElement.classList.remove('restore-account-page');
   // На ПК открываем сохранённый раздел сразу после проверки сессии, не ожидая фоновой загрузки данных.
@@ -1666,7 +1687,7 @@ async function initializeSupabaseAuth(){
  try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err);alert("Не удалось загрузить объявления из базы: "+(err.message||"проверь RLS-политики таблицы listings."))}
  render();updateMessageCount();
  // Восстанавливаем последний раздел после перезагрузки мобильной вкладки.
- if(listingId){
+ if(listingId && !listingRestoredEarly){
   let linkedListing=listings.find(x=>String(x.id)===listingId);
   if(!linkedListing){
    const {data:linkedRow,error:linkedError}=await supabaseClient.from("listings").select("*").eq("id",listingId).maybeSingle();
