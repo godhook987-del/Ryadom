@@ -1615,6 +1615,7 @@ async function initializeSupabaseAuth(){
  // Сохраняем открытый раздел: мобильный браузер может перезагрузить вкладку при повороте.
  const savedPage=sessionStorage.getItem("ryadom_last_page")||"home";
  const isMobileDevice=window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+ let listingRestoredEarly=false;
  document.documentElement.classList.remove("restore-account-page");
  $("wrap")?.classList.remove("subpage-hidden");
  ["profilePage","settingsPage","messagesPage","notificationsPage"].forEach(id=>$(id)?.classList.add("hidden"));
@@ -1626,7 +1627,6 @@ async function initializeSupabaseAuth(){
   render();
   document.documentElement.classList.remove("auth-profile-pending");
   // Mobile only: open a directly linked listing before waiting for chats/moderator data.
-  let listingRestoredEarly=false;
   if(listingId && isMobileDevice){
    try{
     const {data:earlyRow,error:earlyError}=await supabaseClient.from("listings").select("*").eq("id",listingId).maybeSingle();
