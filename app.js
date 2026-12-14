@@ -345,7 +345,7 @@ function showDetails(item){
  viewerImage.addEventListener("touchstart",e=>{if(e.touches.length===2){pinchStartDistance=touchDistance(e.touches);pinchStartScale=viewerScale;}},{passive:true});
  viewerImage.addEventListener("touchmove",e=>{if(e.touches.length===2&&pinchStartDistance){e.preventDefault();viewerScale=Math.min(4,Math.max(1,pinchStartScale*touchDistance(e.touches)/pinchStartDistance));applyViewerScale();}},{passive:false});
  viewerImage.addEventListener("touchend",e=>{if(e.touches.length<2)pinchStartDistance=0;});
- viewer.addEventListener("click",e=>{if(e.target===viewer)closeViewer();});
+ viewer.addEventListener("click",e=>{const closeButton=e.target.closest?.("#photoViewerClose");if(closeButton){e.preventDefault();e.stopPropagation();closeViewer();return;}if(e.target===viewer)closeViewer();},true);
  const viewerKeys=e=>{if(viewer.classList.contains("hidden"))return;if(e.key==="Escape")closeViewer();if(e.key==="ArrowLeft")showViewerPhoto(viewerIndex-1);if(e.key==="ArrowRight")showViewerPhoto(viewerIndex+1);};
  document.addEventListener("keydown",viewerKeys);
  $("categoryCrumb").onclick=()=>{
