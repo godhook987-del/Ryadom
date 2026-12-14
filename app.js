@@ -1626,6 +1626,17 @@ async function initializeSupabaseAuth(){
   document.documentElement.classList.remove("auth-profile-pending");
   sessionStorage.setItem("ryadom_view_orientation",window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait");
   document.documentElement.classList.remove('restore-account-page');
+  // На ПК открываем сохранённый раздел сразу после проверки сессии, не ожидая фоновой загрузки данных.
+  if(window.matchMedia("(min-width:701px)").matches&&!listingId){
+   switch(savedPage){
+    case "profile":openAccount();break;
+    case "settings":showSettingsPage();break;
+    case "messages":void openMessages();break;
+    case "notifications":showNotificationsPage();break;
+    default:showHomePage();break;
+   }
+   document.documentElement.classList.remove("restore-desktop-subpage-pending");
+  }
   if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime();await loadNotifications();subscribeNotificationRealtime()}catch(chatError){console.warn("Chat/notification initialization:",chatError)}}
   await refreshModeratorAccess();
   supabaseClient.auth.onAuthStateChange(async (event,sessionData)=>{
@@ -1658,7 +1669,7 @@ async function initializeSupabaseAuth(){
  if(listingId){
   const linkedListing=listings.find(x=>String(x.id)===listingId);
   if(linkedListing)showDetails(linkedListing);
- }else{
+ }else if(!window.matchMedia("(min-width:701px)").matches){
   switch(savedPage){
    case "profile":openAccount();break;
    case "settings":showSettingsPage();break;
