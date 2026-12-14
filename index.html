@@ -124,6 +124,7 @@
         </div>
         <div class="settings-group">
           <h2>Другие настройки</h2>
+          <button class="settings-row" id="settingsOpenNotifications" type="button"><span class="settings-row-icon">♧</span><span><b>Уведомления</b><small>Звук новых сообщений и уведомления браузера</small></span><span class="settings-arrow">›</span></button>
           <button class="settings-row" id="settingsOpenSecurity" type="button"><span class="settings-row-icon">♙</span><span><b>Безопасность</b><small>Изменение пароля и защита аккаунта</small></span><span class="settings-arrow">›</span></button>
           <button class="settings-row" id="settingsOpenAbout" type="button"><span class="settings-row-icon">ⓘ</span><span><b>О приложении</b><small>Информация о доске объявлений «Рядом»</small></span><span class="settings-arrow">›</span></button>
         </div>
@@ -158,6 +159,20 @@
             <p class="form-error" id="settingsPasswordError" role="status"></p>
             <button class="primary full" type="submit">Изменить пароль</button>
           </form>
+        </div>
+      </div>
+      <div id="settingsNotificationsGroup" class="hidden">
+        <button class="settings-section-back" type="button">← Назад к настройкам</button>
+        <div class="settings-heading"><p class="eyebrow">НАСТРОЙКИ СВЯЗИ</p><h1>Уведомления</h1><p>Выберите, как получать сообщения от других пользователей.</p></div>
+        <div class="settings-group">
+          <label class="settings-notification-option"><span><b>Звуковые уведомления</b><small>Звуковой сигнал при получении нового сообщения, когда сайт открыт.</small></span><input id="notificationSoundEnabled" type="checkbox" class="settings-notification-toggle"></label>
+          <button id="testNotificationSound" class="settings-row" type="button"><span class="settings-row-icon">♫</span><span><b>Проверить звук</b><small>Воспроизвести тестовый сигнал</small></span><span class="settings-arrow">›</span></button>
+        </div>
+        <div class="settings-group">
+          <h2>Push-уведомления</h2>
+          <p class="muted">Разрешение браузера позволит подготовить уведомления на телефоне и компьютере. Для доставки, когда сайт закрыт, ещё потребуется подключить серверную отправку.</p>
+          <button id="enablePushNotifications" class="primary full" type="button">Разрешить уведомления браузера</button>
+          <p id="pushNotificationStatus" class="muted" role="status" aria-live="polite"></p>
         </div>
       </div>
       <div id="settingsAboutGroup" class="hidden">
@@ -272,6 +287,6 @@
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=chat-delete-layer-20261214-01"></script>
+  <script src="app.js?v=notifications-settings-20261214-01"></script>
 </body>
 </html>
