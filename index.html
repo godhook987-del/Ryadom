@@ -7,16 +7,21 @@
   <title>Рядом — объявления</title>
   <script>
     document.documentElement.classList.add("auth-profile-pending");
-    // На мобильном скрываем каталог до восстановления последнего открытого раздела.
+    // На ПК скрываем каталог до восстановления последнего открытого раздела.
+    // Мобильное восстановление остаётся отдельным и не меняется.
     (function () {
       var page = sessionStorage.getItem("ryadom_last_page") || "home";
+      if (window.matchMedia("(min-width:701px)").matches &&
+          ["profile", "settings", "messages", "notifications", "create"].includes(page)) {
+        document.documentElement.classList.add("restore-desktop-subpage-pending");
+      }
       if (window.matchMedia("(max-width:700px)").matches &&
           ["profile", "settings", "messages", "notifications", "create"].includes(page)) {
         document.documentElement.classList.add("restore-subpage-pending");
       }
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=landscape-inbox-pane-fix-20261214-08">
+  <link rel="stylesheet" href="style.css?v=desktop-page-restore-20261214-01">
 </head>
 <body>
   <header class="topbar">
