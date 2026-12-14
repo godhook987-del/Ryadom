@@ -1212,14 +1212,19 @@ function openAccount(){
        <b>${escapeHtml(item.title||"Без названия")}</b><strong>${money(item.price)}</strong><small>${escapeHtml(item.city||"")}</small>
        <button class="secondary profile-open-listing" type="button" data-profile-listing="${escapeHtml(String(item.id))}">Открыть объявление</button>
       </div></article>`).join("")+'</div>';
-    content.querySelectorAll("[data-profile-listing]").forEach(button=>button.onclick=()=>{
-     const item=ownListings.find(x=>String(x.id)===button.dataset.profileListing);if(!item)return;
+    content.onclick=event=>{
+     const button=event.target.closest("[data-profile-listing]");
+     if(!button||!content.contains(button))return;
+     event.preventDefault();event.stopPropagation();
+     const listingId=button.dataset.profileListing;
+     const item=listings.find(x=>String(x.id)===String(listingId))||ownListings.find(x=>String(x.id)===String(listingId));
+     if(!item){$("profileError").textContent="Не удалось найти это объявление. Обнови профиль и попробуй ещё раз.";return;}
      const params=new URLSearchParams({listing:String(item.id),category:"Все",subcategory:"",view:"mine",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"});
      detailReturnState={view:"mine",category:"Все",subcategory:"",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"};
      history.pushState(null,"",location.pathname+location.search+"#"+params.toString());
      if(window.matchMedia("(max-width:700px)").matches){$("profilePage").classList.add("hidden");}
      showDetails(item);
-    });
+    };
    }else{
     content.innerHTML='<div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>Здесь будут отображаться отзывы других пользователей после завершённых сделок.</p></div>';
    }
