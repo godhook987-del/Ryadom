@@ -122,7 +122,7 @@ async function uploadListingPhoto(file, userId, listingId){
  const dataUrl=await compressImage(file,2000,700*1024);
  const blob=await fetch(dataUrl).then(response=>response.blob());
  const path=`${userId}/${listingId}/${crypto.randomUUID()}.jpg`;
- const {data,error}=await supabaseClient.storage.from("chat-media").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
+ const {data,error}=await supabaseClient.storage.from("listing-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
  if(error) throw error;
  return {path:data.path};
 }
@@ -144,7 +144,7 @@ function listingPhotoStoragePath(url){
 }
 async function removeListingPhoto(path){
  if(!path)return;
- const {error}=await supabaseClient.storage.from("chat-media").remove([path]);
+ const {error}=await supabaseClient.storage.from("listing-photos").remove([path]);
  if(error)console.warn("Old listing photo could not be removed:",error.message);
 }
 function money(v){return Number(v).toLocaleString("ru-RU")+" ₽"}
@@ -514,7 +514,7 @@ async function uploadChatAudio(blob,userId,conversationId){
 }
 async function removeChatImage(path){
  if(!path)return;
- const {error}=await supabaseClient.storage.from("listing-photos").remove([path]);
+ const {error}=await supabaseClient.storage.from("chat-media").remove([path]);
  if(error)console.warn("Chat image cleanup failed:",error.message);
 }
 async function loadChatData(){
