@@ -2220,6 +2220,10 @@ html.restore-subpage-pending #notificationsPage{visibility:hidden!important;}
  html.restore-desktop-subpage-pending #messagesPage,
  html.restore-desktop-subpage-pending #notificationsPage{visibility:hidden!important;}
 }
+@media (min-width:701px){
+ html.restore-desktop-listing-pending #wrap{visibility:hidden!important;}
+ html.restore-desktop-listing-pending #detailPage{visibility:hidden!important;}
+}
 
 
 /* Адресный hover для текстовых действий, которые ранее терялись среди общих правил */
