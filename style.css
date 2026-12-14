@@ -3069,3 +3069,12 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
 #messagesPage .chat-unread-count{display:inline-flex!important;align-items:center;justify-content:center;min-width:21px;height:21px;padding:0 6px;border-radius:20px;background:#2f7772!important;color:#fff!important;font-size:11px!important;font-weight:800!important;font-style:normal!important;line-height:1}
 #messagesPage .chat-preview.has-unread .chat-preview-side{gap:6px}
 #messagesPage .chat-preview.has-unread.selected{background:#e5f1eb!important}
+
+
+/* Надёжное удержание кнопки голосовой записи на сенсорных экранах */
+.messages-conversation .chat-composer #chatVoiceButton{
+ touch-action:none!important;
+ -webkit-user-select:none!important;
+ user-select:none!important;
+ -webkit-touch-callout:none!important;
+}
