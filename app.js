@@ -820,7 +820,7 @@ function renderMessagesPage(){
    imagePreview.querySelector("#removeChatImage").onclick=clearChatImage;
    imagePreview.querySelector("span").textContent="Фото выбрано · отправляем…";
    const chatForm=$("chatFormPage");
-   if(chatForm)chatForm.requestSubmit();
+   if(chatForm){const sendButton=chatForm.querySelector('button[type="submit"]');if(typeof chatForm.requestSubmit==="function")chatForm.requestSubmit();else if(sendButton)sendButton.click();}
   };
   const voiceButton=page.querySelector("#chatVoiceButton");
   let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceCancelled=false;
