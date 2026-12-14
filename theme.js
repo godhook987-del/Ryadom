@@ -200,7 +200,7 @@
     var city = document.querySelector(".ryadom-city");
     if (!city) return;
     if (window.innerWidth <= 980) buildMobileQuickFilters();
-    else if (cityHome && cityHome.parentNode) cityHome.parentNode.insertBefore(city, cityHome.nextSibling);
+    else { var brand = document.querySelector(".topbar .brand"); if (brand && city.parentElement !== brand.parentElement) brand.insertAdjacentElement("afterend", city); }
   }
 
   function bindMobileFavorites() {
