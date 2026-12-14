@@ -747,10 +747,11 @@ function renderMessagesPage(){
   page.querySelectorAll("[data-message-filter]").forEach(btn=>btn.onclick=()=>{messageReadFilter=btn.dataset.messageFilter;renderMessagesPage()});
   page.querySelectorAll(".chat-preview").forEach(btn=>btn.onclick=()=>{const c=chats.find(x=>x.key===btn.dataset.key);if(c){activeChat={listingId:c.listing?.id||c.last?.listingId||c.conversationId,otherId:c.otherId,conversationId:c.conversationId};mobileChatList=false;renderMessagesPage()}});if(selected){const profileId=selected.otherId||(selected.buyerId===u.id?selected.sellerId:selected.buyerId);page.querySelector(".conversation-profile-link")?.addEventListener("click",()=>{if(profileId)openPublicProfile(profileId,true);else alert("Не удалось определить профиль собеседника.");});}
   const deleteDialog=page.querySelector("#deleteConversationDialog");
-  const closeDeleteDialog=()=>{deleteDialog?.classList.add("hidden");pendingDeleteConversation=null};
-  page.querySelector("#cancelDeleteConversation")?.addEventListener("click",closeDeleteDialog);
-  deleteDialog?.addEventListener("click",e=>{if(e.target===deleteDialog)closeDeleteDialog()});
-  page.querySelectorAll("[data-delete-chat]").forEach(btn=>btn.onclick=e=>{e.stopPropagation();pendingDeleteConversation=btn.dataset.deleteChat;deleteDialog?.classList.remove("hidden")});
+  const closeDeleteDialog=()=>{if(deleteDialog)deleteDialog.classList.add("hidden");pendingDeleteConversation=null};
+  const cancelDeleteButton=page.querySelector("#cancelDeleteConversation");
+  if(cancelDeleteButton)cancelDeleteButton.onclick=e=>{e.preventDefault();e.stopPropagation();closeDeleteDialog()};
+  if(deleteDialog)deleteDialog.onclick=e=>{if(e.target===deleteDialog)closeDeleteDialog()};
+  page.querySelectorAll("[data-delete-chat]").forEach(btn=>{btn.onclick=e=>{e.preventDefault();e.stopPropagation();pendingDeleteConversation=btn.dataset.deleteChat;if(deleteDialog)deleteDialog.classList.remove("hidden")} });
   page.querySelectorAll("[data-hide-message]").forEach(btn=>btn.onclick=async()=>{
    const id=btn.dataset.hideMessage;btn.disabled=true;
    try{const {error}=await supabaseClient.from("message_hides").insert({user_id:u.id,message_id:id});if(error&&error.code!=="23505")throw error;messages=messages.filter(m=>String(m.id)!==String(id));updateMessageCount();renderMessagesPage()}
@@ -769,21 +770,26 @@ function renderMessagesPage(){
     alert(message);btn.disabled=false;
    }
   });
-  page.querySelector("#confirmDeleteConversation")?.addEventListener("click",async()=>{
-   const confirmBtn=page.querySelector("#confirmDeleteConversation");
-   if(!pendingDeleteConversation||!confirmBtn)return;
-   confirmBtn.disabled=true;confirmBtn.textContent="Удаляем…";
+  const confirmDeleteButton=page.querySelector("#confirmDeleteConversation");
+  if(confirmDeleteButton)confirmDeleteButton.onclick=async e=>{
+   e.preventDefault();e.stopPropagation();
+   const conversationId=pendingDeleteConversation;
+   if(!conversationId)return;
+   confirmDeleteButton.disabled=true;confirmDeleteButton.textContent="Удаляем…";
    try{
-    const {error}=await supabaseClient.from("conversation_hides").insert({user_id:u.id,conversation_id:pendingDeleteConversation});
+    const {error}=await supabaseClient.from("conversation_hides").insert({user_id:u.id,conversation_id:conversationId});
     if(error&&error.code!=="23505")throw error;
-    hiddenConversationIds.add(String(pendingDeleteConversation));
-    chatConversations=chatConversations.filter(c=>String(c.id)!==String(pendingDeleteConversation));
-    messages=messages.filter(m=>String(m.conversationId)!==String(pendingDeleteConversation));
-    if(String(activeChat?.conversationId)===String(pendingDeleteConversation)){activeChat=null;mobileChatList=true}
+    hiddenConversationIds.add(String(conversationId));
+    chatConversations=chatConversations.filter(c=>String(c.id)!==String(conversationId));
+    messages=messages.filter(m=>String(m.conversationId)!==String(conversationId));
+    if(String(activeChat?.conversationId)===String(conversationId)){activeChat=null;mobileChatList=true}
     updateMessageCount();closeDeleteDialog();renderMessagesPage();
-   }catch(err){console.error("Conversation hide failed:",err);alert("Не удалось удалить диалог. Попробуй ещё раз.");}
-   finally{const b=page.querySelector("#confirmDeleteConversation");if(b){b.disabled=false;b.textContent="Удалить"}}
-  });
+   }catch(err){
+    console.error("Conversation hide failed:",{code:err?.code,message:err?.message,details:err?.details});
+    alert("Не удалось удалить диалог: "+(err?.message||"ошибка подключения"));
+    confirmDeleteButton.disabled=false;confirmDeleteButton.textContent="Удалить";
+   }
+  };;
   let selectedChatImage=null,selectedChatImagePreviewUrl="";
   const imageInput=page.querySelector("#chatImageInput"),attachButton=page.querySelector("#chatAttachButton"),imagePreview=page.querySelector("#chatImagePreview");
   const clearChatImage=()=>{
