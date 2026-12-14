@@ -780,18 +780,25 @@ function renderMessagesPage(){
     const {data:existing,error:checkError}=await supabaseClient.from("reviews").select("id").eq("conversation_id",conversationId).eq("reviewer_id",u.id).maybeSingle();
     if(checkError)throw checkError;
     if(existing){reviewButton.textContent="Отзыв уже оставлен";return;}
-    const ratingText=prompt("Оценка продавца от 1 до 5:", "5");
-    if(ratingText===null){reviewButton.disabled=false;reviewButton.textContent="★ Оставить отзыв о продавце";return;}
-    const rating=Number(ratingText);
-    if(!Number.isInteger(rating)||rating<1||rating>5)throw new Error("Оценка должна быть от 1 до 5.");
-    const dealStatus=confirm("Сделка состоялась? Нажми «Отмена», если продавец не вышел на связь после договорённости.")?"completed":"not_completed";
-    const comment=prompt(dealStatus==="completed"?"Напиши отзыв о продавце:":"Опиши, как продавец не вышел на связь после договорённости (не менее 10 символов):","");
-    if(comment===null){reviewButton.disabled=false;reviewButton.textContent="★ Оставить отзыв о продавце";return;}
-    if(!comment.trim()||(dealStatus==="not_completed"&&comment.trim().length<10))throw new Error("Добавь комментарий. Для несостоявшейся сделки нужно не менее 10 символов.");
-    const {error}=await supabaseClient.from("reviews").insert({conversation_id:conversationId,listing_id:selected.listingId,reviewer_id:u.id,reviewed_user_id:selected.sellerId,rating,comment:comment.trim(),deal_status:dealStatus,deal_status_reason:dealStatus==="not_completed"?"seller_unresponsive_after_agreement":null,photo_paths:[]});
-    if(error)throw error;
-    reviewButton.textContent="Отзыв опубликован";reviewButton.disabled=true;
-   }catch(err){alert("Не удалось оставить отзыв: "+(err.message||"ошибка"));reviewButton.disabled=false;reviewButton.textContent="★ Оставить отзыв о продавце";}
+    const panel=document.createElement("section");panel.className="profile-section chat-review-form";
+    panel.innerHTML='<h3>Оставить отзыв о продавце</h3><p class="muted">Оцените общение и результат сделки.</p><form id="chatReviewForm"><label>Оценка<select name="rating" required><option value="5">★★★★★ — Отлично</option><option value="4">★★★★☆ — Хорошо</option><option value="3">★★★☆☆ — Нормально</option><option value="2">★★☆☆☆ — Плохо</option><option value="1">★☆☆☆☆ — Очень плохо</option></select></label><label>Результат сделки<select name="dealStatus"><option value="completed">Сделка состоялась</option><option value="not_completed">Продавец не вышел на связь после договорённости</option></select></label><label>Комментарий<textarea name="comment" maxlength="2000" rows="4" required placeholder="Расскажите о своём опыте…"></textarea></label><p class="small-note" id="chatReviewHint">Отзыв появится в профиле продавца.</p><p class="form-error" id="chatReviewError" role="status"></p><div class="owner-actions"><button class="primary" type="submit">Опубликовать отзыв</button><button class="secondary" type="button" id="cancelChatReview">Отмена</button></div></form>';
+    const thread=page.querySelector("#chatThreadPage");thread.parentNode.insertBefore(panel,thread);
+    reviewButton.classList.add("hidden");
+    panel.querySelector("#cancelChatReview").onclick=()=>{panel.remove();reviewButton.classList.remove("hidden");reviewButton.disabled=false;reviewButton.textContent="★ Оставить отзыв о продавце";};
+    panel.querySelector('[name="dealStatus"]').onchange=e=>{panel.querySelector("#chatReviewHint").textContent=e.target.value==="not_completed"?"Выберите этот вариант только если продавец перестал отвечать после договорённости. Минимум 10 символов.":"Отзыв появится в профиле продавца.";};
+    panel.querySelector("#chatReviewForm").onsubmit=async e=>{
+     e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),errorBox=panel.querySelector("#chatReviewError");
+     const rating=Number(form.elements.rating.value),dealStatus=form.elements.dealStatus.value,comment=form.elements.comment.value.trim();
+     if(!comment||(dealStatus==="not_completed"&&comment.length<10)){errorBox.textContent=dealStatus==="not_completed"?"Опиши ситуацию подробнее — не менее 10 символов.":"Добавь комментарий к отзыву.";return;}
+     button.disabled=true;button.textContent="Публикуем…";errorBox.textContent="";
+     try{
+      const {error}=await supabaseClient.from("reviews").insert({conversation_id:conversationId,listing_id:selected.listing?.id,reviewer_id:u.id,reviewed_user_id:selected.sellerId,rating,comment,deal_status:dealStatus,deal_status_reason:dealStatus==="not_completed"?"seller_unresponsive_after_agreement":null,photo_paths:[]});
+      if(error)throw error;
+      panel.innerHTML='<b>Отзыв опубликован</b><p class="muted">Спасибо! Отзыв появится в профиле продавца.</p>';
+      reviewButton.textContent="Отзыв опубликован";reviewButton.disabled=true;reviewButton.classList.remove("hidden");
+     }catch(err){console.error("Review submit failed:",err);errorBox.textContent=err.code==="23505"?"Вы уже оставили отзыв об этой сделке.":(err.message||"Не удалось опубликовать отзыв.");button.disabled=false;button.textContent="Опубликовать отзыв";}
+    };
+   }catch(err){console.error("Review eligibility check failed:",err);alert("Не удалось открыть форму отзыва: "+(err.message||"ошибка подключения"));reviewButton.disabled=false;reviewButton.textContent="★ Оставить отзыв о продавце";}
   };
   // Голосовые: собственные кнопки Пуск/Стоп и волновая шкала без системного меню.
   page.querySelectorAll(".chat-audio-player").forEach(player=>{
