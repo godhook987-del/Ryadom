@@ -3355,14 +3355,14 @@ footer a:hover{text-decoration:underline}
   box-sizing: border-box !important;
   display: block !important;
   width: 100% !important;
-  aspect-ratio: 2.99 / 1 !important;
+  aspect-ratio: 3.83 / 1 !important;
   min-height: 0 !important;
   height: auto !important;
   padding: 0 !important;
   overflow: hidden !important;
   border-radius: 18px !important;
   color: transparent !important;
-  background: #b8dced url("assets/ryadom-hero-rodina-mat.jpg?v=1") center / 100% 100% no-repeat !important;
+  background: #b8dced url("assets/ryadom-hero-rodina-mat.jpg?v=1") center / 100% auto no-repeat !important;
 }
 .hero .hero-copy {
   position: absolute !important;
@@ -3377,9 +3377,9 @@ footer a:hover{text-decoration:underline}
   pointer-events: auto !important;
   position: absolute !important;
   left: 3.8% !important;
-  bottom: 11% !important;
+  bottom: 4% !important;
   width: 20.5% !important;
-  height: 18% !important;
+  height: 17% !important;
   min-height: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -3390,17 +3390,17 @@ footer a:hover{text-decoration:underline}
 .hero-symbol { display: none !important; }
 @media (max-width: 700px) {
   .hero {
-    aspect-ratio: 2.99 / 1 !important;
+    aspect-ratio: 3.83 / 1 !important;
     min-height: 0 !important;
     height: auto !important;
     padding: 0 !important;
     border-radius: 12px !important;
-    background-size: 100% 100% !important;
+    background-size: 100% auto !important;
   }
   .hero .hero-cta {
     left: 3.8% !important;
-    bottom: 11% !important;
+    bottom: 4% !important;
     width: 20.5% !important;
-    height: 18% !important;
+    height: 17% !important;
   }
 }
