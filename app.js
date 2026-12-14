@@ -468,6 +468,9 @@ async function ensureChatProfile(){
  if(!existing){
   const {error}=await supabaseClient.from("profiles").insert({id:u.id,display_name:name});
   if(error&&error.code!=="23505")throw error;
+ }else if(existing.display_name!==name){
+  const {error}=await supabaseClient.from("profiles").update({display_name:name}).eq("id",u.id);
+  if(error)throw error;
  }
 }
 const CHAT_IMAGE_PREFIX="[[RYADOM_CHAT_IMAGE]]";
@@ -1565,6 +1568,8 @@ $("settingsPersonalForm").onsubmit=async e=>{
   const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser.user_metadata||{}),display_name:name,phone,about}});
   if(saveError)throw saveError;
   authUser=data.user||authUser;u.name=name;u.phone=phone;u.about=about;u.email=authUser.email||u.email;save();
+  const {error:profileSyncError}=await supabaseClient.from("profiles").upsert({id:u.id,display_name:name},{onConflict:"id"});
+  if(profileSyncError)throw profileSyncError;
   error.textContent="Личные данные сохранены.";
   renderAccount();
  }catch(err){error.textContent=err.message||"Не удалось сохранить данные."}
