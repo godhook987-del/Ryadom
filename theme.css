@@ -805,3 +805,6 @@ h1,h2,h3,h4{font-family:var(--font)}
 .mobile-nav-item.active .mobile-nav-icon svg{fill:#087D78;stroke:#087D78}
 }
 @media(max-width:390px){.brand{width:150px!important;flex-basis:150px!important}.hero{min-height:205px!important}.hero h1{font-size:30px!important}.listing-photo-wrap{width:102px!important;min-width:102px!important}}
+
+.profile-menu-wrap{order:2}
+@media(max-width:980px){.category-panel{display:none!important}}
