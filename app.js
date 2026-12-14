@@ -1604,15 +1604,7 @@ $("settingsOpenNotifications").onclick=()=>{loadNotificationPreferences();openSe
 function notificationPreferencesKey(){const u=currentUser();return "ryadom_notification_preferences_v1:"+String(u?.id||"guest")}
 function getNotificationPreferences(){try{return {sound:Boolean(JSON.parse(localStorage.getItem(notificationPreferencesKey())||"{}").sound)}}catch{return {sound:false}}}
 function saveNotificationPreferences(prefs){localStorage.setItem(notificationPreferencesKey(),JSON.stringify(prefs))}
-function loadNotificationPreferences(){
- const prefs=getNotificationPreferences();
- $("notificationSoundEnabled").checked=prefs.sound;
- const status=$("pushNotificationStatus");
- if(!("Notification" in window))status.textContent="Этот браузер не поддерживает push-разрешения.";
- else if(Notification.permission==="granted")status.textContent="Разрешение браузера уже выдано. Доставка push при закрытом сайте пока не подключена.";
- else if(Notification.permission==="denied")status.textContent="Уведомления заблокированы в настройках браузера. Разрешите их для этого сайта.";
- else status.textContent="Разрешение ещё не запрошено.";
-}
+function loadNotificationPreferences(){$("notificationSoundEnabled").checked=getNotificationPreferences().sound;refreshPushStatus().catch(e=>console.warn("Push status:",e))}
 function playIncomingMessageSound(){
  try{
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return;
@@ -1626,14 +1618,12 @@ $("notificationSoundEnabled").onchange=()=>{
  const prefs=getNotificationPreferences();prefs.sound=$("notificationSoundEnabled").checked;saveNotificationPreferences(prefs);
 };
 $("testNotificationSound").onclick=()=>playIncomingMessageSound();
-$("enablePushNotifications").onclick=async()=>{
- const status=$("pushNotificationStatus");
- if(!("Notification" in window)){status.textContent="Этот браузер не поддерживает push-разрешения.";return}
- try{
-  const permission=await Notification.requestPermission();
-  status.textContent=permission==="granted"?"Разрешение получено. Для доставки push при закрытом сайте ещё нужно подключить серверную отправку.":permission==="denied"?"Вы запретили уведомления. Изменить это можно в настройках браузера.":"Запрос разрешения не завершён.";
- }catch(e){status.textContent="Не удалось запросить разрешение браузера."}
-};
+const PUSH_VAPID_PUBLIC_KEY="BL8FO7U7ocT9qRZajn1-VjsVW7_QnQWZc53Q4ei7N_bepW9co8swkIQb7WFBxGQOQb6jcZj-cRVxfEGOnxEoi7U";
+function pushBase64ToBytes(value){const pad="=".repeat((4-value.length%4)%4);return Uint8Array.from(atob((value+pad).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))}
+async function getPushRegistration(){if(!("serviceWorker"in navigator)||!("PushManager"in window))throw new Error("Браузер не поддерживает push.");return navigator.serviceWorker.register(new URL("sw.js",document.baseURI).href,{scope:new URL("./",document.baseURI).pathname})}
+async function pushFunctionRequest(payload){const r=await supabaseClient.functions.invoke("web-push",{body:payload});if(r.error)throw r.error;if(r.data&&r.data.error)throw new Error(r.data.error);return r.data}
+async function refreshPushStatus(){const status=$("pushNotificationStatus"),button=$("enablePushNotifications");if(!status||!button)return;if(!("Notification"in window)||!("serviceWorker"in navigator)||!("PushManager"in window)){status.textContent="Этот браузер не поддерживает push.";button.disabled=true;return}if(Notification.permission==="denied"){status.textContent="Уведомления заблокированы в настройках браузера.";button.disabled=true;return}const reg=await navigator.serviceWorker.getRegistration(new URL("./",document.baseURI).pathname);const sub=reg?await reg.pushManager.getSubscription():null;status.textContent=sub?"Push включён на этом устройстве.":"Push выключен на этом устройстве.";button.textContent=sub?"Отключить push-уведомления":"Включить push-уведомления";button.disabled=false}
+$("enablePushNotifications").onclick=async()=>{const status=$("pushNotificationStatus"),button=$("enablePushNotifications");button.disabled=true;try{const reg=await getPushRegistration(),existing=await reg.pushManager.getSubscription();if(existing){await pushFunctionRequest({action:"unsubscribe",endpoint:existing.endpoint});await existing.unsubscribe();status.textContent="Push отключён на этом устройстве.";button.textContent="Включить push-уведомления"}else{const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();if(permission!=="granted")throw new Error("Разрешение на уведомления не получено.");const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushBase64ToBytes(PUSH_VAPID_PUBLIC_KEY)});await pushFunctionRequest({action:"subscribe",subscription:sub.toJSON()});status.textContent="Push включён на этом устройстве.";button.textContent="Отключить push-уведомления"}}catch(e){status.textContent=e.message||"Не удалось настроить push."}finally{button.disabled=false}};
 document.querySelectorAll(".settings-section-back").forEach(button=>button.onclick=()=>openSettingsSection("Hub"));
 $("settingsDeleteAccount").onclick=()=>{
  const u=currentUser();
