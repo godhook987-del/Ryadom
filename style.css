@@ -2974,7 +2974,7 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
 
 
 /* Portrait phone only: permanent two-column messenger, dialog list left and active chat right. */
-@media (max-width:700px) and (orientation:portrait) and (hover:none){
+@media (max-width:1000px) and (hover:none){
  #messagesPage:not(.hidden){
   position:fixed!important;inset:58px 0 calc(76px + env(safe-area-inset-bottom)) 0!important;
   display:flex!important;flex-direction:column!important;
