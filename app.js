@@ -806,12 +806,11 @@ function renderMessagesPage(){
    const viewer=document.createElement("div");
    viewer.className="photo-viewer";
    viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Просмотр изображения из сообщения");
-   viewer.innerHTML='<button type="button" class="photo-viewer-close" aria-label="Закрыть">×</button><div class="photo-viewer-stage"><img alt="Изображение из сообщения"></div>';
+   viewer.innerHTML='<button type="button" class="photo-viewer-close" aria-label="Закрыть" style="position:fixed;top:calc(env(safe-area-inset-top, 0px) + 12px);right:12px;z-index:10002;width:46px;height:46px;display:grid;place-items:center;border:2px solid #fff;border-radius:50%;background:#26332f;color:#fff;font-size:32px;line-height:1;cursor:pointer;pointer-events:auto">×</button><div class="photo-viewer-stage"><img alt="Изображение из сообщения"></div>';
    viewer.querySelector("img").src=imageUrl;
    const close=()=>{viewer.remove();document.body.classList.remove("photo-viewer-open");document.removeEventListener("keydown",viewerKeyHandler)};
    const viewerKeyHandler=event=>{if(event.key==="Escape")close()};
-   viewer.querySelector(".photo-viewer-close").addEventListener("click",close);
-   viewer.addEventListener("click",event=>{if(event.target===viewer)close()});
+   viewer.addEventListener("click",event=>{const closeButton=event.target.closest?.(".photo-viewer-close");if(closeButton){event.preventDefault();event.stopPropagation();close();return}if(event.target===viewer)close()},true);
    document.addEventListener("keydown",viewerKeyHandler);
    document.body.appendChild(viewer);document.body.classList.add("photo-viewer-open");
   }));
