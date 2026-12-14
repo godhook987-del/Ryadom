@@ -1614,6 +1614,7 @@ if(listingId){
 async function initializeSupabaseAuth(){
  // Сохраняем открытый раздел: мобильный браузер может перезагрузить вкладку при повороте.
  const savedPage=sessionStorage.getItem("ryadom_last_page")||"home";
+ const isMobileDevice=window.matchMedia("(hover: none) and (pointer: coarse)").matches;
  document.documentElement.classList.remove("restore-account-page");
  $("wrap")?.classList.remove("subpage-hidden");
  ["profilePage","settingsPage","messagesPage","notificationsPage"].forEach(id=>$(id)?.classList.add("hidden"));
@@ -1626,7 +1627,7 @@ async function initializeSupabaseAuth(){
   document.documentElement.classList.remove("auth-profile-pending");
   // Mobile only: open a directly linked listing before waiting for chats/moderator data.
   let listingRestoredEarly=false;
-  if(listingId && window.matchMedia("(max-width:700px)").matches){
+  if(listingId && isMobileDevice){
    try{
     const {data:earlyRow,error:earlyError}=await supabaseClient.from("listings").select("*").eq("id",listingId).maybeSingle();
     if(earlyError)throw earlyError;
@@ -1648,7 +1649,7 @@ async function initializeSupabaseAuth(){
   sessionStorage.setItem("ryadom_view_orientation",window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait");
   document.documentElement.classList.remove('restore-account-page');
   // На ПК открываем сохранённый раздел сразу после проверки сессии, не ожидая фоновой загрузки данных.
-  if(window.matchMedia("(min-width:701px)").matches&&!listingId){
+  if(!isMobileDevice&&!listingId){
    switch(savedPage){
     case "profile":openAccount();break;
     case "settings":showSettingsPage();break;
@@ -1699,7 +1700,7 @@ async function initializeSupabaseAuth(){
   }
   if(linkedListing)showDetails(linkedListing);
   else showHomePage();
- }else if(!window.matchMedia("(min-width:701px)").matches){
+ }else if(isMobileDevice){
   switch(savedPage){
    case "profile":openAccount();break;
    case "settings":showSettingsPage();break;
