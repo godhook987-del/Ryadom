@@ -26,10 +26,6 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css?v=email-security-cooldown-20261214-02">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="theme.css?v=20261215">
 </head>
 <body>
   <header class="topbar">
@@ -49,19 +45,6 @@
   </header>
 
   <main class="wrap" id="wrap">
-    <section class="category-panel" aria-label="Категории объявлений">
-      <div class="category-panel-head"><div><h2>Категории</h2><p>Выбери, что хочешь найти</p></div><span class="category-hint">Нажми на раздел</span></div>
-      <div class="categories">
-      <button class="category active" data-category="Все"><span class="category-icon">⌕</span><span>Все объявления</span></button>
-      <button class="category" data-category="Электроника" aria-expanded="false"><span class="category-icon">▤</span><span>Электроника</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Для дома"><span class="category-icon">⌂</span><span>Для дома</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Одежда"><span class="category-icon">♧</span><span>Одежда</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Транспорт"><span class="category-icon">➤</span><span>Транспорт</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Услуги"><span class="category-icon">✳</span><span>Услуги</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Другое"><span class="category-icon">•••</span><span>Другое</span><span class="category-chevron">⌄</span></button>
-      </div>
-      <div class="subcategory-panel hidden" id="electronicsSubcategories" aria-label="Подразделы выбранной категории"></div>
-    </section>
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">ДОСКА ОБЪЯВЛЕНИЙ ЧУВАШИИ</p>
@@ -103,7 +86,19 @@
       <button class="tab" data-view="mine" id="mineTab">Мои объявления</button>
     </nav>
 
-    
+    <section class="category-panel" aria-label="Категории объявлений">
+      <div class="category-panel-head"><div><h2>Категории</h2><p>Выбери, что хочешь найти</p></div><span class="category-hint">Нажми на раздел</span></div>
+      <div class="categories">
+      <button class="category active" data-category="Все"><span class="category-icon">⌕</span><span>Все объявления</span></button>
+      <button class="category" data-category="Электроника" aria-expanded="false"><span class="category-icon">▤</span><span>Электроника</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Для дома"><span class="category-icon">⌂</span><span>Для дома</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Одежда"><span class="category-icon">♧</span><span>Одежда</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Транспорт"><span class="category-icon">➤</span><span>Транспорт</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Услуги"><span class="category-icon">✳</span><span>Услуги</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Другое"><span class="category-icon">•••</span><span>Другое</span><span class="category-chevron">⌄</span></button>
+      </div>
+      <div class="subcategory-panel hidden" id="electronicsSubcategories" aria-label="Подразделы выбранной категории"></div>
+    </section>
 
     <div class="section-heading">
       <h2 id="listTitle">Свежие объявления</h2>
@@ -203,12 +198,12 @@
 
   <footer>Рядом Чувашия <span>·</span> Фото панорамы Чебоксар: Francesco Piraneo G. / <a href="https://commons.wikimedia.org/wiki/File:Cheboksary-Landscape_at_afternoon.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></footer>
   <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Главное меню">
-<button class="mobile-nav-item active" id="navHome" type="button" aria-label="Главная"><span class="mobile-nav-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><small>Главная</small></button>
-<button class="mobile-nav-item" id="navFavorites" type="button" aria-label="Избранное"><span class="mobile-nav-icon"><svg viewBox="0 0 24 24"><path d="M20.8 8.8c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.8 4.8 0 0 1 12 6.1a4.8 4.8 0 0 1 8.8 2.7Z"/></svg></span><small>Избранное</small></button>
-<button class="mobile-nav-item" id="navMessages" type="button" aria-label="Чаты"><span class="mobile-nav-icon"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg></span><span id="navMessageCount" class="nav-message-count hidden">0</span><small>Чаты</small></button>
-<button class="mobile-nav-item" id="navProfile" type="button" aria-label="Профиль"><span class="mobile-nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></span><small>Профиль</small></button>
-<button class="mobile-nav-item mobile-nav-create" id="navCreate" type="button" aria-label="Создать объявление"><span class="mobile-create-icon">＋</span><small>Создать</small></button>
-<button class="mobile-nav-item" id="navSettings" type="button" aria-label="Настройки"><span class="mobile-nav-icon" id="navSettingsIcon">⚙</span><small id="navSettingsLabel">Настройки</small></button></nav>
+    <button class="mobile-nav-item active" id="navHome" type="button" aria-label="Домой"><span class="mobile-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><small>Домой</small></button>
+    <button class="mobile-nav-item" id="navMessages" type="button" aria-label="Сообщения"><span class="mobile-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg></span><span id="navMessageCount" class="nav-message-count hidden">0</span><small>Сообщения</small></button>
+    <button class="mobile-nav-item mobile-nav-create" id="navCreate" type="button" aria-label="Создать объявление"><span class="mobile-create-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><small>Создать</small></button>
+    <button class="mobile-nav-item" id="navProfile" type="button" aria-label="Профиль"><span class="mobile-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></span><small>Профиль</small></button>
+    <button class="mobile-nav-item" id="navSettings" type="button" aria-label="Войти"><span class="mobile-nav-icon" id="navSettingsIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H5v18h8"/><path d="M10 12h11m-4-4 4 4-4 4"/></svg></span><small id="navSettingsLabel">Войти</small></button>
+  </nav>
 
   <div class="modal hidden" id="formModal">
     <div class="modal-card">
@@ -303,6 +298,5 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js?v=email-security-cooldown-20261214-02"></script>
-  <script src="theme.js?v=20261215"></script>
 </body>
 </html>

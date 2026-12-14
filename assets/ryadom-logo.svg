@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 100" role="img" aria-labelledby="title desc">
-<title id="title">Рядом Чувашия</title><desc id="desc">Красный чувашский геометрический орнамент с золотым солнцем и надписью Рядом Чувашия морской волной</desc>
-<g fill="none" stroke="#C8102E" stroke-width="7" stroke-linejoin="miter" stroke-linecap="square">
-<path d="M47 22 61 36 47 50 33 36Z M47 50 61 64 47 78 33 64Z"/>
-<path d="M19 50 33 36 47 50 33 64Z M75 50 61 36 47 50 61 64Z M47 36 61 50 47 64 33 50Z"/>
-<path d="M33 36 20 23 10 34 23 47 M61 36 74 23 84 34 71 47 M33 64 20 77 10 66 23 53 M61 64 74 77 84 66 71 53"/>
-<path d="M47 50 47 86 M33 50 19 50 M61 50 75 50"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 327" role="img" aria-labelledby="title desc">
+<title id="title">Рядом</title><desc id="desc">Знак места с чувашским орнаментом и надписью Рядом</desc>
+<g stroke-linejoin="round">
+<path d="M170 8C92 8 34 66 34 142c0 52 34 91 136 181 102-90 136-129 136-181C306 66 248 8 170 8Z" fill="none" stroke="#087D78" stroke-width="36"/>
+<path d="M170 46 188 68 215 68 198 88 205 114 170 99 135 114 142 88 125 68 152 68Z" fill="#F6B900"/>
+<path d="M170 125 126 165 147 187 170 166 193 187 214 165Z" fill="none" stroke="#E52320" stroke-width="18" stroke-linecap="square"/>
+<path d="M170 164v103M170 198l-37-35m37 35 37-35M133 163l-18 17 18 18m74-35 18 17-18 18" fill="none" stroke="#E52320" stroke-width="15" stroke-linecap="square"/>
+<path d="M23 263 70 240 122 285 170 252 218 285 270 240 317 263" fill="none" stroke="#E52320" stroke-width="20"/>
+<path d="M220 273c90-39 177-52 274-52h640" fill="none" stroke="#F6B900" stroke-width="17" stroke-linecap="round"/>
 </g>
-<path d="M47 3 52 10 60 10 55 17 58 25 47 21 36 25 39 17 34 10 42 10Z" fill="#F6B900"/>
-<path d="M99 13v74" stroke="#DDE7E9" stroke-width="2"/>
-<text x="116" y="52" font-family="Arial,Helvetica,sans-serif" font-size="39" font-weight="800" letter-spacing="-1.8" fill="#087D78">Рядом</text>
-<text x="117" y="81" font-family="Arial,Helvetica,sans-serif" font-size="22" font-weight="700" letter-spacing="-.3" fill="#087D78">Чувашия</text></svg>
+<text x="340" y="215" font-family="Arial,Helvetica,sans-serif" font-size="190" font-weight="800" letter-spacing="-11" fill="#087D78">Рядом</text>
+</svg>
