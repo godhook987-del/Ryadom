@@ -1687,7 +1687,7 @@ async function initializeSupabaseAuth(){
    default:showHomePage();break;
   }
  }
- document.documentElement.classList.remove("restore-subpage-pending","restore-desktop-subpage-pending","restore-desktop-listing-pending");
+ document.documentElement.classList.remove("restore-subpage-pending","restore-desktop-subpage-pending","restore-desktop-listing-pending","restore-listing-pending");
 }
 // Не меняем открытый раздел при восстановлении вкладки или повороте экрана.
 initializeSupabaseAuth();
