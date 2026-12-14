@@ -3093,3 +3093,45 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
 
 /* Voice hold gesture: prevent browser scroll/selection while pressing mic */
 .messages-conversation .chat-composer #chatVoiceButton{touch-action:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+
+
+/* v11.16 — форма отзыва: прокрутка и доступная кнопка на мобильных */
+.chat-review-form{
+ min-height:0;
+ max-height:calc(100vh - 190px);
+ overflow-y:auto;
+ overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;
+ padding-bottom:18px;
+}
+.chat-review-form .owner-actions{
+ position:sticky;
+ bottom:-18px;
+ z-index:2;
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ margin:12px -16px -18px;
+ padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+ background:rgba(255,255,255,.98);
+ border-top:1px solid #e9eeeb;
+}
+@media(max-width:700px){
+ .chat-review-form{
+  flex:0 1 auto;
+  max-height:calc(100dvh - 205px - env(safe-area-inset-bottom));
+  margin-bottom:12px;
+  padding-bottom:18px;
+  scroll-padding-bottom:24px;
+ }
+ .chat-review-form .owner-actions{
+  bottom:-18px;
+  margin-left:-16px;
+  margin-right:-16px;
+  padding-bottom:calc(14px + env(safe-area-inset-bottom));
+ }
+ .chat-review-form .owner-actions button{
+  min-height:44px;
+  flex:1 1 150px;
+ }
+}
