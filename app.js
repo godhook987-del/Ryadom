@@ -1223,6 +1223,7 @@ function openAccount(){
      detailReturnState={view:"mine",category:"Все",subcategory:"",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"};
      history.pushState(null,"",location.pathname+location.search+"#"+params.toString());
      if(window.matchMedia("(max-width:700px)").matches){$("profilePage").classList.add("hidden");}
+     $("wrap").classList.remove("subpage-hidden");
      showDetails(item);
     };
    }else{
