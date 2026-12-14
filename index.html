@@ -7,32 +7,14 @@
   <title>Рядом — объявления</title>
   <script>
     document.documentElement.classList.add("auth-profile-pending");
-    // Возвращаем каталог, если браузер восстановил старую страницу из памяти
-    // после переключения режима «Версия для ПК» или поворота экрана.
-    function restoreHomeCatalogIfNoSubpageIsOpen() {
-      var main = document.getElementById("wrap");
-      if (!main) return;
-      var desktopModeOnTouch = window.matchMedia("(min-width: 701px) and (pointer: coarse)").matches;
-      var subpages = ["profilePage", "settingsPage", "messagesPage", "notificationsPage"];
-      if (desktopModeOnTouch) {
-        subpages.forEach(function(id) {
-          var page = document.getElementById(id);
-          if (page) page.classList.add("hidden");
-        });
-        document.body.classList.remove("messages-open");
-        main.classList.remove("subpage-hidden");
-        return;
+    // На мобильном скрываем каталог до восстановления последнего открытого раздела.
+    (function () {
+      var page = sessionStorage.getItem("ryadom_last_page") || "home";
+      if (window.matchMedia("(max-width:700px)").matches &&
+          ["profile", "settings", "messages", "notifications", "create"].includes(page)) {
+        document.documentElement.classList.add("restore-subpage-pending");
       }
-      var anotherPageIsOpen = subpages.some(function(id) {
-        var page = document.getElementById(id);
-        return page && !page.classList.contains("hidden");
-      });
-      if (!anotherPageIsOpen) main.classList.remove("subpage-hidden");
-    }
-    window.addEventListener("pageshow", restoreHomeCatalogIfNoSubpageIsOpen);
-    window.addEventListener("resize", restoreHomeCatalogIfNoSubpageIsOpen);
-    window.addEventListener("orientationchange", restoreHomeCatalogIfNoSubpageIsOpen);
-    document.addEventListener("DOMContentLoaded", restoreHomeCatalogIfNoSubpageIsOpen, { once: true });
+    })();
   </script>
   <link rel="stylesheet" href="style.css?v=landscape-inbox-pane-fix-20261214-08">
 </head>
