@@ -3034,3 +3034,19 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
 .conversation-profile-copy{display:grid;gap:4px;min-width:0}
 .conversation-profile-copy b{font-size:14px;color:#171717}
 .conversation-profile-copy small{font-size:11px;color:#888}
+
+
+/* Mobile only: center the conversation-delete dialog, never dock it at the bottom. */
+@media(max-width:700px){
+ body>.conversation-delete-backdrop{
+  position:fixed!important;inset:0!important;z-index:2147483647!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:20px 14px calc(20px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;
+ }
+ body>.conversation-delete-backdrop .conversation-delete-card{
+  width:min(100%,360px)!important;max-width:360px!important;
+  max-height:calc(100dvh - 40px - env(safe-area-inset-bottom))!important;
+  margin:auto!important;overflow-y:auto!important;border-radius:20px!important;
+ }
+}
