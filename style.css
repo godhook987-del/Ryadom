@@ -3078,3 +3078,6 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
  user-select:none!important;
  -webkit-touch-callout:none!important;
 }
+
+/* Voice hold gesture: prevent browser scroll/selection while pressing mic */
+.messages-conversation .chat-composer #chatVoiceButton{touch-action:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
