@@ -1667,8 +1667,17 @@ async function initializeSupabaseAuth(){
  render();updateMessageCount();
  // Восстанавливаем последний раздел после перезагрузки мобильной вкладки.
  if(listingId){
-  const linkedListing=listings.find(x=>String(x.id)===listingId);
+  let linkedListing=listings.find(x=>String(x.id)===listingId);
+  if(!linkedListing){
+   const {data:linkedRow,error:linkedError}=await supabaseClient.from("listings").select("*").eq("id",listingId).maybeSingle();
+   if(linkedError)console.error("Listing restore failed:",linkedError);
+   if(linkedRow){
+    linkedListing=listingFromRow(linkedRow);
+    listings.push(linkedListing);
+   }
+  }
   if(linkedListing)showDetails(linkedListing);
+  else showHomePage();
  }else if(!window.matchMedia("(min-width:701px)").matches){
   switch(savedPage){
    case "profile":openAccount();break;
@@ -1678,7 +1687,7 @@ async function initializeSupabaseAuth(){
    default:showHomePage();break;
   }
  }
- document.documentElement.classList.remove("restore-subpage-pending","restore-desktop-subpage-pending");
+ document.documentElement.classList.remove("restore-subpage-pending","restore-desktop-subpage-pending","restore-desktop-listing-pending");
 }
 // Не меняем открытый раздел при восстановлении вкладки или повороте экрана.
 initializeSupabaseAuth();
