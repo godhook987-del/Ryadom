@@ -1384,10 +1384,12 @@ async function openPublicProfile(profileId,returnToChat=false){
   content.innerHTML='<button class="profile-back" id="publicProfileBack" type="button">← К объявлению</button><p class="eyebrow">ПРОФИЛЬ ПРОДАВЦА</p><div class="profile-head profile-view-head"><div class="avatar avatar-empty">'+escapeHtml(name.charAt(0).toUpperCase())+'</div><div class="profile-view-title"><h2>'+escapeHtml(name)+'</h2></div></div><div class="public-profile-rating"><span class="public-profile-stars">☆ ☆ ☆ ☆ ☆</span><b>Пока нет оценок</b><small>Отзывы появятся после завершённых сделок.</small></div><div class="profile-tabs public-profile-tabs" role="tablist" aria-label="Разделы профиля продавца"><button class="profile-tab active" id="publicReviewsTab" type="button" role="tab" aria-selected="true">Отзывы</button><button class="profile-tab" id="publicListingsTab" type="button" role="tab" aria-selected="false">Объявления <span>'+publicListings.length+'</span></button></div><div id="publicProfileTabContent"><div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>У этого пользователя ещё нет отзывов.</p></div></div><div class="public-profile-actions"><button class="danger full" id="reportPublicUser" type="button">Пожаловаться на пользователя</button></div>';
   $("publicProfileBack").onclick=backToListing;
   const reviewsTab=$("publicReviewsTab"),listingsTab=$("publicListingsTab"),tabContent=$("publicProfileTabContent");
+  const publicRatingBox=content.querySelector(".public-profile-rating");
+  loadProfileReviews(profileId,tabContent,publicRatingBox);
   const activateTab=showListings=>{
    reviewsTab.classList.toggle("active",!showListings);reviewsTab.setAttribute("aria-selected",String(!showListings));
    listingsTab.classList.toggle("active",showListings);listingsTab.setAttribute("aria-selected",String(showListings));
-   if(!showListings){tabContent.innerHTML='<div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>У этого пользователя ещё нет отзывов.</p></div>';return;}
+   if(!showListings){loadProfileReviews(profileId,tabContent,publicRatingBox);return;}
    if(!publicListings.length){tabContent.innerHTML='<div class="profile-section profile-empty-state"><b>Пока нет объявлений</b><p>У пользователя нет опубликованных объявлений.</p></div>';return;}
    tabContent.innerHTML='<div class="profile-listings">'+publicListings.map(item=>'<article class="profile-listing-card"><div class="profile-listing-image">'+(item.photo?'<img src="'+escapeHtml(item.photo)+'" alt="">':'<span>Фото нет</span>')+'</div><div class="profile-listing-info"><b>'+escapeHtml(item.title||"Без названия")+'</b><strong>'+money(item.price)+'</strong><small>'+escapeHtml(item.city||"")+'</small><button class="secondary profile-open-listing" type="button" data-public-listing="'+escapeHtml(String(item.id))+'">Открыть объявление</button></div></article>').join("")+'</div>';
    tabContent.querySelectorAll("[data-public-listing]").forEach(button=>button.onclick=()=>{
@@ -1418,6 +1420,36 @@ async function openPublicProfile(profileId,returnToChat=false){
   $("publicProfileBack").onclick=backToListing;
  }
 }
+
+async function loadProfileReviews(userId,target,ratingBox){
+ if(!target)return;
+ target.innerHTML='<div class="profile-section profile-empty-state"><b>Загружаем отзывы…</b></div>';
+ try{
+  const {data:reviews,error}=await supabaseClient.from("reviews").select("id,reviewer_id,rating,comment,created_at,deal_status").eq("reviewed_user_id",userId).order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  const rows=reviews||[];
+  if(ratingBox){
+   const avg=rows.length?rows.reduce((sum,r)=>sum+Number(r.rating||0),0)/rows.length:0;
+   ratingBox.innerHTML=rows.length?'<span class="public-profile-stars">'+("★".repeat(Math.round(avg))+'☆'.repeat(5-Math.round(avg)))+'</span><b>'+avg.toFixed(1).replace(".",",")+' · '+rows.length+' '+(rows.length===1?"отзыв":rows.length<5?"отзыва":"отзывов")+'</b><small>Средняя оценка покупателей</small>':'<span class="public-profile-stars">☆ ☆ ☆ ☆ ☆</span><b>Пока нет оценок</b><small>Отзывы появятся после завершённых сделок.</small>';
+  }
+  if(!rows.length){
+   target.innerHTML='<div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>У этого пользователя ещё нет отзывов.</p></div>';return;
+  }
+  const ids=[...new Set(rows.map(r=>r.reviewer_id).filter(Boolean))];
+  const {data:profiles,error:profilesError}=ids.length?await supabaseClient.from("profiles").select("id,display_name").in("id",ids):{data:[],error:null};
+  if(profilesError)console.warn("Review author names:",profilesError.message);
+  const names=new Map((profiles||[]).map(p=>[p.id,p.display_name]));
+  target.innerHTML='<div class="profile-reviews-list">'+rows.map(r=>{
+   const author=String(names.get(r.reviewer_id)||"Покупатель").trim()||"Покупатель";
+   const date=r.created_at?new Date(r.created_at).toLocaleDateString("ru-RU"):"";
+   return '<article class="profile-section profile-review-card"><div class="report-card-head"><b>'+escapeHtml(author)+'</b><span class="public-profile-stars">'+("★".repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))+'☆'.repeat(5-Math.max(0,Math.min(5,Number(r.rating)||0))))+'</span></div><p>'+escapeHtml(r.comment||"")+'</p><small class="muted">'+escapeHtml(date)+'</small></article>';
+  }).join("")+'</div>';
+ }catch(err){
+  console.error("Profile reviews load failed:",err);
+  target.innerHTML='<div class="profile-section"><p class="form-error">Не удалось загрузить отзывы: '+escapeHtml(err.message||"ошибка")+'</p></div>';
+ }
+}
+
 function openAccount(){
  sessionStorage.setItem('ryadom_last_page','profile');
  $("wrap").classList.add("subpage-hidden");
@@ -1457,6 +1489,7 @@ function openAccount(){
    ${isModerator?`<div class="profile-section"><h3>Инструменты модератора</h3><button class="primary full" id="goModeration">Модерация объявлений</button><button class="secondary full" id="goReports">Жалобы</button><button class="secondary full" id="goReviewModeration">Проверка отзывов</button></div>`:""}
    <button class="secondary full" id="logout">Выйти из аккаунта</button>
    <p class="form-error" id="profileError" role="status"></p>`;
+  loadProfileReviews(u.id,$("profileTabContent"),$("accountContent").querySelector(".public-profile-rating"));
   const tabButtons=[$("profileTabReviews"),$("profileTabListings"),$("profileTabInfo")];
   const setProfileTab=tab=>{
    tabButtons.forEach((b,i)=>{b.classList.toggle("active",i===tab);b.setAttribute("aria-selected",String(i===tab))});
@@ -1501,7 +1534,7 @@ function openAccount(){
      showDetails(item);
     };
    }else{
-    content.innerHTML='<div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>Здесь будут отображаться отзывы других пользователей после завершённых сделок.</p></div>';
+    loadProfileReviews(u.id,content,$("accountContent").querySelector(".public-profile-rating"));
    }
   };
   $("profileTabReviews").onclick=()=>setProfileTab(0);
