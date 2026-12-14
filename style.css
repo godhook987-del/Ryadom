@@ -3373,7 +3373,7 @@ footer a:hover{text-decoration:underline}
 }
 .hero .hero-copy > * { visibility: hidden !important; }
 .hero .hero-cta {
-  visibility: hidden !important;
+  visibility: visible !important;
   pointer-events: auto !important;
   position: absolute !important;
   left: 3.8% !important;
