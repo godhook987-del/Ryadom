@@ -2971,3 +2971,138 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
  }
  #messagesPage .messages-conversation .small-note{display:none!important}
 }
+
+
+/* Portrait phone only: permanent two-column messenger, dialog list left and active chat right. */
+@media (max-width:700px) and (orientation:portrait) and (hover:none){
+ #messagesPage:not(.hidden){
+  position:fixed!important;inset:58px 0 calc(76px + env(safe-area-inset-bottom)) 0!important;
+  display:flex!important;flex-direction:column!important;
+  width:100vw!important;height:auto!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  background:#f6f7f5!important;box-sizing:border-box!important;
+ }
+ #messagesPage .messages-top{display:none!important}
+ #messagesPage .messages-workspace,
+ #messagesPage .messages-workspace.inbox-mode,
+ #messagesPage .messages-workspace.chat-active{
+  display:grid!important;grid-template-columns:40% minmax(0,60%)!important;
+  grid-template-rows:minmax(0,1fr)!important;gap:0!important;
+  flex:1 1 0!important;width:100%!important;height:100%!important;
+  min-height:0!important;max-height:none!important;max-width:none!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+ }
+ #messagesPage .messages-sidebar,
+ #messagesPage .messages-workspace.chat-active .messages-sidebar{
+  display:flex!important;grid-column:1!important;grid-row:1!important;
+  flex-direction:column!important;width:100%!important;height:100%!important;
+  min-width:0!important;min-height:0!important;max-height:none!important;
+  border:0!important;border-right:1px solid #e4eae5!important;
+  border-radius:0!important;box-shadow:none!important;overflow:hidden!important;
+ }
+ #messagesPage .messages-tools{
+  display:block!important;position:relative!important;top:auto!important;
+  flex:0 0 auto!important;min-height:0!important;margin:0!important;
+  padding:6px!important;background:#fff!important;border-bottom:1px solid #edf0ed!important;
+ }
+ #messagesPage .messages-tools input{
+  display:block!important;width:100%!important;min-width:0!important;
+  height:32px!important;margin:0!important;padding:0 7px!important;
+  font-size:11px!important;box-sizing:border-box!important;
+ }
+ #messagesPage .message-filters,
+ #messagesPage .messages-sidebar-title{display:none!important}
+ #messagesPage .chat-list{
+  display:block!important;flex:1 1 0!important;width:100%!important;
+  min-width:0!important;min-height:0!important;height:auto!important;
+  max-height:none!important;margin:0!important;padding:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ }
+ #messagesPage .chat-preview-wrap{display:flex!important;min-height:58px!important}
+ #messagesPage .messages-sidebar .chat-preview{
+  display:flex!important;gap:5px!important;min-width:0!important;
+  padding:7px 4px!important;align-items:center!important;
+ }
+ #messagesPage .messages-sidebar .chat-avatar{
+  flex:0 0 25px!important;width:25px!important;height:25px!important;
+  border-radius:8px!important;font-size:11px!important;
+ }
+ #messagesPage .messages-sidebar .chat-preview-main{min-width:0!important;gap:2px!important}
+ #messagesPage .messages-sidebar .chat-preview-main b{font-size:10px!important;line-height:1.2!important}
+ #messagesPage .messages-sidebar .chat-preview-main small,
+ #messagesPage .messages-sidebar .chat-preview-main span{
+  display:block!important;max-width:100%!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  font-size:9px!important;line-height:1.2!important;
+ }
+ #messagesPage .messages-sidebar .chat-preview-side{display:none!important}
+ #messagesPage .chat-delete-trigger{flex:0 0 19px!important;width:19px!important;min-width:19px!important;font-size:10px!important}
+ #messagesPage .messages-conversation,
+ #messagesPage .messages-workspace.chat-active .messages-conversation,
+ #messagesPage .messages-workspace:not(.chat-active) .messages-conversation{
+  display:flex!important;grid-column:2!important;grid-row:1!important;
+  flex-direction:column!important;width:100%!important;height:100%!important;
+  min-width:0!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:0 6px 6px!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  background:#fff!important;overflow:hidden!important;
+ }
+ #messagesPage .conversation-placeholder{display:none!important}
+ #messagesPage .messages-conversation .conversation-head{
+  display:flex!important;flex:0 0 43px!important;min-height:43px!important;
+  height:43px!important;gap:5px!important;padding:4px 0!important;
+  overflow:hidden!important;
+ }
+ #messagesPage .messages-conversation .back-to-dialogs{display:none!important}
+ #messagesPage .messages-conversation .conversation-head .chat-avatar{
+  flex:0 0 28px!important;width:28px!important;height:28px!important;
+  border-radius:8px!important;font-size:12px!important;
+ }
+ #messagesPage .messages-conversation .conversation-head>div:last-child{min-width:0!important;gap:2px!important}
+ #messagesPage .messages-conversation .conversation-head b{
+  display:block!important;max-width:100%!important;font-size:11px!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ }
+ #messagesPage .messages-conversation .conversation-head small{
+  display:block!important;max-width:100%!important;font-size:9px!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ }
+ #messagesPage .messages-conversation .conversation-listing,
+ #messagesPage .messages-conversation .small-note{display:none!important}
+ #messagesPage .messages-conversation .chat-thread{
+  display:flex!important;flex:1 1 0!important;min-width:0!important;min-height:0!important;
+  width:100%!important;height:auto!important;max-height:none!important;
+  margin:4px 0 0!important;padding:6px!important;gap:5px!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ }
+ #messagesPage .messages-conversation .chat-bubble{
+  max-width:95%!important;padding:6px 7px!important;
+  font-size:10px!important;line-height:1.35!important;overflow-wrap:anywhere!important;
+ }
+ #messagesPage .messages-conversation .chat-bubble small{font-size:8px!important}
+ #messagesPage .messages-conversation .chat-form{
+  display:flex!important;flex:0 0 auto!important;min-width:0!important;
+  margin:5px 0 0!important;padding:0!important;gap:0!important;
+ }
+ #messagesPage .messages-conversation .chat-composer{
+  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
+  gap:3px!important;width:100%!important;min-width:0!important;min-height:34px!important;
+ }
+ #messagesPage .messages-conversation .chat-composer #chatInputPage{
+  flex:1 1 0!important;width:0!important;min-width:0!important;
+  height:34px!important;min-height:34px!important;padding:0 5px!important;
+  font-size:10px!important;
+ }
+ #messagesPage .messages-conversation .chat-composer .chat-attach-button,
+ #messagesPage .messages-conversation .chat-composer #chatVoiceButton{
+  flex:0 0 27px!important;width:27px!important;min-width:27px!important;
+  height:30px!important;min-height:30px!important;padding:3px!important;
+ }
+ #messagesPage .messages-conversation .chat-composer button[type="submit"]{
+  flex:0 0 auto!important;width:auto!important;min-width:0!important;
+  height:30px!important;min-height:30px!important;padding:0 5px!important;
+  font-size:9px!important;white-space:nowrap!important;
+ }
+}
