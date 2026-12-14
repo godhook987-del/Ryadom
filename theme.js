@@ -13,7 +13,7 @@
     heart: '<svg viewBox="0 0 24 24"><path d="M12 20.3S4.6 15.6 4.6 10.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.4 3.2c0 5.2-7.4 9.9-7.4 9.9z"/></svg>'
   };
 
-  var CITIES = ["Чебоксары", "Новочебоксарск", "Канаш", "Шумерля", "Алатырь", "Цивильск"];
+  var CITIES = ["Алатырь", "Канаш", "Козловка", "Мариинский Посад", "Новочебоксарск", "Цивильск", "Чебоксары", "Шумерля", "Ядрин"];
 
   function buildCity() {
     var topbar = document.querySelector(".topbar");
@@ -42,22 +42,53 @@
       b.setAttribute("role", "option");
       b.textContent = city;
       b.addEventListener("click", function () {
-        wrap.querySelector(".ryadom-city-label").textContent = city;
         menu.hidden = true;
         btn.setAttribute("aria-expanded", "false");
         var select = document.getElementById("cityFilter");
         if (select) {
-          var match = Array.prototype.slice.call(select.options).filter(function (o) {
-            return o.value === city || o.textContent.trim() === city;
-          })[0];
-          if (match) {
-            select.value = match.value;
-            select.dispatchEvent(new Event("change", { bubbles: true }));
-          }
+          select.value = city;
+          select.dispatchEvent(new Event("change", { bubbles: true }));
         }
+        wrap.querySelector(".ryadom-city-label").textContent = city;
       });
       li.appendChild(b);
       menu.appendChild(li);
+    });
+
+    var customLi = document.createElement("li");
+    var customButton = document.createElement("button");
+    customButton.type = "button";
+    customButton.setAttribute("role", "option");
+    customButton.textContent = "Другое село или деревня…";
+    customButton.addEventListener("click", function () {
+      menu.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      var select = document.getElementById("cityFilter");
+      if (select) {
+        select.value = "__custom__";
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      wrap.querySelector(".ryadom-city-label").textContent = "Своё село";
+      var customInput = document.getElementById("customCityFilter");
+      if (customInput) customInput.focus();
+    });
+    customLi.appendChild(customButton);
+    menu.appendChild(customLi);
+
+    var citySelect = document.getElementById("cityFilter");
+    if (citySelect) {
+      citySelect.addEventListener("change", function () {
+        var label = wrap.querySelector(".ryadom-city-label");
+        if (label) label.textContent = citySelect.value === "__custom__" ? "Своё село" :
+          (citySelect.value || "Все города");
+      });
+    }
+    var customInputSync = document.getElementById("customCityFilter");
+    if (customInputSync) customInputSync.addEventListener("input", function () {
+      var label = wrap.querySelector(".ryadom-city-label");
+      if (label && citySelect && citySelect.value === "__custom__") {
+        label.textContent = customInputSync.value.trim() || "Своё село";
+      }
     });
 
     btn.addEventListener("click", function (e) {
