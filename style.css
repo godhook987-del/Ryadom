@@ -3185,3 +3185,165 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
   .topbar .post-top{font-size:9px!important;padding:0 5px!important;gap:3px!important}
   .topbar .top-actions{gap:3px!important}
 }
+
+
+/* РЯДОМ ЧУВАШИЯ — утверждённый светлый минималистичный дизайн */
+:root{
+  --yellow:#087D78;
+  --ink:#142832;
+  --muted:#687982;
+  --line:#e4ecee;
+  --surface:#f3f8f8;
+  --brand-teal:#087D78;
+  --brand-teal-dark:#066b67;
+  --brand-soft:#e9f5f4;
+}
+html{scroll-behavior:smooth}
+body{background:#f4f8fa;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+.topbar{
+  min-height:82px;height:auto;padding:10px clamp(18px,3vw,52px);
+  background:rgba(255,255,255,.97);border-bottom:1px solid #e8eff0;
+  box-shadow:0 4px 18px rgba(18,55,62,.045);gap:18px
+}
+.brand{width:218px;height:62px;flex:0 0 218px}
+.top-actions{gap:9px}
+.topbar .post-top{
+  min-height:44px!important;height:44px!important;padding:0 17px!important;
+  border-radius:12px!important;background:var(--brand-teal)!important;
+  color:#fff!important;font-size:13px!important;font-weight:750!important;
+  box-shadow:0 5px 13px rgba(8,125,120,.16)
+}
+.topbar .post-top:hover{background:var(--brand-teal-dark)!important}
+.top-icon-action{border:1px solid #e1ebeb!important;background:#fff!important;color:var(--brand-teal)!important}
+.profile-top-avatar{background:var(--brand-soft)!important;color:var(--brand-teal)!important}
+.wrap{width:100%;max-width:1540px;margin:0 auto;padding:24px clamp(18px,3vw,48px) 48px}
+.hero{
+  position:relative;isolation:isolate;min-height:290px;padding:38px 46px;
+  display:flex;align-items:center;justify-content:flex-start;overflow:hidden;
+  border:1px solid #dcebed;border-radius:20px;
+  background:
+    linear-gradient(90deg,rgba(244,251,252,.98) 0%,rgba(244,251,252,.93) 25%,rgba(244,251,252,.62) 46%,rgba(244,251,252,.04) 76%),
+    url("https://commons.wikimedia.org/wiki/Special:FilePath/Cheboksary-Landscape_at_afternoon.jpg?width=1800") center 52%/cover no-repeat,
+    linear-gradient(120deg,#dff2f2,#b8e0e3);
+  box-shadow:0 8px 26px rgba(30,75,82,.07)
+}
+.hero-copy{position:relative;z-index:1;max-width:440px}
+.hero .eyebrow{color:var(--brand-teal);font-size:10px;letter-spacing:1.6px;font-weight:800;margin:0 0 13px}
+.hero h1{color:#102b38;font-size:clamp(38px,4.2vw,58px);line-height:1.02;letter-spacing:-1.7px;font-weight:800}
+.hero h1 span{color:var(--brand-teal)}
+.hero-note{color:#29434d;font-size:17px;margin:13px 0 18px}
+.hero-cta{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:0 20px;border-radius:24px;background:var(--brand-teal);color:#fff;text-decoration:none;font-size:14px;font-weight:750;box-shadow:0 5px 14px rgba(8,125,120,.2)}
+.hero-cta:hover{background:var(--brand-teal-dark)}
+.hero-cta span{font-size:19px;line-height:1}
+.hero-ornament{position:absolute;right:24px;top:-35px;color:rgba(8,125,120,.13);font-size:210px;line-height:1;pointer-events:none}
+.search-line{
+  height:58px;margin:18px 0 12px;padding:0 18px;gap:12px;
+  border:1px solid #e1ebed;border-radius:15px;background:#fff;
+  box-shadow:0 4px 14px rgba(22,65,72,.045);color:var(--brand-teal)
+}
+.search-line>span{font-size:28px;color:var(--brand-teal)}
+.search-line input{font-size:16px;color:var(--ink)}
+.search-line input::placeholder{color:#829198}
+.filter-toggle{height:38px;border-color:#dce9e9;background:#f6fbfb;color:var(--brand-teal);border-radius:10px}
+.filter-toggle:before{color:var(--brand-teal)}
+.city-strip{margin:0 0 15px;border-color:#e1ebed;border-radius:12px;box-shadow:none;background:#fff}
+#cityFilter{border-color:#e0e9e9;color:#22515a}
+.tabs{margin-top:8px;border-color:#e6edef}
+.tab{color:#73838a}
+.tab.active{color:var(--brand-teal);border-color:var(--brand-teal)}
+.category-panel{padding:16px 18px 15px;border:1px solid #e4edef;border-radius:15px;background:#fff;box-shadow:0 4px 16px rgba(24,62,70,.035)}
+.category-panel-head h2{color:#18343d}
+.category-panel-head p,.category-hint{color:#84949a}
+.categories{gap:9px}
+.category{
+  min-height:48px;padding:9px 12px;border:1px solid #e3eded;border-radius:11px;
+  background:#f9fcfc;color:#344a51;font-size:13px
+}
+.category:hover{border-color:#a8d4d1;background:#f0f9f8}
+.category.active{background:var(--brand-teal);border-color:var(--brand-teal);color:#fff}
+.category-icon{background:#e8f4f3;color:var(--brand-teal)}
+.category.active .category-icon{background:rgba(255,255,255,.18);color:#fff}
+.category.active .category-chevron{color:#fff}
+.subcategory-chip{border-color:#dce9e9;background:#f6fbfb;color:#31545a}
+.subcategory-chip:hover,.subcategory-chip.active{border-color:#9acbc7;background:#e8f5f4;color:#075e5a}
+.section-heading{margin:24px 0 14px}
+.section-heading h2{font-size:25px;letter-spacing:-.6px;color:#142f3a}
+.listings{grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}
+.listing{border:1px solid #e6edef;border-radius:15px;background:#fff;box-shadow:0 3px 13px rgba(25,65,72,.045);transition:transform .18s,box-shadow .18s}
+.listing:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(25,65,72,.09);border-color:#cfe2e2}
+.photo{height:clamp(150px,17vw,220px);background:#edf5f5}
+.listing-body{padding:13px 14px 15px}
+.listing-price{color:var(--brand-teal);font-size:20px}
+.listing-title{color:#20343b;font-size:14px;line-height:1.45}
+.listing-meta{color:#7b8b91}
+.favorite{color:#6b8387}
+.favorite.saved{color:#e34f59}
+.primary,.detail-phone{background:var(--brand-teal)!important;color:#fff!important}
+.primary:hover,.detail-phone:hover{background:var(--brand-teal-dark)!important}
+footer{color:#819096;font-size:11px;text-align:center}
+footer a{color:var(--brand-teal);text-decoration:none}
+footer a:hover{text-decoration:underline}
+@media(min-width:1200px){
+  .search-line{max-width:100%}
+  .category-panel{margin-top:5px}
+}
+@media(max-width:900px){
+  .brand{width:190px;height:55px;flex-basis:190px}
+  .listings{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hero{min-height:255px;padding:30px}
+}
+@media(hover:none) and (pointer:coarse), (max-width:700px){
+  .topbar{min-height:64px;height:auto;padding:7px 12px;gap:8px;flex-wrap:nowrap}
+  .brand{width:clamp(112px,36vw,158px);height:46px;flex:0 1 auto;min-width:0}
+  .top-actions{min-width:0;flex:1 1 auto;justify-content:flex-end;flex-wrap:nowrap;gap:5px}
+  .topbar .post-top{min-height:36px!important;height:36px!important;padding:0 9px!important;font-size:11px!important;white-space:nowrap}
+  .topbar .post-top>span:first-child{font-size:15px!important}
+  .top-icon-action{width:36px!important;height:36px!important;min-width:36px!important;padding:0!important}
+  .top-icon-action .top-action-label{display:none}
+  .wrap{padding:13px 12px 34px}
+  .hero{
+    min-height:240px;padding:24px 20px;border-radius:16px;
+    background:
+      linear-gradient(90deg,rgba(244,251,252,.98) 0%,rgba(244,251,252,.88) 45%,rgba(244,251,252,.28) 100%),
+      url("https://commons.wikimedia.org/wiki/Special:FilePath/Cheboksary-Landscape_at_afternoon.jpg?width=1200") center/cover no-repeat,
+      linear-gradient(120deg,#dff2f2,#b8e0e3)
+  }
+  .hero-copy{max-width:290px}
+  .hero .eyebrow{font-size:9px;margin-bottom:9px}
+  .hero h1{font-size:clamp(32px,9vw,43px);line-height:1.04;letter-spacing:-1px}
+  .hero-note{font-size:13px;margin:9px 0 14px}
+  .hero-cta{min-height:40px;padding:0 15px;font-size:12px}
+  .hero-ornament{font-size:130px;right:-5px;top:-10px}
+  .search-line{height:49px;margin:12px 0 10px;padding:0 11px;border-radius:12px}
+  .search-line input{font-size:14px}
+  .filter-toggle{height:34px;padding:0 9px;font-size:11px}
+  .city-strip{margin:0 0 12px;padding:8px 9px;gap:8px}
+  .city-strip-label{font-size:10px}
+  #cityFilter{height:35px;font-size:12px}
+  .tabs{gap:4px;overflow-x:auto;margin-bottom:12px}
+  .tab{font-size:12px;padding:9px 10px}
+  .category-panel{padding:12px 10px;margin-bottom:15px;border-radius:12px}
+  .category-panel-head{margin-bottom:9px}
+  .category-panel-head h2{font-size:16px}
+  .category-panel-head p{font-size:11px}
+  .categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .category{min-height:43px;padding:7px 8px;font-size:12px}
+  .category-icon{width:25px;height:25px;flex-basis:25px;font-size:14px}
+  .section-heading{margin:18px 0 11px}
+  .section-heading h2{font-size:20px}
+  .listings{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .photo{height:clamp(112px,32vw,160px)}
+  .listing{border-radius:12px}
+  .listing-body{padding:9px}
+  .listing-price{font-size:17px}
+  .listing-title{font-size:12px;line-height:1.4}
+  .listing-meta{font-size:10px}
+}
+@media(max-width:370px){
+  .brand{width:105px;height:42px}
+  .topbar .post-top{padding:0 6px!important;font-size:10px!important}
+  .top-actions{gap:3px}
+  .hero{min-height:220px;padding:19px 15px}
+  .hero h1{font-size:31px}
+  .hero-ornament{font-size:105px}
+}
