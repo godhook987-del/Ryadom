@@ -3016,3 +3016,10 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
 .review-risk-photos{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .review-risk-photos a{display:block;width:88px;height:88px;border-radius:10px;overflow:hidden}
 .review-risk-photos img{width:100%;height:100%;object-fit:cover}
+
+/* Переход в профиль собеседника из шапки переписки */
+.conversation-profile-link{display:flex;align-items:center;gap:10px;min-width:0;padding:0;border:0;background:transparent;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.conversation-profile-link:focus-visible{outline:2px solid var(--primary,#2b706b);outline-offset:4px;border-radius:10px}
+.conversation-profile-copy{display:grid;gap:4px;min-width:0}
+.conversation-profile-copy b{font-size:14px;color:#171717}
+.conversation-profile-copy small{font-size:11px;color:#888}
