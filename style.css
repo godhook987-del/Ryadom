@@ -2988,3 +2988,7 @@ html.restore-subpage-pending #notificationsPage{visibility:hidden!important;}
  }
  #messagesPage .messages-conversation .small-note{display:none!important}
 }
+
+/* Hide catalog until the listing detail is restored, on mobile and desktop. */
+html.restore-listing-pending #wrap{visibility:hidden!important;}
+html.restore-listing-pending #detailPage{visibility:hidden!important;}
