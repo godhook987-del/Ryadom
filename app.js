@@ -496,7 +496,7 @@ async function uploadChatImage(file,userId,conversationId){
  const dataUrl=await compressImage(file,1600,700*1024);
  const blob=await fetch(dataUrl).then(response=>response.blob());
  const path=`${userId}/chat/${conversationId}/${crypto.randomUUID()}.jpg`;
- const {data,error}=await supabaseClient.storage.from("listing-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
+ const {data,error}=await supabaseClient.storage.from("chat-media").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
  if(error)throw error;
  return {path:data.path};
 }
@@ -509,8 +509,7 @@ async function uploadChatAudio(blob,userId,conversationId){
  const path=`${userId}/chat/${conversationId}/${crypto.randomUUID()}.${extensions[mime]}`;
  const {data,error}=await supabaseClient.storage.from("chat-media").upload(path,blob,{contentType:mime,cacheControl:"3600",upsert:false});
  if(error)throw error;
- const {data:{publicUrl}}=supabaseClient.storage.from("listing-photos").getPublicUrl(data.path);
- return {path:data.path,url:publicUrl};
+ return {path:data.path};
 }
 async function removeChatImage(path){
  if(!path)return;
