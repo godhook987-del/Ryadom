@@ -800,6 +800,21 @@ function renderMessagesPage(){
    row.addEventListener("pointercancel",cancel);
    row.addEventListener("contextmenu",e=>{e.preventDefault();cancel();closeMessageActions();row.classList.add("show-actions");(row.querySelector(".chat-message-actions")&&(row.querySelector(".chat-message-actions").hidden=false,row.querySelector(".chat-message-actions").setAttribute("aria-hidden","false")))});
   });
+  page.querySelectorAll(".chat-image-link").forEach(link=>link.addEventListener("click",e=>{
+   e.preventDefault();
+   const imageUrl=link.getAttribute("href");if(!imageUrl)return;
+   const viewer=document.createElement("div");
+   viewer.className="photo-viewer";
+   viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label","Просмотр изображения из сообщения");
+   viewer.innerHTML='<button type="button" class="photo-viewer-close" aria-label="Закрыть">×</button><div class="photo-viewer-stage"><img alt="Изображение из сообщения"></div>';
+   viewer.querySelector("img").src=imageUrl;
+   const close=()=>{viewer.remove();document.body.classList.remove("photo-viewer-open");document.removeEventListener("keydown",viewerKeyHandler)};
+   const viewerKeyHandler=event=>{if(event.key==="Escape")close()};
+   viewer.querySelector(".photo-viewer-close").addEventListener("click",close);
+   viewer.addEventListener("click",event=>{if(event.target===viewer)close()});
+   document.addEventListener("keydown",viewerKeyHandler);
+   document.body.appendChild(viewer);document.body.classList.add("photo-viewer-open");
+  }));
   page.addEventListener("click",e=>{if(!e.target.closest(".chat-message-row"))closeMessageActions()});
   $("messagesBack").onclick=closeMessagesPage;
   const search=page.querySelector("#messageSearch");
@@ -1021,7 +1036,7 @@ function renderMessagesPage(){
  }
 function renderChatMessage(m,u){
  const deleted=Boolean(m.deletedAt);
- const image=!deleted&&m.imageUrl?'<a class="chat-image-link" href="'+escapeHtml(m.imageUrl)+'" target="_blank" rel="noopener noreferrer"><img class="chat-message-image" src="'+escapeHtml(m.imageUrl)+'" alt="Изображение в сообщении" loading="lazy"></a>':"";
+ const image=!deleted&&m.imageUrl?'<a class="chat-image-link" href="'+escapeHtml(m.imageUrl)+'" aria-label="Открыть изображение"><img class="chat-message-image" src="'+escapeHtml(m.imageUrl)+'" alt="Изображение в сообщении" loading="lazy"></a>':"";
  const audio=!deleted&&m.audioUrl?'<div class="chat-audio-player"><button type="button" class="chat-audio-control" data-audio-play aria-label="Воспроизвести">▶</button><button type="button" class="chat-audio-control stop" data-audio-stop aria-label="Остановить">■</button><div class="chat-audio-track"><div class="chat-waveform" aria-hidden="true"><i style="height:7px"></i><i style="height:12px"></i><i style="height:18px"></i><i style="height:10px"></i><i style="height:22px"></i><i style="height:14px"></i><i style="height:8px"></i><i style="height:17px"></i><i style="height:25px"></i><i style="height:13px"></i><i style="height:9px"></i><i style="height:20px"></i><i style="height:15px"></i><i style="height:24px"></i><i style="height:11px"></i><i style="height:7px"></i><i style="height:18px"></i><i style="height:26px"></i><i style="height:13px"></i><i style="height:9px"></i><i style="height:21px"></i><i style="height:15px"></i><i style="height:23px"></i><i style="height:10px"></i><i style="height:7px"></i><i style="height:17px"></i><i style="height:24px"></i><i style="height:12px"></i><i style="height:19px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:21px"></i></div><span class="chat-audio-time" data-audio-time>0:00</span></div><audio class="chat-message-audio" preload="metadata" src="'+escapeHtml(m.audioUrl)+'"></audio></div>':"";
  const caption=deleted?'<div class="chat-message-deleted">'+(m.deletedBy===u.id?"Вы удалили сообщение":"Собеседник удалил сообщение")+'</div>':(m.text?'<div>'+escapeHtml(m.text)+'</div>':"");
  const time=new Date(m.createdAt).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
