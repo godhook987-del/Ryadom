@@ -2898,4 +2898,10 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
   overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
  }
  #messagesPage .conversation-placeholder{flex:1 1 0!important;min-height:0!important}
+
+ /* In inbox mode show only the dialog list; the empty conversation pane must not take half the screen. */
+ #messagesPage .messages-workspace.inbox-mode .messages-conversation{display:none!important}
+ #messagesPage .messages-workspace.inbox-mode .messages-sidebar{display:flex!important;flex:1 1 0!important;min-height:0!important}
+ #messagesPage .messages-workspace.chat-active .messages-sidebar{display:none!important}
+ #messagesPage .messages-workspace.chat-active .messages-conversation{display:flex!important;flex:1 1 0!important;min-height:0!important}
 }
