@@ -712,6 +712,9 @@ function renderMessagesPage(){
     <div class="delete-dialog-actions"><button type="button" class="delete-cancel" id="cancelDeleteConversation">Отмена</button><button type="button" class="delete-confirm" id="confirmDeleteConversation">Удалить</button></div>
    </div>
   </div>`;
+  // Диалог удаления переносим в body, чтобы он не оставался внутри слоя страницы сообщений.
+  const deleteDialogNode=page.querySelector("#deleteConversationDialog");
+  if(deleteDialogNode)document.body.appendChild(deleteDialogNode);
   // Голосовые: собственные кнопки Пуск/Стоп и волновая шкала без системного меню.
   page.querySelectorAll(".chat-audio-player").forEach(player=>{
    const audio=player.querySelector("audio"),play=player.querySelector("[data-audio-play]"),stop=player.querySelector("[data-audio-stop]"),time=player.querySelector("[data-audio-time]"),bars=[...player.querySelectorAll(".chat-waveform i")];
@@ -746,9 +749,9 @@ function renderMessagesPage(){
   if(search)search.oninput=()=>{const pos=search.selectionStart;messageSearchQuery=search.value;renderMessagesPage();const next=page.querySelector("#messageSearch");next?.focus();next?.setSelectionRange(pos,pos)};
   page.querySelectorAll("[data-message-filter]").forEach(btn=>btn.onclick=()=>{messageReadFilter=btn.dataset.messageFilter;renderMessagesPage()});
   page.querySelectorAll(".chat-preview").forEach(btn=>btn.onclick=()=>{const c=chats.find(x=>x.key===btn.dataset.key);if(c){activeChat={listingId:c.listing?.id||c.last?.listingId||c.conversationId,otherId:c.otherId,conversationId:c.conversationId};mobileChatList=false;renderMessagesPage()}});if(selected){const profileId=selected.otherId||(selected.buyerId===u.id?selected.sellerId:selected.buyerId);page.querySelector(".conversation-profile-link")?.addEventListener("click",()=>{if(profileId)openPublicProfile(profileId,true);else alert("Не удалось определить профиль собеседника.");});}
-  const deleteDialog=page.querySelector("#deleteConversationDialog");
+  const deleteDialog=document.querySelector("#deleteConversationDialog");
   const closeDeleteDialog=()=>{if(deleteDialog)deleteDialog.classList.add("hidden");pendingDeleteConversation=null};
-  const cancelDeleteButton=page.querySelector("#cancelDeleteConversation");
+  const cancelDeleteButton=document.querySelector("#cancelDeleteConversation");
   if(cancelDeleteButton)cancelDeleteButton.onclick=e=>{e.preventDefault();e.stopPropagation();closeDeleteDialog()};
   if(deleteDialog)deleteDialog.onclick=e=>{if(e.target===deleteDialog)closeDeleteDialog()};
   page.querySelectorAll("[data-delete-chat]").forEach(btn=>{btn.onclick=e=>{e.preventDefault();e.stopPropagation();pendingDeleteConversation=btn.dataset.deleteChat;if(deleteDialog)deleteDialog.classList.remove("hidden")} });
@@ -770,7 +773,7 @@ function renderMessagesPage(){
     alert(message);btn.disabled=false;
    }
   });
-  const confirmDeleteButton=page.querySelector("#confirmDeleteConversation");
+  const confirmDeleteButton=document.querySelector("#confirmDeleteConversation");
   if(confirmDeleteButton)confirmDeleteButton.onclick=async e=>{
    e.preventDefault();e.stopPropagation();
    const conversationId=pendingDeleteConversation;
