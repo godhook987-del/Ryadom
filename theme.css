@@ -808,3 +808,9 @@ h1,h2,h3,h4{font-family:var(--font)}
 
 .profile-menu-wrap{order:2}
 @media(max-width:980px){.category-panel{display:none!important}}
+
+.mobile-create-quick{display:none}
+@media(max-width:980px){
+  .section-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px}
+  .mobile-create-quick{display:grid;place-items:center;flex:none;width:36px;height:36px;border:0;border-radius:50%;background:#087D78;color:#fff;font-size:25px;line-height:1;box-shadow:0 4px 12px rgba(8,125,120,.2)}
+}
