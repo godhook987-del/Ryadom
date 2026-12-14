@@ -3071,6 +3071,18 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
 #messagesPage .chat-preview.has-unread.selected{background:#e5f1eb!important}
 
 
+/* На телефонах при открытом чате скрываем основную страницу под ним. ПК не затрагиваем. */
+@media(max-width:700px){
+ body.messages-open main.wrap,
+ body.messages-open footer{
+  display:none!important;
+ }
+ #messagesPage:not(.hidden){
+  z-index:100!important;
+  background:var(--surface,#f6f7f5)!important;
+ }
+}
+
 /* Надёжное удержание кнопки голосовой записи на сенсорных экранах */
 .messages-conversation .chat-composer #chatVoiceButton{
  touch-action:none!important;
