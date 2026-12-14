@@ -1365,14 +1365,14 @@ async function renderReports(){
   $("backToProfile").onclick=()=>renderAccount();
  }
 }
-async function openPublicProfile(profileId,returnToChat=false){
+async function openPublicProfile(profileId,returnToChat=false,returnToProfileId=null){
  if(!profileId)return;
  const page=$("profilePage"),content=$("accountContent");
  $("wrap").classList.add("subpage-hidden");
  $("settingsPage").classList.add("hidden");$("messagesPage").classList.add("hidden");$("notificationsPage").classList.add("hidden");
  document.body.classList.remove("messages-open");
  page.classList.remove("hidden");setMobileNavActive("profile");window.scrollTo({top:0,behavior:"instant"});
- const backToListing=()=>{page.classList.add("hidden");if(returnToChat){$("messagesPage").classList.remove("hidden");document.body.classList.add("messages-open");setMobileNavActive("messages");renderMessagesPage();}else{$("wrap").classList.remove("subpage-hidden");}};
+ const backToListing=()=>{if(returnToProfileId){openPublicProfile(returnToProfileId,false,null);return;}page.classList.add("hidden");if(returnToChat){$("messagesPage").classList.remove("hidden");document.body.classList.add("messages-open");setMobileNavActive("messages");renderMessagesPage();}else{$("wrap").classList.remove("subpage-hidden");}};
  content.innerHTML='<button class="profile-back" id="publicProfileBack" type="button">← К объявлению</button><p class="eyebrow">ПРОФИЛЬ ПРОДАВЦА</p><h2>Загружаем профиль…</h2>';
  $("publicProfileBack").onclick=backToListing;
  try{
@@ -1442,8 +1442,11 @@ async function loadProfileReviews(userId,target,ratingBox){
   target.innerHTML='<div class="profile-reviews-list">'+rows.map(r=>{
    const author=String(names.get(r.reviewer_id)||"Покупатель").trim()||"Покупатель";
    const date=r.created_at?new Date(r.created_at).toLocaleDateString("ru-RU"):"";
-   return '<article class="profile-section profile-review-card"><div class="report-card-head"><b>'+escapeHtml(author)+'</b><span class="public-profile-stars">'+("★".repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))+'☆'.repeat(5-Math.max(0,Math.min(5,Number(r.rating)||0))))+'</span></div><p>'+escapeHtml(r.comment||"")+'</p><small class="muted">'+escapeHtml(date)+'</small></article>';
+   const localAuthor=users.find(u=>String(u.id)===String(r.reviewer_id));
+   const avatar=localAuthor?.avatar?'<img src="'+escapeHtml(localAuthor.avatar)+'" alt="">':escapeHtml(author.charAt(0).toUpperCase()||"П");
+   return '<article class="profile-section profile-review-card"><div class="report-card-head"><button type="button" class="review-author-link" data-review-author="'+escapeHtml(r.reviewer_id)+'"><span class="review-author-avatar">'+avatar+'</span><b>'+escapeHtml(author)+'</b></button><span class="public-profile-stars">'+("★".repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))+'☆'.repeat(5-Math.max(0,Math.min(5,Number(r.rating)||0))))+'</span></div><p>'+escapeHtml(r.comment||"")+'</p><small class="muted">'+escapeHtml(date)+'</small></article>';
   }).join("")+'</div>';
+  target.querySelectorAll("[data-review-author]").forEach(button=>button.onclick=()=>{const authorId=button.dataset.reviewAuthor;if(authorId)openPublicProfile(authorId,false,userId);});
  }catch(err){
   console.error("Profile reviews load failed:",err);
   target.innerHTML='<div class="profile-section"><p class="form-error">Не удалось загрузить отзывы: '+escapeHtml(err.message||"ошибка")+'</p></div>';
