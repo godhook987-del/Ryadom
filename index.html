@@ -25,7 +25,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=mobile-chat-hide-underlay-20261214-01">
+  <link rel="stylesheet" href="style.css?v=email-security-cooldown-20261214-01">
 </head>
 <body>
   <header class="topbar">
@@ -146,7 +146,6 @@
           <p>Удаление будет запланировано через 30 дней. До этой даты можно восстановить профиль, просто войдя в аккаунт. Все объявления, фотографии и переписки сохранятся.</p>
           <button class="settings-delete-account" id="settingsDeleteAccount" type="button">Удалить профиль</button>
         </div>
-        <div class="settings-group"><h2>Электронная почта</h2><div class="settings-row settings-row-static"><span class="settings-row-icon">✉</span><span><b>Почта аккаунта</b><small id="settingsEmailPersonal"></small></span></div></div>
       </div>
       <div id="settingsSecurityGroup" class="hidden">
         <button class="settings-section-back" type="button">← Назад к настройкам</button>
@@ -158,6 +157,16 @@
             <label>Повторите новый пароль<input id="settingsRepeatPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Повторите пароль" required></label>
             <p class="form-error" id="settingsPasswordError" role="status"></p>
             <button class="primary full" type="submit">Изменить пароль</button>
+          </form>
+        </div>
+        <div class="settings-group">
+          <h2>Электронная почта</h2>
+          <div class="settings-row settings-row-static"><span class="settings-row-icon">✉</span><span><b id="settingsSecurityEmailCurrent">Текущий адрес</b><small id="settingsEmailChangeStatus">Загрузка…</small></span></div>
+          <form id="settingsEmailChangeForm" class="settings-password-form">
+            <label>Новая электронная почта<input id="settingsNewEmail" type="email" autocomplete="email" placeholder="name@example.com" required></label>
+            <p class="muted">После отправки письма подтвердите новый адрес. Менять почту можно не чаще одного раза в 6 месяцев.</p>
+            <p class="form-error" id="settingsEmailChangeError" role="status" aria-live="polite"></p>
+            <button class="primary full" id="settingsEmailChangeSubmit" type="submit">Отправить подтверждение</button>
           </form>
         </div>
       </div>
@@ -287,6 +296,6 @@
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=voice-touch-dedup-20261214-06"></script>
+  <script src="app.js?v=email-security-cooldown-20261214-01"></script>
 </body>
 </html>
