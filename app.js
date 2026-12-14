@@ -818,6 +818,9 @@ function renderMessagesPage(){
    imagePreview.innerHTML='<img src="'+selectedChatImagePreviewUrl+'" alt="Предпросмотр изображения"><span>'+escapeHtml(file.name)+'</span><button type="button" id="removeChatImage" aria-label="Убрать изображение">×</button>';
    imagePreview.classList.remove("hidden");
    imagePreview.querySelector("#removeChatImage").onclick=clearChatImage;
+   imagePreview.querySelector("span").textContent="Фото выбрано · отправляем…";
+   const chatForm=$("chatFormPage");
+   if(chatForm)chatForm.requestSubmit();
   };
   const voiceButton=page.querySelector("#chatVoiceButton");
   let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceCancelled=false;
