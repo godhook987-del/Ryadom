@@ -2992,3 +2992,9 @@ html.restore-subpage-pending #notificationsPage{visibility:hidden!important;}
 /* Hide catalog until the listing detail is restored, on mobile and desktop. */
 html.restore-listing-pending #wrap{visibility:hidden!important;}
 html.restore-listing-pending #detailPage{visibility:hidden!important;}
+
+
+/* Переход в публичный профиль продавца */
+.seller-profile-link{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0;border:0;background:transparent;text-align:left;font:inherit;font-weight:700;color:inherit;cursor:pointer}
+.seller-profile-link span{color:#2f7772;font-size:1.35em;line-height:1}
+.seller-profile-link:disabled{cursor:default;opacity:.7}
