@@ -49,6 +49,19 @@
   </header>
 
   <main class="wrap" id="wrap">
+    <section class="category-panel" aria-label="Категории объявлений">
+      <div class="category-panel-head"><div><h2>Категории</h2><p>Выбери, что хочешь найти</p></div><span class="category-hint">Нажми на раздел</span></div>
+      <div class="categories">
+      <button class="category active" data-category="Все"><span class="category-icon">⌕</span><span>Все объявления</span></button>
+      <button class="category" data-category="Электроника" aria-expanded="false"><span class="category-icon">▤</span><span>Электроника</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Для дома"><span class="category-icon">⌂</span><span>Для дома</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Одежда"><span class="category-icon">♧</span><span>Одежда</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Транспорт"><span class="category-icon">➤</span><span>Транспорт</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Услуги"><span class="category-icon">✳</span><span>Услуги</span><span class="category-chevron">⌄</span></button>
+      <button class="category" data-category="Другое"><span class="category-icon">•••</span><span>Другое</span><span class="category-chevron">⌄</span></button>
+      </div>
+      <div class="subcategory-panel hidden" id="electronicsSubcategories" aria-label="Подразделы выбранной категории"></div>
+    </section>
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">ДОСКА ОБЪЯВЛЕНИЙ ЧУВАШИИ</p>
@@ -90,19 +103,7 @@
       <button class="tab" data-view="mine" id="mineTab">Мои объявления</button>
     </nav>
 
-    <section class="category-panel" aria-label="Категории объявлений">
-      <div class="category-panel-head"><div><h2>Категории</h2><p>Выбери, что хочешь найти</p></div><span class="category-hint">Нажми на раздел</span></div>
-      <div class="categories">
-      <button class="category active" data-category="Все"><span class="category-icon">⌕</span><span>Все объявления</span></button>
-      <button class="category" data-category="Электроника" aria-expanded="false"><span class="category-icon">▤</span><span>Электроника</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Для дома"><span class="category-icon">⌂</span><span>Для дома</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Одежда"><span class="category-icon">♧</span><span>Одежда</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Транспорт"><span class="category-icon">➤</span><span>Транспорт</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Услуги"><span class="category-icon">✳</span><span>Услуги</span><span class="category-chevron">⌄</span></button>
-      <button class="category" data-category="Другое"><span class="category-icon">•••</span><span>Другое</span><span class="category-chevron">⌄</span></button>
-      </div>
-      <div class="subcategory-panel hidden" id="electronicsSubcategories" aria-label="Подразделы выбранной категории"></div>
-    </section>
+    
 
     <div class="section-heading">
       <h2 id="listTitle">Свежие объявления</h2>
