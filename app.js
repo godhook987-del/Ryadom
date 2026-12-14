@@ -1217,6 +1217,7 @@ function openAccount(){
      const params=new URLSearchParams({listing:String(item.id),category:"Все",subcategory:"",view:"mine",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"});
      detailReturnState={view:"mine",category:"Все",subcategory:"",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"};
      history.pushState(null,"",location.pathname+location.search+"#"+params.toString());
+     if(window.matchMedia("(max-width:700px)").matches){$("profilePage").classList.add("hidden");}
      showDetails(item);
     });
    }else{
