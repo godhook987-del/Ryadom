@@ -203,6 +203,22 @@
     else { var brand = document.querySelector(".topbar .brand"); if (brand && city.parentElement !== brand.parentElement) brand.insertAdjacentElement("afterend", city); }
   }
 
+  function buildMobileCreateAction() {
+    var heading = document.querySelector(".section-heading");
+    if (!heading || heading.querySelector(".mobile-create-quick")) return;
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "mobile-create-quick";
+    button.setAttribute("aria-label", "Создать объявление");
+    button.title = "Создать объявление";
+    button.textContent = "+";
+    button.addEventListener("click", function () {
+      var create = document.getElementById("navCreate") || document.getElementById("openFormTop");
+      if (create) create.click();
+    });
+    heading.appendChild(button);
+  }
+
   function bindMobileFavorites() {
     var button = document.getElementById("navFavorites");
     var tab = document.querySelector('.tab[data-view="favorites"]');
@@ -221,6 +237,7 @@
     syncSearchPlacement();
     syncCityPlacement();
     bindMobileFavorites();
+    buildMobileCreateAction();
     window.addEventListener("resize", function () { syncSearchPlacement(); syncCityPlacement(); });
   }
 
