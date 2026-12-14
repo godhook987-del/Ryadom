@@ -606,6 +606,56 @@ function subscribeNotificationRealtime(){
  if(notificationRealtimeChannel){supabaseClient.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null}if(!authUser)return;
  notificationRealtimeChannel=supabaseClient.channel("ryadom-notifications-"+authUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+authUser.id},p=>{if(p.new){notifications=[p.new,...notifications.filter(n=>n.id!==p.new.id)].slice(0,100);updateNotificationCount();if(!$("notificationsPage").classList.contains("hidden"))renderNotifications()}}).subscribe();
 }
+async function loadEmailChangeSettings(){
+ const current=$("settingsSecurityEmailCurrent"),status=$("settingsEmailChangeStatus"),form=$("settingsEmailChangeForm"),button=$("settingsEmailChangeSubmit"),input=$("settingsNewEmail");
+ if(!current||!status||!form||!button||!input)return;
+ current.textContent=authUser?.email||"Не указана";
+ status.textContent="Проверяем возможность смены…";
+ try{
+  const {data,error}=await supabaseClient.rpc("get_email_change_available_at");
+  if(error)throw error;
+  if(data){
+   const availableAt=new Date(data),date=availableAt.toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
+   if(availableAt.getTime()>Date.now()){
+    status.textContent="Следующая смена доступна после "+date+".";
+    input.disabled=true;button.disabled=true;
+   }else{
+    status.textContent="Адрес можно изменить. Ограничение — один раз в 6 месяцев.";
+    input.disabled=false;button.disabled=false;
+   }
+  }else{
+   status.textContent="Адрес можно изменить. Ограничение — один раз в 6 месяцев.";
+   input.disabled=false;button.disabled=false;
+  }
+ }catch(err){
+  console.warn("Email change availability check:",err);
+  status.textContent="Не удалось проверить срок смены. Попробуйте обновить раздел.";
+  input.disabled=true;button.disabled=true;
+ }
+}
+$("settingsEmailChangeForm").onsubmit=async e=>{
+ e.preventDefault();
+ const error=$("settingsEmailChangeError"),button=$("settingsEmailChangeSubmit"),input=$("settingsNewEmail");
+ const email=input.value.trim().toLowerCase();
+ error.textContent="";
+ if(!authUser){error.textContent="Сначала войдите в аккаунт.";return}
+ if(!email||email===String(authUser.email||"").toLowerCase()){error.textContent="Укажите новый адрес электронной почты.";return}
+ button.disabled=true;button.textContent="Отправляем…";
+ try{
+  const {error:changeError}=await supabaseClient.auth.updateUser({email});
+  if(changeError)throw changeError;
+  error.textContent="Письмо с подтверждением отправлено. Откройте его и подтвердите новый адрес. До подтверждения текущая почта не изменится.";
+  input.value="";
+  await loadEmailChangeSettings();
+ }catch(err){
+  const msg=String(err?.message||"");
+  if(msg.includes("EMAIL_CHANGE_COOLDOWN"))error.textContent="Сменить почту пока нельзя. Доступ откроется через 6 месяцев после последней подтверждённой смены.";
+  else error.textContent=msg||"Не удалось отправить подтверждение. Попробуйте позже.";
+ }finally{
+  button.textContent="Отправить подтверждение";
+  if(!input.disabled)button.disabled=false;
+ }
+};
 function showSettingsPage(){
  sessionStorage.setItem('ryadom_last_page','settings');
  if(!currentUser()){
@@ -1650,10 +1700,10 @@ $("settingsProfile").onclick=()=>{
  $("settingsPhone").value=u.phone||"";
  $("settingsAbout").value=u.about||authUser?.user_metadata?.about||"";
  $("settingsEmail").textContent=authUser?.email||"Не указана";
- $("settingsEmailPersonal").textContent=authUser?.email||"Не указана";
+ 
  openSettingsSection("PersonalGroup");
 };
-$("settingsOpenSecurity").onclick=()=>openSettingsSection("SecurityGroup");
+$("settingsOpenSecurity").onclick=()=>{openSettingsSection("SecurityGroup");loadEmailChangeSettings()};
 $("settingsOpenAbout").onclick=()=>openSettingsSection("AboutGroup");
 $("settingsOpenNotifications").onclick=()=>{loadNotificationPreferences();openSettingsSection("NotificationsGroup")};
 function notificationPreferencesKey(){const u=currentUser();return "ryadom_notification_preferences_v1:"+String(u?.id||"guest")}
