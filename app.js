@@ -20,7 +20,7 @@ const starterListings = [
 let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
 let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null, messageSearchQuery="", messageReadFilter="all";
-let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
+let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;\nlet chatDataLoaded=false;
 let notifications=[], notificationRealtimeChannel=null;
 let formExistingPhotos=[],formSelectedFiles=[],formMainPhotoKey="",formPreviewUrls=[];
 function normalizeListing(item){if(typeof item.views!=="number")item.views=0;item.photoUrls=Array.isArray(item.photoUrls)&&item.photoUrls.length?item.photoUrls:(item.photo?[item.photo]:[]);item.photo=item.photoUrls[0]||item.photo||"";return item}
@@ -517,6 +517,8 @@ async function removeChatImage(path){
 }
 async function loadChatData(){
  const u=currentUser();if(!u)return;
+ const previousMessageIds=new Set(messages.map(m=>String(m.id)));
+ const hadLoadedChatData=chatDataLoaded;
  await ensureChatProfile();
  const {data:convs,error:convError}=await supabaseClient.from("conversations").select("id,listing_id,buyer_id,seller_id,created_at").or("buyer_id.eq."+u.id+",seller_id.eq."+u.id).order("created_at",{ascending:false});
  if(convError)throw convError;
@@ -546,6 +548,11 @@ async function loadChatData(){
   const c=chatConversations.find(x=>x.id===m.conversation_id),deleted=Boolean(m.deleted_at),parsed=deleted?{text:"",imageUrl:"",audioUrl:""}:parseChatMessageBody(m.body);
   return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:parsed.text,imageUrl:parsed.imageUrl,audioUrl:parsed.audioUrl,createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),deletedAt:m.deleted_at||null,deletedBy:m.deleted_by||null,chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
  });
+ if(hadLoadedChatData&&getNotificationPreferences().sound){
+  const hasNewIncoming=rows.some(m=>m.sender_id!==u.id&&!previousMessageIds.has(String(m.id))&&!m.deleted_at);
+  if(hasNewIncoming)playIncomingMessageSound();
+ }
+ chatDataLoaded=true;
  updateMessageCount();
 }
 function subscribeChatRealtime(){
@@ -1576,7 +1583,7 @@ $("navSettings").onclick=()=>{leaveCreatePageForNavigation();showSettingsPage()}
 $("openNotifications").onclick=()=>{leaveCreatePageForNavigation();showNotificationsPage()};
 $("settingsBack").onclick=showHomePage;
 function openSettingsSection(section){
- const ids=["settingsHub","settingsPersonalGroup","settingsSecurityGroup","settingsAboutGroup"];
+ const ids=["settingsHub","settingsPersonalGroup","settingsSecurityGroup","settingsAboutGroup","settingsNotificationsGroup"];
  ids.forEach(id=>$(id).classList.toggle("hidden",id!=="settings"+section));
  if(section==="Hub")$("settingsHub").classList.remove("hidden");
  window.scrollTo({top:0,behavior:"instant"});
@@ -1592,6 +1599,40 @@ $("settingsProfile").onclick=()=>{
 };
 $("settingsOpenSecurity").onclick=()=>openSettingsSection("SecurityGroup");
 $("settingsOpenAbout").onclick=()=>openSettingsSection("AboutGroup");
+$("settingsOpenNotifications").onclick=()=>{loadNotificationPreferences();openSettingsSection("NotificationsGroup")};
+function notificationPreferencesKey(){const u=currentUser();return "ryadom_notification_preferences_v1:"+String(u?.id||"guest")}
+function getNotificationPreferences(){try{return {sound:Boolean(JSON.parse(localStorage.getItem(notificationPreferencesKey())||"{}").sound)}}catch{return {sound:false}}}
+function saveNotificationPreferences(prefs){localStorage.setItem(notificationPreferencesKey(),JSON.stringify(prefs))}
+function loadNotificationPreferences(){
+ const prefs=getNotificationPreferences();
+ $("notificationSoundEnabled").checked=prefs.sound;
+ const status=$("pushNotificationStatus");
+ if(!("Notification" in window))status.textContent="Этот браузер не поддерживает push-разрешения.";
+ else if(Notification.permission==="granted")status.textContent="Разрешение браузера уже выдано. Доставка push при закрытом сайте пока не подключена.";
+ else if(Notification.permission==="denied")status.textContent="Уведомления заблокированы в настройках браузера. Разрешите их для этого сайта.";
+ else status.textContent="Разрешение ещё не запрошено.";
+}
+function playIncomingMessageSound(){
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return;
+  const ctx=new AudioContextClass(),osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.type="sine";osc.frequency.setValueAtTime(740,ctx.currentTime);osc.frequency.setValueAtTime(990,ctx.currentTime+0.12);
+  gain.gain.setValueAtTime(0.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(0.12,ctx.currentTime+0.02);gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.32);
+  osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+0.34);osc.onended=()=>ctx.close();
+ }catch(e){console.warn("Message notification sound unavailable:",e)}
+}
+$("notificationSoundEnabled").onchange=()=>{
+ const prefs=getNotificationPreferences();prefs.sound=$("notificationSoundEnabled").checked;saveNotificationPreferences(prefs);
+};
+$("testNotificationSound").onclick=()=>playIncomingMessageSound();
+$("enablePushNotifications").onclick=async()=>{
+ const status=$("pushNotificationStatus");
+ if(!("Notification" in window)){status.textContent="Этот браузер не поддерживает push-разрешения.";return}
+ try{
+  const permission=await Notification.requestPermission();
+  status.textContent=permission==="granted"?"Разрешение получено. Для доставки push при закрытом сайте ещё нужно подключить серверную отправку.":permission==="denied"?"Вы запретили уведомления. Изменить это можно в настройках браузера.":"Запрос разрешения не завершён.";
+ }catch(e){status.textContent="Не удалось запросить разрешение браузера."}
+};
 document.querySelectorAll(".settings-section-back").forEach(button=>button.onclick=()=>openSettingsSection("Hub"));
 $("settingsDeleteAccount").onclick=()=>{
  const u=currentUser();
