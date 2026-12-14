@@ -1612,16 +1612,24 @@ if(listingId){
  if(currentCategory!=="Все")renderElectronicsSubcategories();
 }
 async function initializeSupabaseAuth(){
- // Сохраняем текущий раздел и восстановим его после загрузки данных.
+ // После полной загрузки всегда показываем каталог; старое состояние вкладки не должно скрывать главную.
  document.documentElement.classList.remove("restore-account-page");
+ $("wrap")?.classList.remove("subpage-hidden");
+ ["profilePage","settingsPage","messagesPage","notificationsPage"].forEach(id=>$(id)?.classList.add("hidden"));
+ document.body.classList.remove("messages-open");
  try{
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   syncAuthUser(data.session?.user||null);
   render();
   document.documentElement.classList.remove("auth-profile-pending");
+  // Не восстанавливаем старый раздел, если браузер перезагрузил страницу из-за поворота экрана.
   const currentOrientation=window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait";
+  const previousOrientation=sessionStorage.getItem("ryadom_view_orientation");
+  const orientationChanged=Boolean(previousOrientation&&previousOrientation!==currentOrientation);
   sessionStorage.setItem("ryadom_view_orientation",currentOrientation);
+  // Не открываем автоматически профиль, настройки или сообщения из прошлого сеанса.
+  sessionStorage.removeItem("ryadom_last_page");
   document.documentElement.classList.remove('restore-account-page');
   if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime();await loadNotifications();subscribeNotificationRealtime()}catch(chatError){console.warn("Chat/notification initialization:",chatError)}}
   await refreshModeratorAccess();
@@ -1651,24 +1659,18 @@ async function initializeSupabaseAuth(){
  }
  try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err);alert("Не удалось загрузить объявления из базы: "+(err.message||"проверь RLS-политики таблицы listings."))}
  render();updateMessageCount();
- if(listingId){
-  const linkedListing=listings.find(x=>String(x.id)===listingId);
-  if(linkedListing)showDetails(linkedListing);
- }else{
-  const lastPage=sessionStorage.getItem("ryadom_last_page")||"home";
-  if(lastPage==="profile"&&currentUser())openAccount();
-  else if(lastPage==="settings"&&currentUser())showSettingsPage();
-  else if(lastPage==="messages"&&currentUser())await openMessages();
-  else if(lastPage==="notifications"&&currentUser())showNotificationsPage();
-  else if(lastPage==="create"&&currentUser())openForm();
-  else showHomePage();
- }
+ if(listingId){const linkedListing=listings.find(x=>String(x.id)===listingId);if(linkedListing)showDetails(linkedListing);}
 }
-// Поворот экрана меняет только размеры, не выбранную страницу.
+// Android Chrome может восстановить страницу из BFCache с классом,
 // скрывающим каталог. При возврате/повороте возвращаем главную страницу.
-function restoreCurrentPageAfterViewportChange(){
- // При повороте меняется только раскладка; активный раздел остаётся прежним.
+function restoreHomeAfterViewportChange(){
+ if(listingId)return;
+ const wrap=$("wrap");
+ if(!wrap)return;
+ wrap.classList.remove("subpage-hidden");
+ ["profilePage","settingsPage","messagesPage","notificationsPage"].forEach(id=>$(id)?.classList.add("hidden"));
+ document.body.classList.remove("messages-open");
 }
-window.addEventListener("pageshow",restoreCurrentPageAfterViewportChange);
-window.addEventListener("orientationchange",restoreCurrentPageAfterViewportChange);
+window.addEventListener("pageshow",restoreHomeAfterViewportChange);
+window.addEventListener("orientationchange",restoreHomeAfterViewportChange);
 initializeSupabaseAuth();
