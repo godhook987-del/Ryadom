@@ -106,9 +106,13 @@
 
     wrap.appendChild(btn);
     wrap.appendChild(menu);
-    brand.insertAdjacentElement("afterend", wrap);
+    cityHome = document.createComment("ryadom-city-home");
+    brand.insertAdjacentElement("afterend", cityHome);
+    cityHome.parentNode.insertBefore(wrap, cityHome.nextSibling);
   }
 
+  var cityHome = null;
+  var quickFilters = null;
   var searchHome = null;
   var searchNode = null;
 
@@ -166,11 +170,58 @@
     wrap.appendChild(strip);
   }
 
+  function buildMobileQuickFilters() {
+    var search = document.querySelector(".wrap .search-line");
+    var city = document.querySelector(".ryadom-city");
+    var category = document.getElementById("categoryFilter");
+    if (!search || !category) return;
+    if (!quickFilters) {
+      quickFilters = document.createElement("div");
+      quickFilters.className = "mobile-quick-filters";
+      var select = document.createElement("select");
+      select.className = "mobile-category-select";
+      select.setAttribute("aria-label", "Категория объявлений");
+      Array.prototype.forEach.call(category.options, function (o) {
+        var option = document.createElement("option");
+        option.value = o.value; option.textContent = o.textContent; select.appendChild(option);
+      });
+      select.addEventListener("change", function () {
+        category.value = select.value;
+        category.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      category.addEventListener("change", function () { select.value = category.value; });
+      quickFilters.appendChild(select);
+    }
+    if (search.nextElementSibling !== quickFilters) search.insertAdjacentElement("afterend", quickFilters);
+    if (city && city.parentElement !== quickFilters) quickFilters.insertBefore(city, quickFilters.firstChild);
+  }
+
+  function syncCityPlacement() {
+    var city = document.querySelector(".ryadom-city");
+    if (!city) return;
+    if (window.innerWidth <= 980) buildMobileQuickFilters();
+    else if (cityHome && cityHome.parentNode) cityHome.parentNode.insertBefore(city, cityHome.nextSibling);
+  }
+
+  function bindMobileFavorites() {
+    var button = document.getElementById("navFavorites");
+    var tab = document.querySelector('.tab[data-view="favorites"]');
+    if (!button || button.dataset.bound === "1") return;
+    button.dataset.bound = "1";
+    button.addEventListener("click", function () {
+      if (tab) tab.click();
+      document.querySelectorAll(".mobile-nav-item").forEach(function (b) { b.classList.remove("active"); });
+      button.classList.add("active");
+    });
+  }
+
   function init() {
     buildCity();
     buildTrust();
     syncSearchPlacement();
-    window.addEventListener("resize", syncSearchPlacement);
+    syncCityPlacement();
+    bindMobileFavorites();
+    window.addEventListener("resize", function () { syncSearchPlacement(); syncCityPlacement(); });
   }
 
   if (document.readyState === "loading") {
