@@ -289,7 +289,7 @@ function mapCenter(city){const c=cityMapCenters[city];return c?`${c[1]},${c[0]}`
 function mapBounds(city){const c=cityMapCenters[city];if(!c)return "";const d=.035;return `${c[1]-d},${c[0]-d},${c[1]+d},${c[0]+d}`}
 function mapEmbedUrl(city){const center=mapCenter(city);if(center)return `https://www.openstreetmap.org/export/embed.html?bbox=${mapBounds(city)}&layer=mapnik&marker=${center}`;return `https://www.openstreetmap.org/search?query=${encodeURIComponent(city+', Чувашия, Россия')}`}
 function showDetails(item){
- item.views=(item.views||0)+1;save();
+ item.views=(item.views||0)+1;try{save()}catch(error){console.warn("Could not save listing view count:",error)}
  const user=currentUser(),mine=user&&item.ownerId===user.id;
  const seller=users.find(u=>u.id===item.ownerId);
  const page=$("detailPage");
