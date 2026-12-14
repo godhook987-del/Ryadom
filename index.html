@@ -12,8 +12,8 @@
     (function () {
       var page = sessionStorage.getItem("ryadom_last_page") || "home";
       // При прямом обновлении карточки объявления скрываем каталог до показа карточки.
-      if (window.matchMedia("(min-width:701px)").matches && /^#listing(?:=|&)/.test(location.hash)) {
-        document.documentElement.classList.add("restore-desktop-listing-pending");
+      if (/^#listing(?:=|&)/.test(location.hash)) {
+        document.documentElement.classList.add("restore-listing-pending");
       }
       if (window.matchMedia("(min-width:701px)").matches &&
           ["profile", "settings", "messages", "notifications", "create"].includes(page)) {
@@ -25,7 +25,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=desktop-listing-restore-20261214-02">
+  <link rel="stylesheet" href="style.css?v=listing-restore-all-20261214-01">
 </head>
 <body>
   <header class="topbar">
