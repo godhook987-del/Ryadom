@@ -3059,3 +3059,13 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
 .settings-notification-option small{font-size:13px;line-height:1.45;color:var(--muted,#777)}
 .settings-notification-toggle{width:22px;height:22px;flex:0 0 22px;accent-color:#f5c400;cursor:pointer}
 #pushNotificationStatus{padding:0 18px 12px;line-height:1.45}
+
+
+/* Непрочитанные диалоги: заметное выделение и счётчик */
+#messagesPage .chat-preview.has-unread{background:#eef6f2!important;border-left:4px solid #2f7772!important;padding-left:9px!important}
+#messagesPage .chat-preview.has-unread .chat-preview-main b{font-weight:850!important;color:#173f35!important}
+#messagesPage .chat-preview.has-unread .chat-preview-main span{font-weight:750!important;color:#263f37!important}
+#messagesPage .chat-preview.has-unread .chat-preview-main small{color:#647a70!important}
+#messagesPage .chat-unread-count{display:inline-flex!important;align-items:center;justify-content:center;min-width:21px;height:21px;padding:0 6px;border-radius:20px;background:#2f7772!important;color:#fff!important;font-size:11px!important;font-weight:800!important;font-style:normal!important;line-height:1}
+#messagesPage .chat-preview.has-unread .chat-preview-side{gap:6px}
+#messagesPage .chat-preview.has-unread.selected{background:#e5f1eb!important}
