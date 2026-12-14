@@ -1661,16 +1661,5 @@ async function initializeSupabaseAuth(){
  render();updateMessageCount();
  if(listingId){const linkedListing=listings.find(x=>String(x.id)===listingId);if(linkedListing)showDetails(linkedListing);}
 }
-// Android Chrome может восстановить страницу из BFCache с классом,
-// скрывающим каталог. При возврате/повороте возвращаем главную страницу.
-function restoreHomeAfterViewportChange(){
- if(listingId)return;
- const wrap=$("wrap");
- if(!wrap)return;
- wrap.classList.remove("subpage-hidden");
- ["profilePage","settingsPage","messagesPage","notificationsPage"].forEach(id=>$(id)?.classList.add("hidden"));
- document.body.classList.remove("messages-open");
-}
-window.addEventListener("pageshow",restoreHomeAfterViewportChange);
-window.addEventListener("orientationchange",restoreHomeAfterViewportChange);
+// Не меняем открытый раздел при восстановлении вкладки или повороте экрана.
 initializeSupabaseAuth();
