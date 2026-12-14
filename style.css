@@ -3050,3 +3050,12 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
   margin:auto!important;overflow-y:auto!important;border-radius:20px!important;
  }
 }
+
+
+/* Notification preferences */
+.settings-notification-option{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 18px;border-bottom:1px solid var(--border,#e8e8e8);cursor:pointer}
+.settings-notification-option>span{display:flex;flex-direction:column;gap:5px;min-width:0}
+.settings-notification-option b{font-size:15px}
+.settings-notification-option small{font-size:13px;line-height:1.45;color:var(--muted,#777)}
+.settings-notification-toggle{width:22px;height:22px;flex:0 0 22px;accent-color:#f5c400;cursor:pointer}
+#pushNotificationStatus{padding:0 18px 12px;line-height:1.45}
