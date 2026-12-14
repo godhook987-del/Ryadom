@@ -124,8 +124,7 @@ async function uploadListingPhoto(file, userId, listingId){
  const path=`${userId}/${listingId}/${crypto.randomUUID()}.jpg`;
  const {data,error}=await supabaseClient.storage.from("listing-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
  if(error) throw error;
- const {data:{publicUrl}}=supabaseClient.storage.from("listing-photos").getPublicUrl(data.path);
- return {path:data.path,url:publicUrl};
+ return {path:data.path};
 }
 // Запускает защищённую серверную проверку загруженной фотографии.
 async function requestPhotoModeration(imageUrl, listingId){
@@ -478,15 +477,18 @@ const CHAT_IMAGE_PREFIX="[[RYADOM_CHAT_IMAGE]]";
 const CHAT_AUDIO_PREFIX="[[RYADOM_CHAT_AUDIO]]";
 function parseChatMessageBody(body=""){
  const value=String(body);
- if(!value.startsWith(CHAT_IMAGE_PREFIX)&&!value.startsWith(CHAT_AUDIO_PREFIX))return {text:value,imageUrl:"",audioUrl:""};
+ if(!value.startsWith(CHAT_IMAGE_PREFIX)&&!value.startsWith(CHAT_AUDIO_PREFIX))return {text:value,imageUrl:"",audioUrl:"",storagePath:"",isAudio:false};
  const isAudio=value.startsWith(CHAT_AUDIO_PREFIX),prefix=isAudio?CHAT_AUDIO_PREFIX:CHAT_IMAGE_PREFIX;
  try{
   const payload=JSON.parse(value.slice(prefix.length));
+  if(typeof payload.path==="string"&&payload.path.length<600&&payload.path.split("/").length===4&&payload.path.split("/")[1]==="chat"){
+   return {text:String(payload.caption||""),imageUrl:"",audioUrl:"",storagePath:payload.path,isAudio};
+  }
   const url=new URL(payload.url);
   const allowedPrefix=SUPABASE_URL+"/storage/v1/object/public/listing-photos/";
-  if(!url.href.startsWith(allowedPrefix))return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:""};
-  return {text:String(payload.caption||""),imageUrl:isAudio?"":url.href,audioUrl:isAudio?url.href:""};
- }catch(e){return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:""}}
+  if(!url.href.startsWith(allowedPrefix))return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio};
+  return {text:String(payload.caption||""),imageUrl:isAudio?"":url.href,audioUrl:isAudio?url.href:"",storagePath:"",isAudio};
+ }catch(e){return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio}}
 }
 async function uploadChatImage(file,userId,conversationId){
  if(!file||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Прикрепить можно JPG, PNG или WebP.");
@@ -494,10 +496,9 @@ async function uploadChatImage(file,userId,conversationId){
  const dataUrl=await compressImage(file,1600,700*1024);
  const blob=await fetch(dataUrl).then(response=>response.blob());
  const path=`${userId}/chat/${conversationId}/${crypto.randomUUID()}.jpg`;
- const {data,error}=await supabaseClient.storage.from("listing-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
+ const {data,error}=await supabaseClient.storage.from("chat-media").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
  if(error)throw error;
- const {data:{publicUrl}}=supabaseClient.storage.from("listing-photos").getPublicUrl(data.path);
- return {path:data.path,url:publicUrl};
+ return {path:data.path};
 }
 async function uploadChatAudio(blob,userId,conversationId){
  if(!blob||!blob.size)throw new Error("Запись не получилась. Попробуй ещё раз.");
@@ -506,14 +507,13 @@ async function uploadChatAudio(blob,userId,conversationId){
  const extensions={"audio/webm":"webm","audio/ogg":"ogg","audio/mp4":"m4a","audio/mpeg":"mp3"};
  if(!extensions[mime])throw new Error("Этот формат записи не поддерживается браузером.");
  const path=`${userId}/chat/${conversationId}/${crypto.randomUUID()}.${extensions[mime]}`;
- const {data,error}=await supabaseClient.storage.from("listing-photos").upload(path,blob,{contentType:mime,cacheControl:"3600",upsert:false});
+ const {data,error}=await supabaseClient.storage.from("chat-media").upload(path,blob,{contentType:mime,cacheControl:"3600",upsert:false});
  if(error)throw error;
- const {data:{publicUrl}}=supabaseClient.storage.from("listing-photos").getPublicUrl(data.path);
- return {path:data.path,url:publicUrl};
+ return {path:data.path};
 }
 async function removeChatImage(path){
  if(!path)return;
- const {error}=await supabaseClient.storage.from("listing-photos").remove([path]);
+ const {error}=await supabaseClient.storage.from("chat-media").remove([path]);
  if(error)console.warn("Chat image cleanup failed:",error.message);
 }
 async function loadChatData(){
@@ -545,10 +545,18 @@ async function loadChatData(){
  }
  profileRows.forEach(p=>{let local=users.find(x=>x.id===p.id);if(local)local.name=p.display_name||local.name;else users.push({id:p.id,name:p.display_name||"Пользователь",email:"",phone:"",avatar:""})});
  const readMessageIds=new Set(JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]"));
- messages=rows.map(m=>{
-  const c=chatConversations.find(x=>x.id===m.conversation_id),deleted=Boolean(m.deleted_at),parsed=deleted?{text:"",imageUrl:"",audioUrl:""}:parseChatMessageBody(m.body);
-  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:parsed.text,imageUrl:parsed.imageUrl,audioUrl:parsed.audioUrl,createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),deletedAt:m.deleted_at||null,deletedBy:m.deleted_by||null,chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
- });
+ messages=await Promise.all(rows.map(async m=>{
+  const c=chatConversations.find(x=>x.id===m.conversation_id),deleted=Boolean(m.deleted_at),parsed=deleted?{text:"",imageUrl:"",audioUrl:"",storagePath:"",isAudio:false}:parseChatMessageBody(m.body);
+  let imageUrl=parsed.imageUrl,audioUrl=parsed.audioUrl;
+  if(parsed.storagePath){
+   try{
+    const {data,error}=await supabaseClient.storage.from("chat-media").createSignedUrl(parsed.storagePath,3600);
+    if(error)throw error;
+    if(parsed.isAudio)audioUrl=data.signedUrl;else imageUrl=data.signedUrl;
+   }catch(error){console.warn("Private chat media unavailable:",error.message)}
+  }
+  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:parsed.text,imageUrl,audioUrl,createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),deletedAt:m.deleted_at||null,deletedBy:m.deleted_by||null,chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
+ }));
  if(hadLoadedChatData&&getNotificationPreferences().sound){
   const hasNewIncoming=rows.some(m=>m.sender_id!==u.id&&!previousMessageIds.has(String(m.id))&&!m.deleted_at);
   if(hasNewIncoming)playIncomingMessageSound();
@@ -943,10 +951,10 @@ function renderMessagesPage(){
    }
    const uploaded=await uploadChatAudio(blob,user.id,conv.id);
    try{
-    const body=CHAT_AUDIO_PREFIX+JSON.stringify({url:uploaded.url});
+    const body=CHAT_AUDIO_PREFIX+JSON.stringify({path:uploaded.path});
     const {error}=await supabaseClient.from("messages").insert({conversation_id:conv.id,sender_id:user.id,body});
     if(error)throw error;
-   }catch(error){if(uploaded.path)await supabaseClient.storage.from("listing-photos").remove([uploaded.path]);throw error}
+   }catch(error){if(uploaded.path)await supabaseClient.storage.from("chat-media").remove([uploaded.path]);throw error}
    await loadChatData();activeChat={listingId,otherId,conversationId:conv.id};mobileChatList=false;renderMessagesPage();
   };
   const stopVoiceRecording=(cancel=false)=>{
@@ -1050,7 +1058,7 @@ function renderMessagesPage(){
     let body=value;
     if(imageFile){
      uploadedImage=await uploadChatImage(imageFile,u.id,conv.id);
-     body=CHAT_IMAGE_PREFIX+JSON.stringify({url:uploadedImage.url,caption:value});
+     body=CHAT_IMAGE_PREFIX+JSON.stringify({path:uploadedImage.path,caption:value});
     }
     const {error}=await supabaseClient.from("messages").insert({conversation_id:conv.id,sender_id:u.id,body});
     if(error)throw error;

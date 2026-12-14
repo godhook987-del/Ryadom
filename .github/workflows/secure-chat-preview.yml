@@ -1,0 +1,44 @@
+name: Build secure chat preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - secure-chat-media
+    paths:
+      - "index.html"
+      - "app.js"
+      - "style.css"
+      - "sw.js"
+      - ".github/workflows/secure-chat-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout secure test branch
+        uses: actions/checkout@v4
+        with:
+          ref: secure-chat-media
+
+      - name: Verify static site files
+        run: |
+          test -f index.html
+          test -f app.js
+          test -f style.css
+          test -f sw.js
+
+      - name: Prepare preview files
+        run: |
+          mkdir -p preview
+          cp index.html app.js style.css sw.js preview/
+
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ryadom-secure-chat-preview
+          path: preview/
+          retention-days: 7
