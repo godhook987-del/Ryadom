@@ -1663,7 +1663,8 @@ async function initializeSupabaseAuth(){
   else if(lastPage==="create"&&currentUser())openForm();
   else showHomePage();
  }
-// Android Chrome может восстановить страницу из BFCache с классом,
+}
+// Поворот экрана меняет только размеры, не выбранную страницу.
 // скрывающим каталог. При возврате/повороте возвращаем главную страницу.
 function restoreCurrentPageAfterViewportChange(){
  // При повороте меняется только раскладка; активный раздел остаётся прежним.
