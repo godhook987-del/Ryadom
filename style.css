@@ -3008,3 +3008,11 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
 .public-profile-tabs{margin:16px 0}
 .public-profile-actions{margin-top:20px;padding-top:16px;border-top:1px solid var(--border,#e3e9e6)}
 .public-profile-actions .danger{width:100%}
+
+
+/* Очередь проверки подозрительных отзывов */
+.review-risk-card{margin:14px 0;padding:16px;border:1px solid var(--border,#e3e9e6);border-radius:16px;background:var(--surface,#fff)}
+.review-risk-card ul{margin:8px 0;padding-left:22px;color:#8a5b16;font-size:13px}
+.review-risk-photos{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.review-risk-photos a{display:block;width:88px;height:88px;border-radius:10px;overflow:hidden}
+.review-risk-photos img{width:100%;height:100%;object-fit:cover}
