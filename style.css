@@ -2998,3 +2998,13 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
 .seller-profile-link{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0;border:0;background:transparent;text-align:left;font:inherit;font-weight:700;color:inherit;cursor:pointer}
 .seller-profile-link span{color:#2f7772;font-size:1.35em;line-height:1}
 .seller-profile-link:disabled{cursor:default;opacity:.7}
+
+
+/* Публичный профиль продавца: рейтинг, вкладки и жалоба */
+.public-profile-rating{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin:20px 0;padding:16px 18px;border:1px solid var(--border,#e3e9e6);border-radius:16px;background:var(--surface-soft,#f7f9f7)}
+.public-profile-stars{color:#b69b35;font-size:23px;letter-spacing:2px}
+.public-profile-rating b{font-size:15px}
+.public-profile-rating small{color:var(--muted,#858d89);font-size:13px}
+.public-profile-tabs{margin:16px 0}
+.public-profile-actions{margin-top:20px;padding-top:16px;border-top:1px solid var(--border,#e3e9e6)}
+.public-profile-actions .danger{width:100%}
