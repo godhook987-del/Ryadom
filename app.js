@@ -672,7 +672,6 @@ function showSettingsPage(){
  $("wrap").classList.add("subpage-hidden");
  $("settingsPage").classList.remove("hidden");
  openSettingsSection("Hub");
- $("settingsEmail").textContent=authUser?.email||"Не указана";
  $("settingsPasswordForm").querySelectorAll("input,button").forEach(el=>el.disabled=false);
  $("settingsPasswordError").textContent="";
  $("settingsLogout").classList.remove("hidden");
@@ -1699,7 +1698,6 @@ $("settingsProfile").onclick=()=>{
  $("settingsDisplayName").value=u.name||"";
  $("settingsPhone").value=u.phone||"";
  $("settingsAbout").value=u.about||authUser?.user_metadata?.about||"";
- $("settingsEmail").textContent=authUser?.email||"Не указана";
  
  openSettingsSection("PersonalGroup");
 };
