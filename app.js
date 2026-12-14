@@ -868,6 +868,7 @@ function renderMessagesPage(){
    voiceStartPending=true;
    try{
     voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(!voicePressHeld){voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null;voiceRecorder=null;voiceChunks=[];setVoiceButtonState(false);return}
     const mimeTypes=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4"];
     const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
     voiceRecorder=mimeType?new MediaRecorder(voiceStream,{mimeType}):new MediaRecorder(voiceStream);
