@@ -1698,14 +1698,25 @@ form .password-input-wrap>.password-eye svg,.settings-password-form .password-in
 }
 
 
-/* Поднимаем окно удаления выше нижней мобильной навигации */
+/* Диалог удаления должен перекрывать нижнюю навигацию и оставаться целиком на экране */
 @media(max-width:700px){
  .messages-page:has(.conversation-delete-backdrop:not(.hidden)){
-  z-index:1001!important;
+  z-index:2147483646!important;
  }
  .messages-page .conversation-delete-backdrop{
-  z-index:1002!important;
-  padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;
+  position:fixed!important;
+  inset:0!important;
+  z-index:2147483647!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:20px 12px calc(86px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;
+ }
+ .messages-page .conversation-delete-card{
+  flex:0 1 auto!important;
+  max-height:calc(100dvh - 120px - env(safe-area-inset-bottom))!important;
+  overflow-y:auto!important;
  }
 }
 
