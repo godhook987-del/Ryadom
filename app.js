@@ -666,7 +666,7 @@ function buildChatList(u){
   const thread=messages.filter(m=>m.conversationId===c.id);
   const last=thread[thread.length-1]||{text:"Начни переписку",createdAt:new Date(c.created_at).getTime(),fromId:c.buyer_id,toId:c.seller_id,listingId:c.listing_id,chatKey:key};
   const otherId=c.buyer_id===u.id?c.seller_id:c.buyer_id;
-  return {key,conversationId:c.id,last,other:users.find(x=>x.id===otherId),listing:listings.find(x=>String(x.id)===String(c.listing_id)),unread:thread.filter(m=>m.toId===u.id&&!m.readAt).length};
+  return {key,conversationId:c.id,buyerId:c.buyer_id,sellerId:c.seller_id,otherId, last,other:users.find(x=>x.id===otherId),listing:listings.find(x=>String(x.id)===String(c.listing_id)),unread:thread.filter(m=>m.toId===u.id&&!m.readAt).length};
  }).sort((a,b)=>b.last.createdAt-a.last.createdAt);
 }
 function renderMessagesPage(){
@@ -737,7 +737,7 @@ function renderMessagesPage(){
   const search=page.querySelector("#messageSearch");
   if(search)search.oninput=()=>{const pos=search.selectionStart;messageSearchQuery=search.value;renderMessagesPage();const next=page.querySelector("#messageSearch");next?.focus();next?.setSelectionRange(pos,pos)};
   page.querySelectorAll("[data-message-filter]").forEach(btn=>btn.onclick=()=>{messageReadFilter=btn.dataset.messageFilter;renderMessagesPage()});
-  page.querySelectorAll(".chat-preview").forEach(btn=>btn.onclick=()=>{const c=chats.find(x=>x.key===btn.dataset.key);if(c){activeChat={listingId:c.last.listingId,otherId:c.last.fromId===u.id?c.last.toId:c.last.fromId,conversationId:c.conversationId};mobileChatList=false;renderMessagesPage()}});if(selected){const profileId=selected.other?.id||(selected.last?.fromId===u.id?selected.last?.toId:selected.last?.fromId);page.querySelector(".conversation-profile-link")?.addEventListener("click",()=>{if(profileId)openPublicProfile(profileId,true);else alert("Не удалось определить профиль собеседника.");});}
+  page.querySelectorAll(".chat-preview").forEach(btn=>btn.onclick=()=>{const c=chats.find(x=>x.key===btn.dataset.key);if(c){activeChat={listingId:c.last.listingId,otherId:c.last.fromId===u.id?c.last.toId:c.last.fromId,conversationId:c.conversationId};mobileChatList=false;renderMessagesPage()}});if(selected){const profileId=selected.otherId||(selected.buyerId===u.id?selected.sellerId:selected.buyerId);page.querySelector(".conversation-profile-link")?.addEventListener("click",()=>{if(profileId)openPublicProfile(profileId,true);else alert("Не удалось определить профиль собеседника.");});}
   const deleteDialog=page.querySelector("#deleteConversationDialog");
   const closeDeleteDialog=()=>{deleteDialog?.classList.add("hidden");pendingDeleteConversation=null};
   page.querySelector("#cancelDeleteConversation")?.addEventListener("click",closeDeleteDialog);
