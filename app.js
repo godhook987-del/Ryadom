@@ -892,34 +892,32 @@ function renderMessagesPage(){
    finally{voiceStartPending=false}
   };
   if(voiceButton){
-   // Android: native touch events are more reliable than pointer capture for long presses.
-   voiceButton.addEventListener("touchstart",event=>{
-    event.preventDefault();
-    if(voiceButton.disabled||voicePressHeld)return;
-    voicePressHeld=true;
-    void startVoiceRecording();
-   },{passive:false});
-   voiceButton.addEventListener("touchend",event=>{
-    event.preventDefault();
-    stopVoiceRecording();
-   },{passive:false});
-   voiceButton.addEventListener("touchcancel",()=>stopVoiceRecording(),{passive:true});
-   // Mouse and stylus support.
+   let activeVoicePointerId=null;
+   // Use one pointer sequence and listen for release on the document.
+   // No pointer capture: Android browsers can cancel capture during a long press.
    voiceButton.onpointerdown=event=>{
-    if(event.pointerType==="touch")return;
-    if(event.button!==undefined&&event.button!==0)return;
+    if(event.pointerType==="mouse"&&event.button!==0)return;
+    if(voiceButton.disabled||voicePressHeld)return;
     event.preventDefault();
-    if(voiceButton.disabled)return;
+    activeVoicePointerId=event.pointerId;
     voicePressHeld=true;
     void startVoiceRecording();
    };
-   voiceButton.onpointerup=event=>{if(event.pointerType==="touch")return;event.preventDefault();stopVoiceRecording()};
-   voiceButton.onpointercancel=event=>{if(event.pointerType!=="touch")stopVoiceRecording()};
+   document.onpointerup=event=>{
+    if(activeVoicePointerId===null||event.pointerId!==activeVoicePointerId)return;
+    activeVoicePointerId=null;
+    stopVoiceRecording();
+   };
+   document.onpointercancel=event=>{
+    if(activeVoicePointerId===null||event.pointerId!==activeVoicePointerId)return;
+    activeVoicePointerId=null;
+    stopVoiceRecording();
+   };
    voiceButton.oncontextmenu=event=>event.preventDefault();
    voiceButton.onclick=event=>event.preventDefault();
    voiceButton.onkeydown=event=>{if((event.code==="Space"||event.code==="Enter")&&!event.repeat){event.preventDefault();voicePressHeld=true;void startVoiceRecording()}};
    voiceButton.onkeyup=event=>{if(event.code==="Space"||event.code==="Enter"){event.preventDefault();stopVoiceRecording()}};
-   voiceButton.onblur=()=>{if(voicePressHeld)stopVoiceRecording()};
+   voiceButton.onblur=()=>{if(voicePressHeld&&activeVoicePointerId===null)stopVoiceRecording()};
   };
   const form=$("chatFormPage");if(form)form.onsubmit=async e=>{
    e.preventDefault();const field=$("chatInputPage"),value=field.value.trim(),imageFile=selectedChatImage;if((!value&&!imageFile)||!activeChat)return;
