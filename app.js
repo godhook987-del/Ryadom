@@ -1621,9 +1621,33 @@ $("testNotificationSound").onclick=()=>playIncomingMessageSound();
 const PUSH_VAPID_PUBLIC_KEY="BHETEgHsEwj0Gg7W3Vrjd-BML-96PS4nBcjUYWyXP9RGA6H-xpQ-ZgXu7y-g3FQdkHCnd0avv24iXi5HTuQhrFw";
 function pushBase64ToBytes(value){const pad="=".repeat((4-value.length%4)%4);return Uint8Array.from(atob((value+pad).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))}
 async function getPushRegistration(){if(!("serviceWorker"in navigator)||!("PushManager"in window))throw new Error("Браузер не поддерживает push.");return navigator.serviceWorker.register(new URL("sw.js",document.baseURI).href,{scope:new URL("./",document.baseURI).pathname})}
-async function pushFunctionRequest(payload){const r=await supabaseClient.functions.invoke("web-push",{body:payload});if(r.error)throw r.error;if(r.data&&r.data.error)throw new Error(r.data.error);return r.data}
-async function refreshPushStatus(){const status=$("pushNotificationStatus"),button=$("enablePushNotifications");if(!status||!button)return;if(!("Notification"in window)||!("serviceWorker"in navigator)||!("PushManager"in window)){status.textContent="Этот браузер не поддерживает push.";button.disabled=true;return}if(Notification.permission==="denied"){status.textContent="Уведомления заблокированы в настройках браузера.";button.disabled=true;return}const reg=await navigator.serviceWorker.getRegistration(new URL("./",document.baseURI).pathname);const sub=reg?await reg.pushManager.getSubscription():null;status.textContent=sub?"Push включён на этом устройстве.":"Push выключен на этом устройстве.";button.textContent=sub?"Отключить push-уведомления":"Включить push-уведомления";button.disabled=false}
-$("enablePushNotifications").onclick=async()=>{const status=$("pushNotificationStatus"),button=$("enablePushNotifications");button.disabled=true;try{const reg=await getPushRegistration(),existing=await reg.pushManager.getSubscription();if(existing){await pushFunctionRequest({action:"unsubscribe",endpoint:existing.endpoint});await existing.unsubscribe();status.textContent="Push отключён на этом устройстве.";button.textContent="Включить push-уведомления"}else{const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();if(permission!=="granted")throw new Error("Разрешение на уведомления не получено.");const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushBase64ToBytes(PUSH_VAPID_PUBLIC_KEY)});await pushFunctionRequest({action:"subscribe",subscription:sub.toJSON()});status.textContent="Push включён на этом устройстве.";button.textContent="Отключить push-уведомления"}}catch(e){status.textContent=e.message||"Не удалось настроить push."}finally{button.disabled=false}};
+async function pushFunctionRequest(payload){const r=await supabaseClient.functions.invoke("web-push",{body:payload});if(r.error)throw r.error;if(r.data?.error)throw new Error(r.data.error);return r.data}
+async function refreshPushStatus(){
+ const status=$("pushNotificationStatus"),button=$("enablePushNotifications");if(!status||!button)return;
+ if(!("Notification"in window)||!("serviceWorker"in navigator)||!("PushManager"in window)){status.textContent="Этот браузер не поддерживает push-уведомления.";button.disabled=true;return}
+ if(Notification.permission==="denied"){status.textContent="Уведомления заблокированы в настройках браузера. Разрешите их для этого сайта в настройках браузера.";button.textContent="Уведомления заблокированы";button.disabled=true;return}
+ try{
+  const reg=await navigator.serviceWorker.getRegistration(new URL("./",document.baseURI).pathname),sub=reg?await reg.pushManager.getSubscription():null;
+  if(sub){await pushFunctionRequest({action:"subscribe",subscription:sub.toJSON()});status.textContent="Push-уведомления включены на этом устройстве.";button.textContent="Отключить push-уведомления"}
+  else{status.textContent="Push-уведомления выключены на этом устройстве.";button.textContent="Включить push-уведомления"}
+  button.disabled=false;
+ }catch(e){status.textContent=e.message||"Не удалось проверить push-подписку.";button.disabled=false}
+}
+$("enablePushNotifications").onclick=async()=>{
+ const status=$("pushNotificationStatus"),button=$("enablePushNotifications");button.disabled=true;let created=null;
+ try{
+  const reg=await getPushRegistration(),existing=await reg.pushManager.getSubscription();
+  if(existing){await pushFunctionRequest({action:"unsubscribe",endpoint:existing.endpoint});await existing.unsubscribe();status.textContent="Push-уведомления отключены на этом устройстве.";button.textContent="Включить push-уведомления"}
+  else{
+   const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+   if(permission!=="granted")throw new Error(permission==="denied"?"Вы запретили уведомления. Разрешите их в настройках браузера.":"Разрешение на уведомления не получено.");
+   created=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushBase64ToBytes(PUSH_VAPID_PUBLIC_KEY)});
+   await pushFunctionRequest({action:"subscribe",subscription:created.toJSON()});
+   status.textContent="Push-уведомления включены на этом устройстве.";button.textContent="Отключить push-уведомления";
+  }
+ }catch(e){if(created)try{await created.unsubscribe()}catch(_){}status.textContent=e.message||"Не удалось настроить push-уведомления."}
+ finally{button.disabled=false}
+};
 document.querySelectorAll(".settings-section-back").forEach(button=>button.onclick=()=>openSettingsSection("Hub"));
 $("settingsDeleteAccount").onclick=()=>{
  const u=currentUser();
@@ -1775,7 +1799,7 @@ if(listingId){
 }
 async function initializeSupabaseAuth(){
  // Сохраняем открытый раздел: мобильный браузер может перезагрузить вкладку при повороте.
- const savedPage=sessionStorage.getItem("ryadom_last_page")||"home";
+ const savedPage=new URLSearchParams(location.search).get("openMessages")==="1"?"messages":(sessionStorage.getItem("ryadom_last_page")||"home");
  const isMobileDevice=window.matchMedia("(hover: none) and (pointer: coarse)").matches;
  let listingRestoredEarly=false;
  document.documentElement.classList.remove("restore-account-page");
