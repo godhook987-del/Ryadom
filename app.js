@@ -823,13 +823,13 @@ function renderMessagesPage(){
    if(chatForm){const sendButton=chatForm.querySelector('button[type="submit"]');if(typeof chatForm.requestSubmit==="function")chatForm.requestSubmit();else if(sendButton)sendButton.click();}
   };
   const voiceButton=page.querySelector("#chatVoiceButton");
-  let voiceRecorder=null,voiceStream=null,voiceChunks=[],voicePressHeld=false,voiceStartPending=false;
+  let voiceRecorder=null,voiceStream=null,voiceChunks=[],voicePressHeld=false,voiceStartPending=false,voiceCancelled=false;
   const setVoiceButtonState=(recording)=>{
    if(!voiceButton)return;
    voiceButton.setAttribute("aria-pressed",recording?"true":"false");
    const composer=voiceButton.closest(".chat-composer");if(composer)composer.classList.toggle("is-recording",recording);
-   const status=page.querySelector("#chatVoiceStatus");if(status){status.hidden=!recording;status.textContent=recording?"Идёт запись · отпустите для отправки":""}
-   voiceButton.title=recording?"Отпустите, чтобы отправить голосовое":"Удерживайте, чтобы записать голосовое";
+   const status=page.querySelector("#chatVoiceStatus");if(status){status.hidden=!recording;status.textContent=recording?"Идёт запись · ← отмена":""}
+   voiceButton.title=recording?"Отпустите для отправки · сдвиньте влево для отмены":"Удерживайте, чтобы записать голосовое";
    voiceButton.setAttribute("aria-label",voiceButton.title);
    voiceButton.style.background=recording?"#d94b4b":"#fff";
    voiceButton.style.borderColor=recording?"#d94b4b":"#dfe7e2";
@@ -858,8 +858,9 @@ function renderMessagesPage(){
    }catch(error){if(uploaded.path)await supabaseClient.storage.from("listing-photos").remove([uploaded.path]);throw error}
    await loadChatData();activeChat={listingId,otherId,conversationId:conv.id};mobileChatList=false;renderMessagesPage();
   };
-  const stopVoiceRecording=()=>{
+  const stopVoiceRecording=(cancel=false)=>{
    voicePressHeld=false;
+   if(cancel)voiceCancelled=true;
    if(voiceRecorder&&voiceRecorder.state==="recording")voiceRecorder.stop();
   };
   const startVoiceRecording=async()=>{
@@ -872,52 +873,70 @@ function renderMessagesPage(){
     const mimeTypes=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4"];
     const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
     voiceRecorder=mimeType?new MediaRecorder(voiceStream,{mimeType}):new MediaRecorder(voiceStream);
-    voiceChunks=[];
+    voiceChunks=[];voiceCancelled=false;
     voiceRecorder.ondataavailable=event=>{if(event.data&&event.data.size)voiceChunks.push(event.data)};
     voiceRecorder.onerror=()=>{alert("Не удалось записать голосовое сообщение.");if(voiceStream)voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null;voiceRecorder=null;voiceChunks=[];setVoiceButtonState(false)};
     voiceRecorder.onstop=async()=>{
      const recorder=voiceRecorder;
      const blob=new Blob(voiceChunks,{type:recorder?.mimeType||mimeType||"audio/webm"});
+     const wasCancelled=voiceCancelled;
      if(voiceStream)voiceStream.getTracks().forEach(track=>track.stop());
-     voiceStream=null;voiceRecorder=null;voiceChunks=[];setVoiceButtonState(false);
-     if(!blob.size)return;
+     voiceStream=null;voiceRecorder=null;voiceChunks=[];voiceCancelled=false;setVoiceButtonState(false);
+     if(wasCancelled||!blob.size)return;
      voiceButton.disabled=true;
      try{await sendRecordedVoice(blob)}
      catch(error){console.error("Voice message send failed:",error);alert("Не удалось отправить голосовое: "+(error.message||"проверь подключение и доступ к хранилищу."))}
      finally{const button=page.querySelector("#chatVoiceButton");if(button)button.disabled=false}
     };
     voiceRecorder.start();setVoiceButtonState(true);
-    if(!voicePressHeld)stopVoiceRecording();
+    if(!voicePressHeld)stopVoiceRecording(voiceCancelled);
    }catch(error){if(voiceStream)voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null;voiceRecorder=null;setVoiceButtonState(false);console.error("Microphone access failed:",error);if(voicePressHeld)alert(error.name==="NotAllowedError"?"Разреши доступ к микрофону в браузере.":"Не удалось включить микрофон. Проверь разрешение браузера.");voicePressHeld=false}
    finally{voiceStartPending=false}
   };
   if(voiceButton){
-   let activeVoicePointerId=null;
-   // Use one pointer sequence and listen for release on the document.
-   // No pointer capture: Android browsers can cancel capture during a long press.
-   voiceButton.onpointerdown=event=>{
-    if(event.pointerType==="mouse"&&event.button!==0)return;
-    if(voiceButton.disabled||voicePressHeld)return;
+   let activeTouchId=null,touchStartX=0,touchStartY=0,touchSwipeCancelled=false;
+   voiceButton.addEventListener("touchstart",event=>{
+    if(event.changedTouches.length!==1||voiceButton.disabled||voicePressHeld)return;
     event.preventDefault();
-    activeVoicePointerId=event.pointerId;
-    voicePressHeld=true;
+    const t=event.changedTouches[0];activeTouchId=t.identifier;touchStartX=t.clientX;touchStartY=t.clientY;touchSwipeCancelled=false;voicePressHeld=true;voiceCancelled=false;
     void startVoiceRecording();
+   },{passive:false});
+   document.addEventListener("touchmove",event=>{
+    if(activeTouchId===null)return;
+    const t=Array.from(event.changedTouches).find(x=>x.identifier===activeTouchId);if(!t)return;
+    const dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;
+    if(dx< -70&&Math.abs(dx)>Math.abs(dy)*1.15&&!touchSwipeCancelled){
+     touchSwipeCancelled=true;stopVoiceRecording(true);
+     const status=page.querySelector("#chatVoiceStatus");if(status){status.hidden=false;status.textContent="Запись отменена"}
+    }
+    if(Math.abs(dx)>8||Math.abs(dy)>8)event.preventDefault();
+   },{passive:false});
+   document.addEventListener("touchend",event=>{
+    if(activeTouchId===null)return;
+    const t=Array.from(event.changedTouches).find(x=>x.identifier===activeTouchId);if(!t)return;
+    activeTouchId=null;
+    if(!touchSwipeCancelled)stopVoiceRecording(false);
+    else{voicePressHeld=false;if(voiceRecorder&&voiceRecorder.state==="recording")voiceRecorder.stop()}
+   },{passive:false});
+   document.addEventListener("touchcancel",event=>{
+    if(activeTouchId===null)return;
+    const t=Array.from(event.changedTouches).find(x=>x.identifier===activeTouchId);if(!t)return;
+    activeTouchId=null;stopVoiceRecording(true);
+   },{passive:true});
+   let activeVoicePointerId=null;
+   voiceButton.onpointerdown=event=>{
+    if(event.pointerType==="touch")return;
+    if(event.button!==undefined&&event.button!==0)return;
+    if(voiceButton.disabled||voicePressHeld)return;
+    event.preventDefault();activeVoicePointerId=event.pointerId;voicePressHeld=true;voiceCancelled=false;void startVoiceRecording();
    };
-   document.onpointerup=event=>{
-    if(activeVoicePointerId===null||event.pointerId!==activeVoicePointerId)return;
-    activeVoicePointerId=null;
-    stopVoiceRecording();
-   };
-   document.onpointercancel=event=>{
-    if(activeVoicePointerId===null||event.pointerId!==activeVoicePointerId)return;
-    activeVoicePointerId=null;
-    stopVoiceRecording();
-   };
+   document.addEventListener("pointerup",event=>{if(activeVoicePointerId!==event.pointerId)return;activeVoicePointerId=null;stopVoiceRecording(false)});
+   document.addEventListener("pointercancel",event=>{if(activeVoicePointerId!==event.pointerId)return;activeVoicePointerId=null;stopVoiceRecording(true)});
    voiceButton.oncontextmenu=event=>event.preventDefault();
    voiceButton.onclick=event=>event.preventDefault();
-   voiceButton.onkeydown=event=>{if((event.code==="Space"||event.code==="Enter")&&!event.repeat){event.preventDefault();voicePressHeld=true;void startVoiceRecording()}};
-   voiceButton.onkeyup=event=>{if(event.code==="Space"||event.code==="Enter"){event.preventDefault();stopVoiceRecording()}};
-   voiceButton.onblur=()=>{if(voicePressHeld&&activeVoicePointerId===null)stopVoiceRecording()};
+   voiceButton.onkeydown=event=>{if((event.code==="Space"||event.code==="Enter")&&!event.repeat){event.preventDefault();voicePressHeld=true;voiceCancelled=false;void startVoiceRecording()}};
+   voiceButton.onkeyup=event=>{if(event.code==="Space"||event.code==="Enter"){event.preventDefault();stopVoiceRecording(false)}};
+   voiceButton.onblur=()=>{if(voicePressHeld&&activeTouchId===null&&activeVoicePointerId===null)stopVoiceRecording(false)};
   };
   const form=$("chatFormPage");if(form)form.onsubmit=async e=>{
    e.preventDefault();const field=$("chatInputPage"),value=field.value.trim(),imageFile=selectedChatImage;if((!value&&!imageFile)||!activeChat)return;
