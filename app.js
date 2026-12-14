@@ -660,14 +660,22 @@ function markConversationMessagesRead(conversationId){
 }
 function chatKey(listingId,a,b){return [listingId,...[a,b].sort()].join("::")}
 function getChatMessages(listingId,a,b){const key=chatKey(listingId,a,b);return messages.filter(m=>m.chatKey===key).sort((x,y)=>x.createdAt-y.createdAt)}
+function getChatListPreview(last){
+ if(!last)return "Пока нет сообщений";
+ if(last.deletedAt)return "Сообщение удалено";
+ if(last.audioUrl)return last.text?"🎤 Голосовое сообщение · "+last.text:"🎤 Голосовое сообщение";
+ if(last.imageUrl)return last.text?"📷 Фото · "+last.text:"📷 Фото";
+ const text=String(last.text||"").trim();
+ return text||"Сообщение";
+}
 function buildChatList(u){
  return chatConversations.map(c=>{
   const key=chatKey(c.listing_id,c.buyer_id,c.seller_id);
   const thread=messages.filter(m=>m.conversationId===c.id);
-  const last=thread[thread.length-1]||{text:"Начни переписку",createdAt:new Date(c.created_at).getTime(),fromId:c.buyer_id,toId:c.seller_id,listingId:c.listing_id,chatKey:key};
+  const last=thread[thread.length-1]||null;
   const otherId=c.buyer_id===u.id?c.seller_id:c.buyer_id;
-  return {key,conversationId:c.id,buyerId:c.buyer_id,sellerId:c.seller_id,otherId, last,other:users.find(x=>x.id===otherId),listing:listings.find(x=>String(x.id)===String(c.listing_id)),unread:thread.filter(m=>m.toId===u.id&&!m.readAt).length};
- }).sort((a,b)=>b.last.createdAt-a.last.createdAt);
+  return {key,conversationId:c.id,buyerId:c.buyer_id,sellerId:c.seller_id,otherId,last,preview:getChatListPreview(last),lastAt:last?.createdAt||new Date(c.created_at).getTime(),other:users.find(x=>x.id===otherId),listing:listings.find(x=>String(x.id)===String(c.listing_id)),unread:thread.filter(m=>m.toId===u.id&&!m.readAt).length};
+ }).sort((a,b)=>b.lastAt-a.lastAt);
 }
 function renderMessagesPage(){
   const u=currentUser();if(!u)return;
@@ -677,7 +685,7 @@ function renderMessagesPage(){
   const selected=(!mobileChatList&&activeChat)?chats.find(c=>(activeChat.conversationId&&c.conversationId===activeChat.conversationId)||c.key===activeKey):null;
   const q=messageSearchQuery.trim().toLocaleLowerCase("ru-RU");
   const visibleChats=chats.filter(c=>{
-   const hay=[c.other?.name,c.listing?.title,c.last.text].join(" ").toLocaleLowerCase("ru-RU");
+   const hay=[c.other?.name,c.listing?.title,c.preview].join(" ").toLocaleLowerCase("ru-RU");
    return (!q||hay.includes(q))&&(messageReadFilter==="all"||(messageReadFilter==="unread"?c.unread>0:c.unread===0));
   });
   page.innerHTML=`<div class="messages-top"><h1>Сообщения</h1><button class="messages-back" id="messagesBack">← На главную</button></div>
@@ -692,7 +700,7 @@ function renderMessagesPage(){
      </div>
     </div>
     <div class="messages-sidebar-title">Диалоги <span>${visibleChats.length}</span></div>
-    <div class="chat-list">${visibleChats.length?visibleChats.map(c=>`<div class="chat-preview-wrap"><button class="chat-preview ${c.key===activeKey?"selected":""}" data-key="${escapeHtml(c.key)}"><span class="chat-avatar">${escapeHtml((c.other?.name||"П").trim().charAt(0).toUpperCase())}</span><span class="chat-preview-main"><b>${escapeHtml(c.other?.name||"Пользователь")}</b><small>${escapeHtml(c.listing?.title||"Объявление удалено")}</small><span>${escapeHtml(c.last.text||"Начни переписку")}</span></span><span class="chat-preview-side"><small>${new Date(c.last.createdAt).toLocaleDateString("ru-RU")}</small>${c.unread?'<i class="chat-unread-dot" aria-label="Непрочитанные сообщения"></i>':""}</span></button><button type="button" class="chat-delete-trigger" data-delete-chat="${escapeHtml(c.conversationId)}" aria-label="Удалить диалог" title="Удалить диалог">•••</button></div>`).join(""):`<div class="messages-empty"><b>${chats.length?"Ничего не найдено":"Пока нет диалогов"}</b><p>${chats.length?"Измени поиск или фильтр.":"Открой объявление и нажми «Написать продавцу»."}</p></div>`}</div>
+    <div class="chat-list">${visibleChats.length?visibleChats.map(c=>`<div class="chat-preview-wrap"><button class="chat-preview ${c.key===activeKey?"selected":""}" data-key="${escapeHtml(c.key)}"><span class="chat-avatar">${escapeHtml((c.other?.name||"П").trim().charAt(0).toUpperCase())}</span><span class="chat-preview-main"><b>${escapeHtml(c.other?.name||"Пользователь")}</b><small>${escapeHtml(c.listing?.title||"Объявление удалено")}</small><span>${escapeHtml(c.preview)}</span></span><span class="chat-preview-side"><small>${new Date(c.lastAt).toLocaleDateString("ru-RU")}</small>${c.unread?'<i class="chat-unread-dot" aria-label="Непрочитанные сообщения"></i>':""}</span></button><button type="button" class="chat-delete-trigger" data-delete-chat="${escapeHtml(c.conversationId)}" aria-label="Удалить диалог" title="Удалить диалог">•••</button></div>`).join(""):`<div class="messages-empty"><b>${chats.length?"Ничего не найдено":"Пока нет диалогов"}</b><p>${chats.length?"Измени поиск или фильтр.":"Открой объявление и нажми «Написать продавцу»."}</p></div>`}</div>
    </aside>
    <section class="messages-conversation">${selected?renderConversation(selected,u):`<div class="conversation-placeholder"><div>✉</div><h2>Выбери диалог</h2><p>Здесь появится переписка с продавцом или покупателем.</p></div>`}</section>
   </div>
@@ -737,7 +745,7 @@ function renderMessagesPage(){
   const search=page.querySelector("#messageSearch");
   if(search)search.oninput=()=>{const pos=search.selectionStart;messageSearchQuery=search.value;renderMessagesPage();const next=page.querySelector("#messageSearch");next?.focus();next?.setSelectionRange(pos,pos)};
   page.querySelectorAll("[data-message-filter]").forEach(btn=>btn.onclick=()=>{messageReadFilter=btn.dataset.messageFilter;renderMessagesPage()});
-  page.querySelectorAll(".chat-preview").forEach(btn=>btn.onclick=()=>{const c=chats.find(x=>x.key===btn.dataset.key);if(c){activeChat={listingId:c.last.listingId,otherId:c.last.fromId===u.id?c.last.toId:c.last.fromId,conversationId:c.conversationId};mobileChatList=false;renderMessagesPage()}});if(selected){const profileId=selected.otherId||(selected.buyerId===u.id?selected.sellerId:selected.buyerId);page.querySelector(".conversation-profile-link")?.addEventListener("click",()=>{if(profileId)openPublicProfile(profileId,true);else alert("Не удалось определить профиль собеседника.");});}
+  page.querySelectorAll(".chat-preview").forEach(btn=>btn.onclick=()=>{const c=chats.find(x=>x.key===btn.dataset.key);if(c){activeChat={listingId:c.listing?.id||c.last?.listingId||c.conversationId,otherId:c.otherId,conversationId:c.conversationId};mobileChatList=false;renderMessagesPage()}});if(selected){const profileId=selected.otherId||(selected.buyerId===u.id?selected.sellerId:selected.buyerId);page.querySelector(".conversation-profile-link")?.addEventListener("click",()=>{if(profileId)openPublicProfile(profileId,true);else alert("Не удалось определить профиль собеседника.");});}
   const deleteDialog=page.querySelector("#deleteConversationDialog");
   const closeDeleteDialog=()=>{deleteDialog?.classList.add("hidden");pendingDeleteConversation=null};
   page.querySelector("#cancelDeleteConversation")?.addEventListener("click",closeDeleteDialog);
