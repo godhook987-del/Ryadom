@@ -892,10 +892,29 @@ function renderMessagesPage(){
    finally{voiceStartPending=false}
   };
   if(voiceButton){
-   voiceButton.onpointerdown=event=>{if(event.button!==undefined&&event.button!==0)return;event.preventDefault();if(voiceButton.disabled)return;voicePressHeld=true;try{voiceButton.setPointerCapture(event.pointerId)}catch(_){};void startVoiceRecording()};
-   voiceButton.onpointerup=event=>{event.preventDefault();stopVoiceRecording()};
-   voiceButton.onpointercancel=()=>stopVoiceRecording();
-   voiceButton.onlostpointercapture=()=>{if(voicePressHeld)stopVoiceRecording()};
+   // Android: native touch events are more reliable than pointer capture for long presses.
+   voiceButton.addEventListener("touchstart",event=>{
+    event.preventDefault();
+    if(voiceButton.disabled||voicePressHeld)return;
+    voicePressHeld=true;
+    void startVoiceRecording();
+   },{passive:false});
+   voiceButton.addEventListener("touchend",event=>{
+    event.preventDefault();
+    stopVoiceRecording();
+   },{passive:false});
+   voiceButton.addEventListener("touchcancel",()=>stopVoiceRecording(),{passive:true});
+   // Mouse and stylus support.
+   voiceButton.onpointerdown=event=>{
+    if(event.pointerType==="touch")return;
+    if(event.button!==undefined&&event.button!==0)return;
+    event.preventDefault();
+    if(voiceButton.disabled)return;
+    voicePressHeld=true;
+    void startVoiceRecording();
+   };
+   voiceButton.onpointerup=event=>{if(event.pointerType==="touch")return;event.preventDefault();stopVoiceRecording()};
+   voiceButton.onpointercancel=event=>{if(event.pointerType!=="touch")stopVoiceRecording()};
    voiceButton.oncontextmenu=event=>event.preventDefault();
    voiceButton.onclick=event=>event.preventDefault();
    voiceButton.onkeydown=event=>{if((event.code==="Space"||event.code==="Enter")&&!event.repeat){event.preventDefault();voicePressHeld=true;void startVoiceRecording()}};
