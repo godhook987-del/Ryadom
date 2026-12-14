@@ -2771,4 +2771,74 @@ html.auth-profile-pending #topProfileLabel{visibility:hidden!important;}
  #mobileBottomNav{display:grid!important;visibility:visible!important;pointer-events:auto!important}
 }
 
-
+/* Landscape phone: messages become a self-contained full-screen view inside this tab. */
+@media (orientation:landscape) and (max-height:700px) and (hover:none){
+ body.messages-open{overflow:hidden!important;position:fixed!important;width:100%!important}
+ #messagesPage:not(.hidden){
+  position:fixed!important;inset:0!important;z-index:2147483647!important;
+  display:flex!important;flex-direction:column!important;
+  width:100vw!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;
+  margin:0!important;padding:8px 12px!important;box-sizing:border-box!important;
+  overflow:hidden!important;background:#f6f7f5!important;isolation:isolate!important;
+ }
+ #messagesPage .messages-top{
+  display:flex!important;flex:0 0 42px!important;min-height:42px!important;
+  width:100%!important;max-width:none!important;margin:0 0 8px!important;padding:0!important;
+ }
+ #messagesPage .messages-top h1{font-size:21px!important}
+ #messagesPage .messages-back{padding:7px 10px!important;font-size:12px!important}
+ #messagesPage .messages-workspace.inbox-mode,
+ #messagesPage .messages-workspace.chat-active{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;height:auto!important;
+  min-height:0!important;max-height:none!important;margin:0!important;
+  gap:0!important;overflow:hidden!important;
+ }
+ #messagesPage .messages-sidebar{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  max-height:none!important;border-radius:12px!important;overflow:hidden!important;
+ }
+ #messagesPage .messages-tools{
+  display:block!important;position:relative!important;top:auto!important;
+  flex:0 0 auto!important;min-height:0!important;margin:0!important;
+  padding:7px 10px!important;z-index:auto!important;
+ }
+ #messagesPage .messages-tools input{
+  display:block!important;width:100%!important;height:34px!important;
+  margin:0 0 6px!important;padding:6px 10px!important;font-size:13px!important;
+ }
+ #messagesPage .message-filters{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:6px!important;
+ }
+ #messagesPage .message-filters button{
+  display:block!important;min-width:0!important;height:29px!important;
+  padding:3px 5px!important;font-size:11px!important;
+ }
+ #messagesPage .messages-sidebar-title{
+  display:flex!important;flex:0 0 auto!important;padding:7px 10px!important;
+ }
+ #messagesPage .chat-list{
+  display:block!important;flex:1 1 0!important;width:100%!important;
+  min-height:0!important;height:auto!important;max-height:none!important;
+  margin:0!important;padding:0!important;overflow-x:hidden!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+ }
+ #messagesPage .chat-preview-wrap{display:flex!important;min-height:58px!important}
+ #messagesPage .messages-conversation{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  max-height:none!important;border-radius:12px!important;overflow:hidden!important;
+ }
+ #messagesPage .messages-conversation .conversation-head,
+ #messagesPage .messages-conversation .conversation-listing,
+ #messagesPage .messages-conversation .chat-form{flex:0 0 auto!important}
+ #messagesPage .messages-conversation .chat-thread{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ }
+ #messagesPage .conversation-placeholder{flex:1 1 0!important;min-height:0!important}
+}
