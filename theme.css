@@ -1,0 +1,731 @@
+/* ============================================================
+   Рядом Чувашия — тема по референсу
+   Подключается ПОСЛЕ style.css. Логику не трогает.
+   ============================================================ */
+
+:root{
+  --yellow:#087D78;
+  --ryadom-primary:#087D78;
+  --ryadom-primary-dark:#06645F;
+  --ryadom-soft:#E9F4F2;
+
+  --ink:#16232b;
+  --muted:#6b7c86;
+  --line:#e4eaed;
+  --paper:#ffffff;
+  --surface:#f4f6f7;
+
+  --brand-red:#c8102e;
+  --radius:16px;
+  --radius-lg:24px;
+  --shadow-sm:0 1px 2px rgba(16,40,50,.05);
+  --shadow:0 1px 2px rgba(16,40,50,.04), 0 8px 24px rgba(16,40,50,.07);
+  --shadow-btn:0 6px 16px rgba(8,125,120,.24);
+  --font:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+
+/* ---------------- База ---------------- */
+
+body{
+  font-family:var(--font) !important;
+  background:#fff !important;
+  color:var(--ink) !important;
+  -webkit-font-smoothing:antialiased;
+}
+
+h1,h2,h3,h4{font-family:var(--font)}
+
+/* ---------------- Шапка ---------------- */
+
+.topbar{
+  height:88px !important;
+  padding:0 max(24px,calc((100% - 1240px)/2)) !important;
+  background:#fff !important;
+  border-bottom:1px solid var(--line) !important;
+  box-shadow:none !important;
+  gap:20px;
+  justify-content:flex-start !important;
+}
+
+/* логотип: орнамент + «Рядом» / «Чувашия» */
+.brand{
+  display:flex !important;
+  align-items:center !important;
+  gap:10px !important;
+  flex:none;
+  font-size:26px !important;
+  font-weight:800 !important;
+  letter-spacing:-.6px !important;
+  color:var(--brand-red) !important;
+  text-decoration:none !important;
+}
+.brand::before{
+  content:"";
+  width:44px;height:44px;flex:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='%23c8102e'%3E%3Cpath d='M24 1.5 31 8.5 24 15.5 17 8.5z'/%3E%3Cpath d='M24 32.5 31 39.5 24 46.5 17 39.5z'/%3E%3Cpath d='M1.5 24 8.5 17 15.5 24 8.5 31z'/%3E%3Cpath d='M32.5 24 39.5 17 46.5 24 39.5 31z'/%3E%3Cpath d='M24 16.5 31.5 24 24 31.5 16.5 24z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+}
+.brand > span{
+  display:flex !important;
+  flex-direction:column;
+  line-height:1;
+}
+.brand > span::after{
+  content:"Чувашия";
+  font-size:14px;
+  font-weight:600;
+  letter-spacing:.2px;
+  color:var(--yellow);
+  margin-top:3px;
+}
+.brand-mark{display:none !important}
+
+/* селектор города (вставляется theme.js) */
+.ryadom-city{position:relative;flex:none}
+.ryadom-city-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:none;border:0;padding:8px 4px;
+  color:var(--yellow);font-size:15px;font-weight:600;
+  font-family:var(--font);cursor:pointer;border-radius:10px;
+}
+.ryadom-city-btn:hover{color:var(--ryadom-primary-dark)}
+.ryadom-city-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ryadom-city-btn .caret{transform:rotate(90deg);opacity:.65}
+.ryadom-city-menu{
+  position:absolute;top:calc(100% + 8px);left:0;z-index:60;
+  min-width:210px;margin:0;padding:8px;list-style:none;
+  background:#fff;border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow);
+}
+.ryadom-city-menu[hidden]{display:none}
+.ryadom-city-menu button{
+  display:block;width:100%;text-align:left;
+  background:none;border:0;border-radius:8px;
+  padding:10px 12px;font-size:15px;font-family:var(--font);
+  color:var(--ink);cursor:pointer;
+}
+.ryadom-city-menu button:hover{background:var(--ryadom-soft);color:var(--ryadom-primary-dark)}
+
+/* поиск в шапке (переносится theme.js на десктопе) */
+.topbar .search-line{
+  flex:1 1 auto;
+  max-width:560px;
+  margin:0 !important;
+  height:52px !important;
+  padding:0 18px !important;
+  background:var(--surface) !important;
+  border:1px solid transparent !important;
+  border-radius:999px !important;
+  box-shadow:none !important;
+}
+.topbar .search-line:focus-within{
+  background:#fff !important;
+  border-color:var(--yellow) !important;
+}
+.topbar .search-line input{font-size:15px !important;font-family:var(--font)}
+
+/* кнопки шапки */
+.top-actions{margin-left:auto;gap:10px !important;display:flex;align-items:center}
+
+.post-top{
+  background:var(--yellow) !important;
+  color:#fff !important;
+  border:0 !important;
+  border-radius:999px !important;
+  min-height:48px !important;
+  padding:14px 22px !important;
+  font-size:15px !important;
+  font-weight:600 !important;
+  font-family:var(--font) !important;
+  box-shadow:var(--shadow-btn) !important;
+  transition:background-color .18s ease;
+}
+.post-top:hover{background:var(--ryadom-primary-dark) !important}
+
+.top-icon-action{
+  width:44px !important;height:44px !important;
+  border-radius:50% !important;
+  display:grid !important;place-items:center !important;
+  background:none !important;
+  border:0 !important;
+  color:var(--yellow) !important;
+  transition:background-color .18s ease;
+}
+.top-icon-action:hover{background:var(--ryadom-soft) !important}
+.top-action-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.profile-top-avatar{
+  background:var(--ryadom-soft) !important;
+  color:var(--yellow) !important;
+  border-radius:50% !important;
+}
+.top-action-label{color:var(--yellow) !important;font-weight:600}
+
+.profile-dropdown{
+  border:1px solid var(--line) !important;
+  border-radius:14px !important;
+  box-shadow:var(--shadow) !important;
+  font-family:var(--font);
+}
+.profile-dropdown-item{border-radius:9px !important}
+.profile-dropdown-item:hover{background:var(--ryadom-soft) !important;color:var(--ryadom-primary-dark) !important}
+
+/* ---------------- Контейнер ---------------- */
+
+.wrap{
+  max-width:1240px !important;
+  padding:24px 24px 56px !important;
+}
+
+/* ---------------- Баннер ---------------- */
+
+.hero{
+  position:relative;
+  background:#dceef4 url("theme-hero.svg") center/cover no-repeat !important;
+  color:var(--ink) !important;
+  border-radius:var(--radius-lg) !important;
+  min-height:360px !important;
+  padding:48px 56px !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  overflow:hidden !important;
+  isolation:isolate;
+}
+.hero::before{
+  content:"";
+  position:absolute;top:0;right:0;
+  width:280px;height:190px;
+  background:url("theme-ornament.svg") right top/contain no-repeat;
+  opacity:.5;z-index:1;pointer-events:none;
+}
+.hero::after{
+  content:"";
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,
+    rgba(255,255,255,.94) 0%,
+    rgba(255,255,255,.72) 34%,
+    rgba(255,255,255,.12) 58%,
+    rgba(255,255,255,0) 72%);
+}
+.hero > *{position:relative;z-index:2}
+.hero h1{
+  font-size:clamp(34px,4.4vw,58px) !important;
+  line-height:1.02 !important;
+  letter-spacing:-1.8px !important;
+  font-weight:800 !important;
+  color:#0f2b33 !important;
+  margin:0 !important;
+}
+.hero .eyebrow{
+  color:var(--yellow) !important;
+  font-size:11px !important;
+  letter-spacing:1.6px !important;
+  font-weight:800 !important;
+}
+.hero-note{
+  color:#2b4650 !important;
+  font-size:20px !important;
+  font-weight:500 !important;
+  margin:14px 0 0 !important;
+}
+.hero-symbol{display:none !important}
+
+/* ---------------- Поиск (вне шапки, мобильный) ---------------- */
+
+.wrap .search-line{
+  background:var(--surface) !important;
+  border:1px solid transparent !important;
+  border-radius:999px !important;
+  height:52px !important;
+  padding:0 18px !important;
+  margin:20px 0 16px !important;
+  box-shadow:none !important;
+}
+.wrap .search-line:focus-within{
+  background:#fff !important;
+  border-color:var(--yellow) !important;
+}
+
+/* ---------------- Фильтры ---------------- */
+
+.filter-toggle{
+  border:1px solid var(--line) !important;
+  border-radius:999px !important;
+  background:#fff !important;
+  color:var(--ink) !important;
+  font-family:var(--font) !important;
+  font-weight:600 !important;
+  padding:11px 16px !important;
+}
+.filter-toggle:hover{border-color:var(--yellow) !important;color:var(--ryadom-primary-dark) !important}
+
+.filters-panel{
+  background:#fff !important;
+  border:1px solid var(--line) !important;
+  border-radius:var(--radius) !important;
+  box-shadow:var(--shadow-sm) !important;
+}
+.filter-field select,
+.filter-field input{
+  border:1px solid var(--line) !important;
+  border-radius:10px !important;
+  font-family:var(--font) !important;
+}
+.filter-field select:focus,
+.filter-field input:focus{
+  border-color:var(--yellow) !important;
+  outline:none !important;
+}
+.reset-filters{color:var(--yellow) !important;font-weight:600}
+
+/* ---------------- Табы ---------------- */
+
+.tabs{border-bottom:1px solid var(--line) !important;gap:6px !important}
+.tab{
+  border:0 !important;
+  background:none !important;
+  border-radius:12px 12px 0 0 !important;
+  padding:12px 16px !important;
+  font-family:var(--font) !important;
+  font-weight:600 !important;
+  color:var(--muted) !important;
+  border-bottom:2px solid transparent !important;
+}
+.tab.active{
+  color:var(--yellow) !important;
+  border-bottom-color:var(--yellow) !important;
+  background:none !important;
+}
+
+/* ---------------- Категории ---------------- */
+
+.category-panel{
+  background:var(--surface) !important;
+  border:1px solid var(--line) !important;
+  border-radius:var(--radius) !important;
+  padding:12px !important;
+}
+.categories{display:flex !important;gap:6px !important;overflow-x:auto !important;scrollbar-width:none}
+.categories::-webkit-scrollbar{display:none}
+
+.category{
+  border:0 !important;
+  background:transparent !important;
+  border-radius:12px !important;
+  padding:11px 15px !important;
+  font-size:15px !important;
+  font-weight:500 !important;
+  font-family:var(--font) !important;
+  color:var(--ink) !important;
+  white-space:nowrap !important;
+  transition:background-color .18s ease, color .18s ease;
+}
+.category:hover{background:#fff !important}
+.category.active{
+  background:#fff !important;
+  color:var(--yellow) !important;
+  font-weight:700 !important;
+  box-shadow:var(--shadow-sm) !important;
+}
+.category-icon{color:var(--yellow) !important}
+.category-chevron{opacity:.5}
+
+/* ---------------- Заголовок секции ---------------- */
+
+.section-heading h2,
+.section-heading h1{
+  font-size:30px !important;
+  font-weight:800 !important;
+  letter-spacing:-.9px !important;
+  color:var(--ink) !important;
+  margin:0 !important;
+}
+.section-heading .muted,
+.section-heading span{color:var(--muted) !important;font-size:14px}
+
+/* ---------------- Карточки объявлений ----------------
+   article.listing.listing-redesign
+     > span.status-pill
+     > div.listing-photo-wrap > img.listing-photo + button.favorite.listing-favorite
+     > div.listing-info > .listing-category / .listing-price / .listing-title / .listing-footer */
+
+.listings .listing{
+  position:relative;
+  display:flex !important;
+  flex-direction:column;
+  background:#fff !important;
+  border:1px solid var(--line) !important;
+  border-radius:var(--radius) !important;
+  overflow:hidden !important;
+  transition:box-shadow .2s ease, transform .2s ease, border-color .2s ease;
+}
+.listings .listing:hover{
+  box-shadow:var(--shadow) !important;
+  border-color:#d7e2e6 !important;
+  transform:translateY(-2px);
+}
+
+/* фото */
+.listing-photo-wrap{
+  position:relative;
+  aspect-ratio:4/3;
+  background:var(--surface);
+  overflow:hidden;
+}
+.listing-photo{
+  width:100% !important;
+  height:100% !important;
+  object-fit:cover !important;
+  display:block !important;
+  transition:transform .35s ease;
+}
+.listings .listing:hover .listing-photo{transform:scale(1.03)}
+.listing-photo-empty{
+  display:grid !important;
+  place-items:center;
+  width:100%;height:100%;
+  color:#a9b8c0;
+  font-size:34px;
+  background:var(--surface);
+}
+
+/* сердечко */
+.listing-favorite,
+.listing-photo-wrap .favorite{
+  position:absolute !important;
+  top:12px !important;
+  right:12px !important;
+  width:38px !important;
+  height:38px !important;
+  border-radius:50% !important;
+  display:grid !important;
+  place-items:center !important;
+  background:rgba(255,255,255,.94) !important;
+  border:0 !important;
+  color:#8a9aa3 !important;
+  font-size:17px !important;
+  line-height:1 !important;
+  box-shadow:0 2px 8px rgba(16,40,50,.14) !important;
+  cursor:pointer;
+  transition:color .18s ease, transform .18s ease;
+}
+.listing-favorite:hover{transform:scale(1.06)}
+.listing-favorite.saved{
+  color:var(--brand-red) !important;
+  background:#fff !important;
+}
+
+/* статус */
+.status-pill{
+  position:absolute !important;
+  top:12px !important;
+  left:12px !important;
+  z-index:2;
+  padding:6px 12px !important;
+  border-radius:999px !important;
+  background:rgba(255,255,255,.96) !important;
+  color:var(--ryadom-primary-dark) !important;
+  font-size:12px !important;
+  font-weight:700 !important;
+  box-shadow:0 2px 8px rgba(16,40,50,.12) !important;
+}
+.status-pill.paused{color:#a8341f !important}
+
+/* текст */
+.listing-info{
+  padding:16px 16px 18px !important;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.listing-category{
+  font-size:13px !important;
+  font-weight:600 !important;
+  color:var(--muted) !important;
+  text-transform:none;
+}
+.listing-category span{color:#9aabb4 !important;font-weight:500}
+.listing-price{
+  font-size:20px !important;
+  font-weight:800 !important;
+  letter-spacing:-.4px !important;
+  color:var(--ryadom-primary-dark) !important;
+  line-height:1.2;
+}
+.listing-title{
+  font-size:16px !important;
+  font-weight:600 !important;
+  line-height:1.32 !important;
+  color:var(--ink) !important;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.listing-footer{
+  display:flex !important;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:2px;
+  font-size:13px !important;
+  color:var(--muted) !important;
+}
+.listing-city,
+.listing-date{color:var(--muted) !important;font-size:13px !important}
+.listing-date{white-space:nowrap}
+
+/* карточки в профиле */
+.profile-listing-card{
+  background:#fff !important;
+  border:1px solid var(--line) !important;
+  border-radius:var(--radius) !important;
+  overflow:hidden;
+}
+.profile-listing-image{object-fit:cover !important}
+
+/* ---------------- Пустое состояние ---------------- */
+
+.empty{
+  background:#fff !important;
+  border:1px dashed var(--line) !important;
+  border-radius:var(--radius) !important;
+}
+.empty-icon{color:var(--yellow) !important}
+.empty p{color:var(--muted) !important}
+.empty .primary,
+.empty button{
+  background:var(--yellow) !important;
+  color:#fff !important;
+  border:0 !important;
+  border-radius:999px !important;
+  padding:12px 20px !important;
+  font-weight:600 !important;
+}
+
+/* ---------------- Полоса преимуществ (theme.js) ---------------- */
+
+.ryadom-trust{
+  position:relative;
+  margin:44px 0 0;
+  padding:26px 24px;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+  background:var(--ryadom-soft);
+  border-radius:var(--radius-lg);
+  overflow:hidden;
+}
+.ryadom-trust::after{
+  content:"";
+  position:absolute;right:-20px;bottom:-30px;
+  width:220px;height:150px;
+  background:url("theme-ornament.svg") right bottom/contain no-repeat;
+  opacity:.35;pointer-events:none;
+}
+.ryadom-trust-item{
+  position:relative;
+  display:flex;align-items:center;gap:14px;
+  padding:0 22px;
+}
+.ryadom-trust-item + .ryadom-trust-item::before{
+  content:"";
+  position:absolute;left:0;top:4px;bottom:4px;
+  width:1px;background:#cfe3e7;
+}
+.ryadom-trust-item svg{
+  width:28px;height:28px;flex:none;
+  fill:none;stroke:var(--yellow);stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.ryadom-trust-item span{
+  font-size:15px;font-weight:700;color:#123c44;
+}
+
+/* ---------------- Модальные окна ---------------- */
+
+.modal-card{
+  border-radius:var(--radius-lg) !important;
+  box-shadow:0 24px 64px rgba(16,40,50,.24) !important;
+  font-family:var(--font);
+}
+.modal-card .primary,
+.modal-card button.primary{
+  background:var(--yellow) !important;
+  color:#fff !important;
+  border:0 !important;
+  border-radius:999px !important;
+  font-weight:600 !important;
+}
+.modal-card input,
+.modal-card textarea,
+.modal-card select{
+  border:1px solid var(--line) !important;
+  border-radius:10px !important;
+  font-family:var(--font) !important;
+}
+.modal-card input:focus,
+.modal-card textarea:focus,
+.modal-card select:focus{
+  border-color:var(--yellow) !important;
+  outline:none !important;
+}
+
+/* ---------------- Настройки / профиль ---------------- */
+
+.settings-group,
+.profile-page-inner,
+.detail-card,
+.messages-page,
+.notifications-page{
+  border-radius:var(--radius) !important;
+  font-family:var(--font);
+}
+.settings-row:hover{background:var(--ryadom-soft) !important}
+.settings-row-icon{color:var(--yellow) !important}
+.settings-arrow{opacity:.45}
+.settings-danger-zone,
+.settings-delete-account{color:#c8102e !important}
+
+/* ---------------- Нижняя навигация ---------------- */
+
+.mobile-bottom-nav{
+  background:#fff !important;
+  border-top:1px solid var(--line) !important;
+  box-shadow:0 -2px 12px rgba(16,40,50,.06) !important;
+  font-family:var(--font);
+}
+.mobile-nav-item{color:var(--muted) !important;font-weight:600}
+.mobile-nav-item.active{color:var(--yellow) !important}
+.mobile-nav-item.active .mobile-nav-icon{color:var(--yellow) !important}
+.mobile-create-icon{
+  background:var(--yellow) !important;
+  color:#fff !important;
+  box-shadow:var(--shadow-btn);
+}
+.message-count,
+.nav-message-count{
+  background:var(--brand-red) !important;
+  color:#fff !important;
+}
+
+/* ============================================================
+   Адаптив
+   ============================================================ */
+
+@media (max-width:1180px){
+  .topbar{height:76px !important;padding:0 20px !important}
+  .hero{padding:40px 44px !important;min-height:320px !important}
+  .post-top{padding:12px 18px !important;font-size:14px !important;min-height:44px !important}
+}
+
+@media (max-width:980px){
+  .topbar{
+    height:64px !important;
+    padding:0 16px !important;
+    gap:12px;
+  }
+  .brand{font-size:20px !important;gap:8px !important}
+  .brand::before{width:34px;height:34px}
+  .brand > span::after{font-size:11px;margin-top:2px}
+
+  .ryadom-city{display:none !important}
+  .post-top{display:none !important}
+  .top-icon-action{width:40px !important;height:40px !important}
+
+  .wrap{padding:16px 16px 40px !important}
+
+  .hero{
+    min-height:230px !important;
+    padding:22px 20px !important;
+    border-radius:18px !important;
+  }
+  .hero::before{width:150px;height:100px;opacity:.4}
+  .hero::after{
+    background:linear-gradient(90deg,
+      rgba(255,255,255,.94) 0%,
+      rgba(255,255,255,.78) 52%,
+      rgba(255,255,255,.25) 100%);
+  }
+  .hero h1{font-size:30px !important;letter-spacing:-1px !important}
+  .hero-note{font-size:14px !important;margin-top:8px !important}
+
+  .section-heading h2{font-size:22px !important;letter-spacing:-.6px !important}
+
+  /* карточки списком: фото слева, как в референсе */
+  .listings .listing{flex-direction:row !important;align-items:stretch}
+  .listing-photo-wrap{
+    aspect-ratio:auto !important;
+    width:104px;
+    flex:none;
+    min-height:104px;
+  }
+  .listing-info{
+    padding:12px 14px !important;
+    gap:4px;
+    justify-content:center;
+  }
+  .listing-price{font-size:16px !important}
+  .listing-title{font-size:14px !important}
+  .listing-category,
+  .listing-city,
+  .listing-date{font-size:12px !important}
+  .listing-favorite,
+  .listing-photo-wrap .favorite{
+    width:30px !important;height:30px !important;
+    top:8px !important;right:8px !important;
+    font-size:14px !important;
+  }
+  .status-pill{
+    top:8px !important;left:8px !important;
+    font-size:11px !important;padding:4px 9px !important;
+  }
+
+  .ryadom-trust{
+    grid-template-columns:1fr 1fr;
+    gap:18px 12px;
+    padding:20px;
+    margin-top:28px;
+  }
+  .ryadom-trust-item{padding:0;gap:10px}
+  .ryadom-trust-item + .ryadom-trust-item::before{display:none}
+  .ryadom-trust-item svg{width:22px;height:22px}
+  .ryadom-trust-item span{font-size:13px}
+}
+
+@media (max-width:420px){
+  .hero h1{font-size:26px !important}
+  .ryadom-trust{grid-template-columns:1fr}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important}
+}
+
+/* Совместимость с утверждённым логотипом «Рядом» и фирменной морской волной */
+:root{
+  --yellow:#087D78;
+  --ryadom-primary:#087D78;
+  --ryadom-primary-dark:#06645F;
+  --ryadom-soft:#E9F4F2;
+  --shadow-btn:0 6px 16px rgba(8,125,120,.24);
+}
+.brand{
+  width:190px !important;
+  height:58px !important;
+  overflow:hidden !important;
+  gap:0 !important;
+  color:var(--ryadom-primary) !important;
+}
+.brand::before{display:none !important;content:none !important}
+.brand img{
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  object-fit:contain !important;
+  object-position:left center !important;
+}
+@media(max-width:980px){
+  .brand{width:140px !important;height:52px !important}
+  .brand::before{display:none !important;content:none !important}
+}
