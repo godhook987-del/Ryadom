@@ -1612,7 +1612,8 @@ if(listingId){
  if(currentCategory!=="Все")renderElectronicsSubcategories();
 }
 async function initializeSupabaseAuth(){
- // После полной загрузки всегда показываем каталог; старое состояние вкладки не должно скрывать главную.
+ // Сохраняем открытый раздел: мобильный браузер может перезагрузить вкладку при повороте.
+ const savedPage=sessionStorage.getItem("ryadom_last_page")||"home";
  document.documentElement.classList.remove("restore-account-page");
  $("wrap")?.classList.remove("subpage-hidden");
  ["profilePage","settingsPage","messagesPage","notificationsPage"].forEach(id=>$(id)?.classList.add("hidden"));
@@ -1623,13 +1624,7 @@ async function initializeSupabaseAuth(){
   syncAuthUser(data.session?.user||null);
   render();
   document.documentElement.classList.remove("auth-profile-pending");
-  // Не восстанавливаем старый раздел, если браузер перезагрузил страницу из-за поворота экрана.
-  const currentOrientation=window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait";
-  const previousOrientation=sessionStorage.getItem("ryadom_view_orientation");
-  const orientationChanged=Boolean(previousOrientation&&previousOrientation!==currentOrientation);
-  sessionStorage.setItem("ryadom_view_orientation",currentOrientation);
-  // Не открываем автоматически профиль, настройки или сообщения из прошлого сеанса.
-  sessionStorage.removeItem("ryadom_last_page");
+  sessionStorage.setItem("ryadom_view_orientation",window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait");
   document.documentElement.classList.remove('restore-account-page');
   if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime();await loadNotifications();subscribeNotificationRealtime()}catch(chatError){console.warn("Chat/notification initialization:",chatError)}}
   await refreshModeratorAccess();
@@ -1659,7 +1654,19 @@ async function initializeSupabaseAuth(){
  }
  try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err);alert("Не удалось загрузить объявления из базы: "+(err.message||"проверь RLS-политики таблицы listings."))}
  render();updateMessageCount();
- if(listingId){const linkedListing=listings.find(x=>String(x.id)===listingId);if(linkedListing)showDetails(linkedListing);}
+ // Восстанавливаем последний раздел после перезагрузки мобильной вкладки.
+ if(listingId){
+  const linkedListing=listings.find(x=>String(x.id)===listingId);
+  if(linkedListing)showDetails(linkedListing);
+ }else{
+  switch(savedPage){
+   case "profile":openAccount();break;
+   case "settings":showSettingsPage();break;
+   case "messages":await openMessages();break;
+   case "notifications":showNotificationsPage();break;
+   default:showHomePage();break;
+  }
+ }
 }
 // Не меняем открытый раздел при восстановлении вкладки или повороте экрана.
 initializeSupabaseAuth();
