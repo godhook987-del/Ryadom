@@ -1076,6 +1076,50 @@ function showPasswordRecoveryForm(){
   }
  };
 }
+async function renderReviewModeration(){
+ if(!isModerator||!authUser)return;
+ $("profilePage").classList.remove("hidden");
+ $("accountContent").innerHTML='<p class="eyebrow">МОДЕРАЦИЯ</p><h2>Проверка отзывов</h2><p class="muted">Загружаем подозрительные отзывы…</p><button class="secondary full" id="backToProfile">Назад в профиль</button>';
+ $("backToProfile").onclick=()=>renderAccount();
+ try{
+  const {data:flags,error}=await supabaseClient.rpc("get_review_moderation_queue");
+  if(error)throw error;
+  const rows=flags||[];
+  const reviewIds=[...new Set(rows.map(x=>x.review_id).filter(Boolean))];
+  const {data:reviews,error:reviewsError}=reviewIds.length
+   ?await supabaseClient.from("reviews").select("id,conversation_id,listing_id,reviewer_id,reviewed_user_id,rating,comment,deal_status,deal_status_reason,photo_paths,created_at").in("id",reviewIds)
+   :{data:[],error:null};
+  if(reviewsError)throw reviewsError;
+  const reviewMap=new Map((reviews||[]).map(r=>[r.id,r]));
+  $("accountContent").innerHTML='<p class="eyebrow">МОДЕРАЦИЯ</p><h2>Проверка отзывов ('+rows.length+')</h2><p class="muted">Это сигналы риска, а не доказательство накрутки. Отзывы остаются опубликованными, пока модератор не примет решение.</p><div id="reviewModerationItems"></div><button class="secondary full" id="backToProfile">Назад в профиль</button>';
+  $("backToProfile").onclick=()=>renderAccount();
+  const list=$("reviewModerationItems");
+  if(!rows.length){list.innerHTML='<div class="profile-section profile-empty-state"><b>Подозрительных отзывов пока нет</b><p>Когда автоматическая проверка найдёт риск, он появится здесь.</p></div>';return;}
+  rows.forEach(flag=>{
+   const review=reviewMap.get(flag.review_id);
+   const reasons=(flag.risk_reasons||[]).map(reason=>({new_reviewer_account:"Аккаунт автора создан менее 7 дней назад",many_reviews_for_seller_in_24h:"Продавец получил не менее 3 отзывов за 24 часа"}[reason]||reason));
+   const card=document.createElement("article");card.className="report-card review-risk-card";
+   const photos=Array.isArray(review?.photo_paths)?review.photo_paths:[];
+   const photoHtml=photos.map(path=>{
+    const {data}=supabaseClient.storage.from("review-photos").getPublicUrl(path);
+    return '<a href="'+escapeHtml(data.publicUrl)+'" target="_blank" rel="noopener"><img src="'+escapeHtml(data.publicUrl)+'" alt="Фото из отзыва"></a>';
+   }).join("");
+   card.innerHTML='<div class="report-card-head"><b>'+("★".repeat(Number(flag.rating)||0))+' ('+escapeHtml(flag.rating)+'/5)</b><span class="report-status">Нужна проверка</span></div><p>'+escapeHtml(review?.comment||"Без текста")+'</p><ul>'+reasons.map(x=>'<li>'+escapeHtml(x)+'</li>').join("")+'</ul><div class="review-risk-photos">'+photoHtml+'</div><small>Отзыв: '+escapeHtml(new Date(flag.review_created_at).toLocaleString("ru-RU"))+'</small><p class="muted">ID автора: '+escapeHtml(flag.reviewer_id)+'<br>ID продавца: '+escapeHtml(flag.seller_id)+'</p><div class="report-actions"><button type="button" class="secondary" data-risk-status="checked">Проверено — нарушений нет</button><button type="button" class="danger" data-risk-status="dismissed">Отклонить сигнал</button></div>';
+   card.querySelectorAll("button[data-risk-status]").forEach(btn=>btn.onclick=async()=>{
+    const status=btn.dataset.riskStatus;btn.disabled=true;btn.textContent="Сохраняем…";
+    try{
+     const {error}=await supabaseClient.rpc("moderate_review_risk_flag",{p_flag_id:flag.flag_id,p_status:status});
+     if(error)throw error;
+     await renderReviewModeration();
+    }catch(err){alert("Не удалось сохранить решение: "+(err.message||"ошибка"));btn.disabled=false;btn.textContent=status==="checked"?"Проверено — нарушений нет":"Отклонить сигнал";}
+   });
+   list.appendChild(card);
+  });
+ }catch(err){
+  $("accountContent").innerHTML='<p class="eyebrow">МОДЕРАЦИЯ</p><h2>Проверка отзывов</h2><p class="form-error">Не удалось загрузить очередь: '+escapeHtml(err.message||"ошибка")+'</p><button class="secondary full" id="backToProfile">Назад в профиль</button>';
+  $("backToProfile").onclick=()=>renderAccount();
+ }
+}
 async function renderReports(){
  if(!isModerator||!authUser)return;
  $("profilePage").classList.remove("hidden");
@@ -1239,7 +1283,7 @@ function openAccount(){
     <button class="profile-tab" id="profileTabInfo" type="button" role="tab" aria-selected="false">О себе</button>
    </div>
    <div id="profileTabContent"><div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>Здесь будут отображаться отзывы других пользователей после завершённых сделок.</p></div></div>
-   ${isModerator?`<div class="profile-section"><h3>Инструменты модератора</h3><button class="primary full" id="goModeration">Модерация объявлений</button><button class="secondary full" id="goReports">Жалобы</button></div>`:""}
+   ${isModerator?`<div class="profile-section"><h3>Инструменты модератора</h3><button class="primary full" id="goModeration">Модерация объявлений</button><button class="secondary full" id="goReports">Жалобы</button><button class="secondary full" id="goReviewModeration">Проверка отзывов</button></div>`:""}
    <button class="secondary full" id="logout">Выйти из аккаунта</button>
    <p class="form-error" id="profileError" role="status"></p>`;
   const tabButtons=[$("profileTabReviews"),$("profileTabListings"),$("profileTabInfo")];
@@ -1331,6 +1375,7 @@ function openAccount(){
   };
   if($("goModeration"))$("goModeration").onclick=()=>{$("profilePage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
   if($("goReports"))$("goReports").onclick=()=>renderReports();
+   if($("goReviewModeration"))$("goReviewModeration").onclick=()=>renderReviewModeration();
   $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);showHomePage();render()};
   return;
  }
