@@ -4,7 +4,7 @@ body{margin:0;background:#f7f7f5;color:var(--ink);font-family:Arial,Helvetica,sa
 button,input,textarea,select{font:inherit}
 button{cursor:pointer}
 .topbar{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1040px)/2));position:sticky;top:0;z-index:5}
-.brand{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-size:23px;font-weight:800;letter-spacing:-1px}
+.brand{display:flex;align-items:center;flex:0 0 auto;width:190px;height:58px;overflow:hidden;text-decoration:none}.brand img{display:block;width:100%;height:100%;object-fit:contain;object-position:left center}
 .brand-mark{width:31px;height:31px;background:var(--yellow);border-radius:9px;display:grid;place-items:center}
 .post-top,.primary{background:var(--yellow);border:0;border-radius:11px;padding:12px 17px;font-weight:700;color:#171717}
 .wrap{max-width:1040px;margin:0 auto;padding:24px 18px 50px}
@@ -3142,3 +3142,5 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
 .review-author-link b{overflow:hidden;text-overflow:ellipsis}
 .review-author-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#f1f3f5;color:#424b55;font-weight:700}
 .review-author-avatar img{width:100%;height:100%;object-fit:cover}
+
+@media(max-width:700px){.brand{width:142px;height:48px}}
