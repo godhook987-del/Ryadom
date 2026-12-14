@@ -3169,3 +3169,19 @@ html.restore-listing-pending #detailPage{visibility:hidden!important;}
   }
   .topbar .post-top>span:first-child{font-size:15px!important}
 }
+
+/* Узкая мобильная шапка: кнопка создания не выходит за ширину экрана */
+@media(max-width:420px){
+  .topbar{box-sizing:border-box;width:100%;min-width:0;flex-wrap:nowrap!important;gap:5px!important;padding-left:7px!important;padding-right:7px!important}
+  .topbar .brand{width:clamp(88px,27vw,112px)!important;min-width:0;flex:0 1 auto!important;height:42px!important}
+  .topbar .top-actions{min-width:0;flex:1 1 auto!important;flex-wrap:nowrap!important;justify-content:flex-end!important;gap:4px!important}
+  .topbar .post-top{flex:0 1 auto!important;min-width:0!important;max-width:100%;padding:0 6px!important;font-size:clamp(9px,2.7vw,11px)!important;white-space:nowrap!important;letter-spacing:-.15px}
+  .topbar .post-top>span{min-width:0}
+  .topbar .post-top>span:first-child{font-size:13px!important}
+  .topbar .profile-top-action{flex:0 0 36px!important;width:36px!important;min-width:36px!important;padding:0!important}
+}
+@media(max-width:350px){
+  .topbar .brand{width:82px!important}
+  .topbar .post-top{font-size:9px!important;padding:0 5px!important;gap:3px!important}
+  .topbar .top-actions{gap:3px!important}
+}
