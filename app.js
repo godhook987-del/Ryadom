@@ -925,6 +925,8 @@ function renderMessagesPage(){
    },{passive:true});
    let activeVoicePointerId=null;
    voiceButton.onpointerdown=event=>{
+    // Touch is handled only by touchstart/touchend below; avoid duplicate
+    // pointer events that make Android finish the recording immediately.
     if(event.pointerType==="touch")return;
     if(event.button!==undefined&&event.button!==0)return;
     if(voiceButton.disabled||voicePressHeld)return;
