@@ -61,6 +61,9 @@ jobs:
           grep -q "bumped_at" app.js
           grep -q "escapeHtml(item.photo)" app.js
           grep -q "allowedPhotoTypes" app.js
+          grep -q "get-seller-phone" app.js
+          grep -q "phone_public" app.js
+          grep -Fq 'accept="image/jpeg,image/png,image/webp"' index.html
           grep -Fq "escapeHtml(photos[0])" app.js
           grep -Fq "parts[0]===String(expectedSenderId)" app.js
           grep -Fq "parts[2]===String(expectedConversationId)" app.js
