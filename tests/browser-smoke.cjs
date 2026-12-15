@@ -73,6 +73,15 @@ async function main() {
     assert.ok(desktop.headerHeight >= 60 && desktop.headerHeight <= 68, "Desktop header must stay compact");
     assert.ok(desktop.scrollWidth <= desktop.width + 1, "Desktop layout must not overflow horizontally");
 
+    const firstListingTitle = (await page.locator("#listings .listing-title").first().textContent().catch(() => ""))?.trim();
+    if (firstListingTitle) {
+      await page.locator("#searchInput").fill(firstListingTitle);
+      await page.locator("#heroSearchLink").click();
+      await page.waitForFunction(() => document.querySelectorAll("#listings .listing").length > 0, null, { timeout: 10000 });
+      const matchingTitles = await page.locator("#listings .listing-title").allTextContents();
+      assert.ok(matchingTitles.some(title => title.includes(firstListingTitle)), "Search CTA must show matching listings");
+    }
+
     await page.locator("#searchInput").fill("ryadom-browser-smoke-no-match-84721");
     await page.locator("#heroSearchLink").click();
     await page.waitForFunction(() => document.querySelector("#emptyState") && !document.querySelector("#emptyState").classList.contains("hidden"), null, { timeout: 10000 });
