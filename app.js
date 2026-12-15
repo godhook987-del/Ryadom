@@ -1678,7 +1678,7 @@ function openAccount(){
  addPasswordEye($("authPassword"));
  let mode="register";
  const setMode=m=>{mode=m;$("authTitle").textContent=m==="register"?"Создать аккаунт":"Войти в аккаунт";$("nameLabel").classList.toggle("hidden",m==="login");$("authName").required=m==="register";$("authPassword").autocomplete=m==="register"?"new-password":"current-password";$("authPassword").minLength=m==="register"?8:0;$("authPassword").placeholder=m==="register"?"Не менее 8 символов":"Введите пароль";$("authPasswordHint").classList.toggle("hidden",m==="login");$("showRegister").classList.toggle("active",m==="register");$("showLogin").classList.toggle("active",m==="login");$("authForm").querySelector("button[type=submit]").textContent=m==="register"?"Зарегистрироваться":"Войти";$("forgotPassword").style.display=m==="login"?"inline-block":"none"};
- $("showRegister").onclick=()=>setMode("register");$("showLogin").onclick=()=>setMode("login");
+ $("showRegister").onclick=()=>setMode("register");$("showLogin").onclick=()=>setMode("login");setMode("register");
  $("resendConfirmation").onclick=async()=>{
   const email=$("authEmail").value.trim().toLowerCase(),errorBox=$("authError"),button=$("resendConfirmation");
   errorBox.textContent="";
