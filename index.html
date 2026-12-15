@@ -137,6 +137,8 @@
         <form id="settingsPersonalForm" class="settings-group settings-personal-form">
           <label>Имя и фамилия<input id="settingsDisplayName" maxlength="30" required placeholder="Ваше имя"></label>
           <label>Телефон<input id="settingsPhone" type="tel" maxlength="30" placeholder="Номер телефона"></label>
+          <label class="settings-phone-visibility"><input id="settingsPhonePublic" type="checkbox"><span>Показывать мой номер в объявлениях</span></label>
+          <p class="small-note">Номер не виден сразу. Покупатель увидит его только после нажатия «Позвонить». Если выключить настройку, номер останется скрытым.</p>
           <label>О себе<textarea id="settingsAbout" maxlength="500" rows="5" placeholder="Расскажите немного о себе"></textarea></label>
           <p class="muted">Рассказ о себе будет виден другим пользователям в вашем профиле.</p>
           <p class="form-error" id="settingsPersonalError" role="status"></p>
@@ -296,6 +298,6 @@
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=listing-photo-replace-check-20261215"></script>
+  <script src="app.js?v=seller-phone-flow-20261215"></script>
 </body>
 </html>
