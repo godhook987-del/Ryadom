@@ -1784,7 +1784,7 @@ function openAccount(){
    if($("goModeration"))$("goModeration").onclick=()=>{$("profilePage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
   if($("goReports"))$("goReports").onclick=()=>renderReports();
    if($("goReviewModeration"))$("goReviewModeration").onclick=()=>renderReviewModeration();
-  $("logout").onclick=async()=>{await unsubscribePushForCurrentUser();const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);showHomePage();render()};
+  $("logout").onclick=async()=>{await unsubscribePushForCurrentUser();const {error}=await supabaseClient.auth.signOut({scope:"local"});if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);showHomePage();render()};
   return;
  }
  $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="8+ символов, буквы и цифра"></label><div class="turnstile-wrap"><div id="turnstileWidget"></div><p class="small-note" id="turnstileNote">Подтверди проверку, чтобы продолжить.</p></div><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><button id="resendConfirmation" type="button" class="secondary full" style="display:none;margin-top:10px">Отправить письмо подтверждения ещё раз</button><button id="forgotPassword" type="button" class="small-note" style="display:none;background:none;border:0;padding:10px 0;color:#6b5b00;text-decoration:underline;cursor:pointer">Забыли пароль?</button><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
@@ -1926,7 +1926,7 @@ document.addEventListener("click",event=>{
    case "profileMenuSettings":closeProfileMenu();showSettingsPage();break;
    case "profileMenuLogout":
     closeProfileMenu();
-    (async()=>{await unsubscribePushForCurrentUser();const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return;}syncAuthUser(null);showHomePage();render();})();
+    (async()=>{await unsubscribePushForCurrentUser();const {error}=await supabaseClient.auth.signOut({scope:"local"});if(error){alert("Не удалось выйти: "+error.message);return;}syncAuthUser(null);showHomePage();render();})();
     break;
   }
   return;
@@ -2073,7 +2073,8 @@ $("confirmAccountDeletion").onclick=async()=>{
   await supabaseClient.auth.signOut({scope:"local"});
   syncAuthUser(null);
   const revokeWarning=data.sessions_revoked===false?" Не удалось завершить сеансы на других устройствах — выйдите из аккаунта на них вручную.":"";
-  alert("Удаление профиля запланировано на "+date+". Все данные сохраняются ещё 30 дней. Чтобы восстановить профиль, просто войдите в аккаунт до этой даты."+revokeWarning);
+  const pushWarning=data.push_subscriptions_cleared===false?" Не удалось отключить push-уведомления на других устройствах.":"";
+  alert("Удаление профиля запланировано на "+date+". Все данные сохраняются ещё 30 дней. Чтобы восстановить профиль, просто войдите в аккаунт до этой даты."+revokeWarning+pushWarning);
   location.reload();
  }catch(err){
   console.error("Account deletion scheduling failed:",err);
@@ -2103,7 +2104,7 @@ $("settingsPersonalForm").onsubmit=async e=>{
  }catch(err){error.textContent=err.message||"Не удалось сохранить данные."}
  finally{button.disabled=false;button.textContent="Сохранить изменения"}
 };
-$("settingsLogout").onclick=async()=>{await unsubscribePushForCurrentUser();const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
+$("settingsLogout").onclick=async()=>{await unsubscribePushForCurrentUser();const {error}=await supabaseClient.auth.signOut({scope:"local"});if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
 addPasswordEye($("settingsCurrentPassword"));addPasswordEye($("settingsNewPassword"));addPasswordEye($("settingsRepeatPassword"));
 $("settingsPasswordForm").onsubmit=async e=>{
  e.preventDefault();
