@@ -79,6 +79,7 @@ const initialContext = {
   safeLocalSet: () => {},
   safeLocalRemove: () => {},
   safeSessionSet: () => {},
+  unsubscribeLocalPushSubscription: () => {},
   save: () => {}
 };
 vm.runInNewContext(syncSource + '\nsyncAuthUser({id:"first-account",email:"first@example.test",user_metadata:{}});', initialContext);
