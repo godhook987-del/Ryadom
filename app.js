@@ -47,6 +47,7 @@ async function loadListingsFromSupabase(){
 listings=listings.map(normalizeListing);
 const $=id=>document.getElementById(id), listingsEl=$("listings");
 function loadJSON(key,fallback){try{const x=JSON.parse(localStorage.getItem(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
+function getStoredReadMessageIds(){try{const value=JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]");return new Set(Array.isArray(value)?value.map(String):[])}catch(e){return new Set()}}
 function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites));localStorage.setItem(USERS_KEY,JSON.stringify(users));localStorage.setItem(MESSAGES_KEY,JSON.stringify(messages));}
 async function refreshModeratorAccess(){
  if(!authUser){isModerator=false;return false;}
@@ -610,7 +611,7 @@ async function loadChatData(){
   if(error)console.warn("Chat profiles load failed:",error.message);else profileRows=data||[];
  }
  profileRows.forEach(p=>{let local=users.find(x=>x.id===p.id);if(local)local.name=p.display_name||local.name;else users.push({id:p.id,name:p.display_name||"Пользователь",email:"",phone:"",avatar:""})});
- const readMessageIds=new Set(JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]"));
+ const readMessageIds=getStoredReadMessageIds();
  messages=await Promise.all(rows.map(async m=>{
   const c=chatConversations.find(x=>x.id===m.conversation_id),deleted=Boolean(m.deleted_at),parsed=deleted?{text:"",imageUrl:"",audioUrl:"",storagePath:"",isAudio:false}:parseChatMessageBody(m.body);
   let imageUrl=parsed.imageUrl,audioUrl=parsed.audioUrl;
