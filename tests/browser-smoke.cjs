@@ -70,6 +70,16 @@ async function main() {
     }));
     assert.match(desktop.title, /Рядом/, "The page title must identify the site");
     assert.ok(desktop.font.includes("RyadomGolos"), "The embedded Golos Text font must be applied");
+    const chatFont = await page.evaluate(() => {
+      const root = document.querySelector("#messagesPage");
+      const probe = document.createElement("div");
+      probe.className = "chat-message-text";
+      root.appendChild(probe);
+      const family = getComputedStyle(probe).fontFamily;
+      probe.remove();
+      return family;
+    });
+    assert.ok(chatFont.includes("RyadomGolos"), "Chat message text must use the embedded Golos Text font");
     assert.ok(desktop.headerHeight >= 60 && desktop.headerHeight <= 68, "Desktop header must stay compact");
     assert.ok(desktop.scrollWidth <= desktop.width + 1, "Desktop layout must not overflow horizontally");
 
