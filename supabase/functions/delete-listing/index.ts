@@ -31,7 +31,7 @@ function isUuid(value: unknown): value is string {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
-async function removePrefix(admin: ReturnType<typeof createClient>, bucketName: string, prefix: string) {
+async function removePrefix(admin: any, bucketName: string, prefix: string) {
   const bucket = admin.storage.from(bucketName);
   const paths: string[] = [];
 
