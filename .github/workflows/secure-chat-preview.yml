@@ -35,15 +35,15 @@ jobs:
           test -s sw.js
           test -f assets/ryadom-brand.png
           test -f assets/GolosText-wght.ttf
-          grep -Eq 'style\\.css\\?v=[^"]+' index.html
-          grep -Eq 'app\\.js\\?v=[^"]+' index.html
+          grep -Eq 'style\.css\?v=[^"]+' index.html
+          grep -Eq 'app\.js\?v=[^"]+' index.html
 
       - name: Check static HTML structure
         run: |
           node - <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('index.html', 'utf8');
-          const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+          const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
           const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
           if (duplicates.length) {
             console.error('Duplicate HTML ids:', [...new Set(duplicates)].join(', '));
