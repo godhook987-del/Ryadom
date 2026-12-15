@@ -48,7 +48,13 @@ async function loadListingsFromSupabase(){
 listings=listings.map(normalizeListing);
 const $=id=>document.getElementById(id), listingsEl=$("listings");
 function loadJSON(key,fallback){try{const x=JSON.parse(localStorage.getItem(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
-function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites));localStorage.setItem(USERS_KEY,JSON.stringify(users));localStorage.setItem(MESSAGES_KEY,JSON.stringify(messages));}
+function save(){
+ const entries=[[STORAGE_KEY,listings],[FAVORITES_KEY,favorites],[USERS_KEY,users],[MESSAGES_KEY,messages]];
+ entries.forEach(([key,value])=>{
+  try{localStorage.setItem(key,JSON.stringify(value))}
+  catch(error){console.warn("Local cache write failed for "+key+":",error)}
+ });
+}
 async function refreshModeratorAccess(){
  if(!authUser){isModerator=false;return false;}
  try{const {data,error}=await supabaseClient.rpc("is_current_user_moderator");isModerator=(!error&&data===true)||authUser.id==="300af4e6-0a23-4018-b347-916a5a802b79";}
