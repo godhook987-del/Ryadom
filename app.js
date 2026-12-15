@@ -2128,8 +2128,9 @@ async function initializeSupabaseAuth(){
   }
   if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime();await loadNotifications();subscribeNotificationRealtime()}catch(chatError){console.warn("Chat/notification initialization:",chatError)}}
   await refreshModeratorAccess();
-  supabaseClient.auth.onAuthStateChange(async (event,sessionData)=>{
+  supabaseClient.auth.onAuthStateChange((event,sessionData)=>{
    syncAuthUser(sessionData?.user||null);
+   queueMicrotask(()=>{void (async()=>{
    if(authUser&&(event==="SIGNED_IN"||event==="INITIAL_SESSION")){
     try{
      const {data:restoreData,error:restoreError}=await supabaseClient.functions.invoke("restore-account",{body:{}});
@@ -2142,6 +2143,7 @@ async function initializeSupabaseAuth(){
    if(event==="PASSWORD_RECOVERY")showPasswordRecoveryForm();
    try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err)}
    render();updateMessageCount();
+   })();});
   });
  }catch(err){
   document.documentElement.classList.remove("restore-account-page");
