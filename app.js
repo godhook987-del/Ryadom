@@ -162,6 +162,7 @@ async function removeListingPhoto(path){
  const {error}=await supabaseClient.storage.from("listing-photos").remove([path]);
  if(error)console.warn("Old listing photo could not be removed:",error.message);
 }
+function passwordPolicyError(value){const password=String(value||"");if(password.length<8)return "Пароль должен содержать не менее 8 символов.";if(!/[a-z]/.test(password))return "Добавь хотя бы одну строчную латинскую букву (a–z).";if(!/[A-Z]/.test(password))return "Добавь хотя бы одну заглавную латинскую букву (A–Z).";if(!/[0-9]/.test(password))return "Добавь хотя бы одну цифру (0–9).";return ""}
 function money(v){return Number(v).toLocaleString("ru-RU")+" ₽"}
 function escapeHtml(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 const CHUVASHIA_CITIES=["Алатырь","Канаш","Козловка","Мариинский Посад","Новочебоксарск","Цивильск","Чебоксары","Шумерля","Ядрин"];
@@ -1322,7 +1323,7 @@ function showPasswordRecoveryForm(){
   const errorBox=$("passwordRecoveryError"),button=$("passwordRecoveryForm").querySelector('button[type="submit"]');
   const password=$("newPassword").value,repeat=$("repeatPassword").value;
   errorBox.textContent="";
-  if(password.length<8){errorBox.textContent="Пароль должен содержать не менее 8 символов.";return;}
+  const policyError=passwordPolicyError(password);if(policyError){errorBox.textContent=policyError;return;}
   if(password!==repeat){errorBox.textContent="Пароли не совпадают.";return;}
   button.disabled=true;button.textContent="Сохраняем…";
   try{
@@ -1719,6 +1720,7 @@ function openAccount(){
   const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value,name=$("authName").value.trim();
   try{
    if(mode==="register"){
+    const policyError=passwordPolicyError(password);if(policyError){errorBox.textContent=policyError;return;}
     const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:window.location.origin+window.location.pathname,captchaToken}});
     if(error)throw error;
     if(data.session&&data.user){syncAuthUser(data.user);openAccount();return;}
@@ -1974,7 +1976,7 @@ $("settingsPasswordForm").onsubmit=async e=>{
  const password=$("settingsNewPassword").value,repeat=$("settingsRepeatPassword").value;
  errorBox.textContent="";
  if(!currentUser()){errorBox.textContent="Сначала войдите в аккаунт.";return}
- if(password.length<8){errorBox.textContent="Пароль должен содержать не менее 8 символов.";return}
+ const policyError=passwordPolicyError(password);if(policyError){errorBox.textContent=policyError;return;}
  if(password!==repeat){errorBox.textContent="Пароли не совпадают.";return}
  button.disabled=true;button.textContent="Сохраняем…";
  try{
