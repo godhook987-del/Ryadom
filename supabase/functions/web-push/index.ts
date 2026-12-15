@@ -21,7 +21,7 @@ Deno.serve(async(req:Request)=>{
    webpush.setVapidDetails("mailto:support@ryadom.site",cfg.vapid_public_key,cfg.vapid_private_key);
    const conversationId=record.link?.conversation_id?String(record.link.conversation_id):"";
    const targetUrl="./?openMessages=1"+(conversationId?"&conversationId="+encodeURIComponent(conversationId):"");
-   const payload=JSON.stringify({title:record.title||"Рядом",body:record.body||"У вас новое сообщение",url:targetUrl,tag:"ryadom-"+record.id});
+   const payload=JSON.stringify({title:record.title||"Рядом",body:"У вас новое сообщение. Откройте Рядом, чтобы прочитать.",url:targetUrl,tag:"ryadom-"+record.id});
    const results=await Promise.allSettled(subs.map(async row=>{
     try{await webpush.sendNotification(row.subscription,payload,{TTL:120,urgency:"high"});return true}
     catch(e){const statusCode=typeof e==="object"&&e!==null&&"statusCode" in e?Number(e.statusCode):0;if(statusCode===404||statusCode===410)await db.from("push_subscriptions").delete().eq("id",row.id);throw e}
