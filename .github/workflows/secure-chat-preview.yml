@@ -74,6 +74,11 @@ jobs:
           grep -Fq "function safeSessionGet" app.js
           grep -Fq "function safeSessionSet" app.js
           grep -Fq "safeLocalSet(STORAGE_KEY" app.js
+          grep -Fq "if(uploadedPhotos.length&&!databaseSaved)" app.js
+          grep -Fq "if(uploadedImage?.path)await removeChatImage(uploadedImage.path)" app.js
+          grep -Fq "if(uploaded.path)await supabaseClient.storage.from(\"chat-media\").remove([uploaded.path])" app.js
+          grep -Fq "12*1024*1024" app.js
+          grep -Fq "10*1024*1024" app.js
           grep -Fq "messages=[];" app.js
           ! grep -Fq "safeLocalSet(MESSAGES_KEY" app.js
           grep -Fq "notifications=[]" app.js
