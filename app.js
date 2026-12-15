@@ -1105,7 +1105,7 @@ function renderMessagesPage(){
     event.preventDefault();
     const t=event.changedTouches[0];activeTouchId=t.identifier;touchStartX=t.clientX;touchStartY=t.clientY;touchSwipeCancelled=false;voicePressHeld=true;voiceCancelled=false;
     void startVoiceRecording();
-   },{passive:false});
+   },{passive:false,signal:renderSignal});
    document.addEventListener("touchmove",event=>{
     if(activeTouchId===null)return;
     const t=Array.from(event.changedTouches).find(x=>x.identifier===activeTouchId);if(!t)return;
@@ -1115,14 +1115,14 @@ function renderMessagesPage(){
      const status=page.querySelector("#chatVoiceStatus");if(status){status.hidden=false;status.textContent="Запись отменена"}
     }
     if(Math.abs(dx)>8||Math.abs(dy)>8)event.preventDefault();
-   },{passive:false});
+   },{passive:false,signal:renderSignal});
    document.addEventListener("touchend",event=>{
     if(activeTouchId===null)return;
     const t=Array.from(event.changedTouches).find(x=>x.identifier===activeTouchId);if(!t)return;
     activeTouchId=null;
     if(!touchSwipeCancelled)stopVoiceRecording(false);
     else{voicePressHeld=false;if(voiceRecorder&&voiceRecorder.state==="recording")voiceRecorder.stop()}
-   },{passive:false});
+   },{passive:false,signal:renderSignal});
    document.addEventListener("touchcancel",event=>{
     if(activeTouchId===null)return;
     const t=Array.from(event.changedTouches).find(x=>x.identifier===activeTouchId);if(!t)return;
