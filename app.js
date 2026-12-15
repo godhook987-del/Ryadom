@@ -425,8 +425,6 @@ function showDetails(item){
  if(mapToggle&&mapPanel){
   const setMapOpen=open=>{mapPanel.classList.toggle("hidden",!open);mapToggle.setAttribute("aria-expanded",String(open));mapToggle.querySelector("span").textContent=open?"⌃":"⌄";};
   mapToggle.addEventListener("click",()=>setMapOpen(mapPanel.classList.contains("hidden")));
-  const locationCard=mapToggle.closest(".listing-location-card");
-  if(locationCard&&window.matchMedia&&window.matchMedia("(hover: hover) and (pointer: fine)").matches){locationCard.addEventListener("mouseenter",()=>setMapOpen(true));locationCard.addEventListener("mouseleave",()=>setMapOpen(false));}
  }
  $("detailFavorite").onclick=()=>{toggleFavorite(item.id);$("detailFavorite").textContent=favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"};
  const sellerProfileButton=$("openSellerProfile");
@@ -629,9 +627,9 @@ function getLocallyReadMessageIds(){
  }catch(error){console.warn("Local read receipts could not be restored:",error);return new Set()}
 }
 function saveLocallyReadMessageIds(ids){
- safeLocalSet("ryadom_read_messages_v1",JSON.stringify([...ids].slice(-2000)))
- catch(error){console.warn("Local read receipts could not be saved:",error)}
+ safeLocalSet("ryadom_read_messages_v1",JSON.stringify([...ids].slice(-2000)));
 }
+
 async function loadChatData(){
  const u=currentUser();if(!u)return;
  const previousMessageIds=new Set(messages.map(m=>String(m.id)));
@@ -671,7 +669,7 @@ async function loadChatData(){
     if(parsed.isAudio)audioUrl=data.signedUrl;else imageUrl=data.signedUrl;
    }catch(error){console.warn("Private chat media unavailable:",error.message)}
   }
-  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:parsed.text,imageUrl,audioUrl,createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),deletedAt:m.deleted_at||null,deletedBy:m.deleted_by||null,chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
+  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:parsed.text,imageUrl,audioUrl,storagePath:parsed.storagePath||"",storageBucket:parsed.storageBucket||"chat-media",createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),deletedAt:m.deleted_at||null,deletedBy:m.deleted_by||null,chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
  }));
  if(hadLoadedChatData&&getNotificationPreferences().sound){
   const hasNewIncoming=rows.some(m=>m.sender_id!==u.id&&!previousMessageIds.has(String(m.id))&&!m.deleted_at);
@@ -1003,7 +1001,7 @@ function renderMessagesPage(){
   });
   page.querySelectorAll("[data-delete-message]").forEach(btn=>btn.onclick=async()=>{
    const id=btn.dataset.deleteMessage;if(!confirm("Удалить это сообщение у всех участников?"))return;btn.disabled=true;
-   try{const {error}=await supabaseClient.rpc("delete_message_for_everyone",{p_message_id:id});if(error)throw error;await loadChatData();renderMessagesPage()}
+   try{const targetMessage=messages.find(message=>String(message.id)===String(id));const {error}=await supabaseClient.rpc("delete_message_for_everyone",{p_message_id:id});if(error)throw error;if(targetMessage?.storagePath)await removeChatImage(targetMessage.storagePath,targetMessage.storageBucket||"chat-media");await loadChatData();renderMessagesPage()}
    catch(error){
     console.error("Message delete failed:",{code:error?.code,message:error?.message,details:error?.details,hint:error?.hint});
     let message="Не удалось удалить сообщение у всех. Попробуй ещё раз.";
@@ -2055,19 +2053,19 @@ $("settingsPersonalForm").onsubmit=async e=>{
  finally{button.disabled=false;button.textContent="Сохранить изменения"}
 };
 $("settingsLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
-addPasswordEye($("settingsNewPassword"));addPasswordEye($("settingsRepeatPassword"));
 addPasswordEye($("settingsCurrentPassword"));addPasswordEye($("settingsNewPassword"));addPasswordEye($("settingsRepeatPassword"));
 $("settingsPasswordForm").onsubmit=async e=>{
  e.preventDefault();
  const errorBox=$("settingsPasswordError"),button=$("settingsPasswordForm").querySelector('button[type="submit"]');
- const password=$("settingsNewPassword").value,repeat=$("settingsRepeatPassword").value;
+ const currentPassword=$("settingsCurrentPassword").value,password=$("settingsNewPassword").value,repeat=$("settingsRepeatPassword").value;
  errorBox.textContent="";
  if(!currentUser()){errorBox.textContent="Сначала войдите в аккаунт.";return}
- if(password.length<8||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)){errorBox.textContent="Пароль должен содержать не менее 8 символов, строчную и заглавную латинские буквы и цифру.";return}
+ if(!currentPassword){errorBox.textContent="Введи текущий пароль.";return}
+ const policyError=passwordPolicyError(password);if(policyError){errorBox.textContent=policyError;return}
  if(password!==repeat){errorBox.textContent="Пароли не совпадают.";return}
  button.disabled=true;button.textContent="Сохраняем…";
  try{
-  const {error}=await supabaseClient.auth.updateUser({password});
+  const {error}=await supabaseClient.auth.updateUser({password,current_password:currentPassword});
   if(error)throw error;
   $("settingsPasswordForm").reset();errorBox.textContent="Пароль успешно изменён.";
  }catch(err){const msg=String(err?.message||"");errorBox.textContent=msg.toLowerCase().includes("password should contain at least one character")?"Пароль должен содержать хотя бы одну строчную латинскую букву (a–z), одну заглавную латинскую букву (A–Z) и одну цифру (0–9).":msg||"Не удалось изменить пароль. Попробуйте позже."}
