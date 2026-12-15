@@ -60,6 +60,11 @@ assert.equal(oldProfile.phone, undefined, "Previous account phone must not remai
 assert.equal(oldProfile.about, undefined, "Previous account private profile cache must be cleared.");
 assert.equal(context.session, "new-account");
 assert.equal(stored.get("session"), "new-account", "The active account id must be persisted for next-load cache isolation.");
+vm.runInNewContext("syncAuthUser(null);", context);
+assert.equal(context.session, "", "Sign-out must clear the in-memory account id.");
+assert.equal(stored.has("session"), false, "Sign-out must remove the persisted account id.");
+assert.equal(context.users.some(user => user.email || user.phone), false, "Sign-out must strip private profile data from local storage.");
+
 console.log("Auth cache isolation tests passed");
 
 const initialContext = {
