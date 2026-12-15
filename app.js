@@ -338,7 +338,7 @@ function showDetails(item){
     <p class="eyebrow">ПРОДАВЕЦ</p>
     <button class="seller-name seller-profile-link" id="openSellerProfile" type="button" ${item.ownerId?`data-seller-id="${escapeHtml(String(item.ownerId))}"`:"disabled"}>${escapeHtml(seller?.name||"Частное лицо")}<span aria-hidden="true">›</span></button>
     <p class="muted">Объявление размещено на «Рядом»</p>
-    ${!mine?`<div class="seller-contact-actions ${item.phone?"":"single-action"}">${item.phone?`<button class="detail-phone" id="revealPhone" type="button" aria-expanded="false" aria-controls="sellerPhoneRevealed"><span aria-hidden="true">☎</span><b>Позвонить</b></button>`:""}<button class="message-seller" id="contactSeller" type="button"><span aria-hidden="true">✉</span><b>Написать</b></button></div>${item.phone?`<div class="seller-phone hidden" id="sellerPhoneRevealed"><a href="tel:${escapeHtml(item.phone.replace(/[^+\d]/g,""))}">${escapeHtml(item.phone)}</a></div>`:`<p class="muted">Телефон продавца не указан.</p>`}`:""}
+    ${!mine?`<div class="seller-contact-actions"><button class="detail-phone" id="revealPhone" type="button" aria-expanded="false" aria-controls="sellerPhoneRevealed"><span aria-hidden="true">☎</span><b>Позвонить</b></button><button class="message-seller" id="contactSeller" type="button"><span aria-hidden="true">✉</span><b>Написать</b></button></div><div class="seller-phone hidden" id="sellerPhoneRevealed" aria-live="polite"></div>`:""}
 
     <button class="primary full" id="detailFavorite">${favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"}</button>
     ${!mine?`<button class="secondary full" id="reportListing" type="button">Пожаловаться на объявление</button>`:""}
@@ -425,7 +425,36 @@ function showDetails(item){
   }
  };
  const revealPhone=$("revealPhone"), revealedPhone=$("sellerPhoneRevealed");
- if(revealPhone&&revealedPhone)revealPhone.onclick=()=>{revealedPhone.classList.remove("hidden");revealPhone.setAttribute("aria-expanded","true");revealPhone.querySelector("b").textContent="Номер телефона";revealPhone.disabled=true};
+ if(revealPhone&&revealedPhone)revealPhone.onclick=async()=>{
+  if(!currentUser()){openAccount();return;}
+  const label=revealPhone.querySelector("b");
+  revealPhone.disabled=true;label.textContent="Проверяем…";
+  try{
+   const {data,error}=await supabaseClient.functions.invoke("get-seller-phone",{body:{listingId:String(item.id)}});
+   if(error)throw error;
+   if(data?.available&&typeof data.phone==="string"){
+    const phone=data.phone.replace(/[^+\\d]/g,"");
+    if(!/^\\+?\\d{7,15}$/.test(phone))throw new Error("Сервер вернул некорректный номер.");
+    revealedPhone.innerHTML='<a href="tel:'+escapeHtml(phone)+'">'+escapeHtml(phone)+'</a>';
+    revealedPhone.classList.remove("hidden");
+    revealPhone.setAttribute("aria-expanded","true");
+    label.textContent="Номер показан";
+    window.location.href="tel:"+phone;
+   }else{
+    revealedPhone.textContent=data?.error||"Продавец не указал номер или не разрешил его показывать.";
+    revealedPhone.classList.remove("hidden");
+    revealPhone.setAttribute("aria-expanded","true");
+    label.textContent="Номер недоступен";
+   }
+  }catch(err){
+   console.error("Seller phone reveal failed:",err);
+   revealedPhone.textContent=err.message||"Не удалось получить номер. Попробуй ещё раз.";
+   revealedPhone.classList.remove("hidden");
+   revealPhone.setAttribute("aria-expanded","true");
+   label.textContent="Повторить";
+   revealPhone.disabled=false;
+  }
+ };
  if(!mine){$("contactSeller").onclick=()=>{if(!currentUser()){openAccount();return}openChat(item.id,item.ownerId||null)}}
  if(mine){
   $("toggleStatus").onclick=async()=>{
@@ -1830,6 +1859,7 @@ $("settingsProfile").onclick=()=>{
  const u=currentUser();if(!u)return;
  $("settingsDisplayName").value=u.name||"";
  $("settingsPhone").value=u.phone||"";
+ $("settingsPhonePublic").checked=authUser?.user_metadata?.phone_public===true;
  $("settingsAbout").value=u.about||authUser?.user_metadata?.about||"";
  
  openSettingsSection("PersonalGroup");
@@ -1916,11 +1946,11 @@ $("settingsPersonalForm").onsubmit=async e=>{
  e.preventDefault();
  const u=currentUser(),button=$("settingsPersonalForm").querySelector('button[type="submit"]'),error=$("settingsPersonalError");
  if(!u||!authUser){error.textContent="Сначала войдите в аккаунт.";return}
- const name=$("settingsDisplayName").value.trim(),phone=$("settingsPhone").value.trim(),about=$("settingsAbout").value.trim();
+ const name=$("settingsDisplayName").value.trim(),phone=$("settingsPhone").value.trim(),about=$("settingsAbout").value.trim(),phonePublic=$("settingsPhonePublic").checked;
  if(!name){error.textContent="Укажите имя.";return}
  button.disabled=true;button.textContent="Сохраняем…";error.textContent="";
  try{
-  const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser.user_metadata||{}),display_name:name,phone,about}});
+  const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser.user_metadata||{}),display_name:name,phone,phone_public:phonePublic,about}});
   if(saveError)throw saveError;
   authUser=data.user||authUser;u.name=name;u.phone=phone;u.about=about;u.email=authUser.email||u.email;save();
   const {error:profileSyncError}=await supabaseClient.from("profiles").upsert({id:u.id,display_name:name},{onConflict:"id"});
