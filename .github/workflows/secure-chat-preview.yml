@@ -59,6 +59,7 @@ jobs:
         run: |
           node --check app.js
           node --check sw.js
+          node tests/password-policy.test.cjs
           grep -q "function getStoredReadMessageIds" app.js
           grep -q "bumped_at" app.js
           grep -q "escapeHtml(item.photo)" app.js
