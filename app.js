@@ -1327,7 +1327,7 @@ function showPasswordRecoveryForm(){
   if(password!==repeat){errorBox.textContent="Пароли не совпадают.";return;}
   button.disabled=true;button.textContent="Сохраняем…";
   try{
-   const {error}=await supabaseClient.auth.updateUser({password});
+   const {error}=await supabaseClient.auth.updateUser({password,current_password:currentPassword});
    if(error)throw error;
    $("accountContent").innerHTML='<p class="eyebrow">ГОТОВО</p><h2>Пароль изменён</h2><p class="small-note">Теперь можешь войти на сайт с новым паролем.</p><button class="primary full" id="recoveryDone" type="button">Продолжить</button>';
    $("recoveryDone").onclick=()=>{$("profilePage").classList.add("hidden");renderAccount();};
@@ -1969,13 +1969,14 @@ $("settingsPersonalForm").onsubmit=async e=>{
  finally{button.disabled=false;button.textContent="Сохранить изменения"}
 };
 $("settingsLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
-addPasswordEye($("settingsNewPassword"));addPasswordEye($("settingsRepeatPassword"));
+addPasswordEye($("settingsCurrentPassword"));addPasswordEye($("settingsNewPassword"));addPasswordEye($("settingsRepeatPassword"));
 $("settingsPasswordForm").onsubmit=async e=>{
  e.preventDefault();
  const errorBox=$("settingsPasswordError"),button=$("settingsPasswordForm").querySelector('button[type="submit"]');
- const password=$("settingsNewPassword").value,repeat=$("settingsRepeatPassword").value;
+ const currentPassword=$("settingsCurrentPassword").value,password=$("settingsNewPassword").value,repeat=$("settingsRepeatPassword").value;
  errorBox.textContent="";
  if(!currentUser()){errorBox.textContent="Сначала войдите в аккаунт.";return}
+ if(!currentPassword){errorBox.textContent="Введи текущий пароль.";return}
  const policyError=passwordPolicyError(password);if(policyError){errorBox.textContent=policyError;return;}
  if(password!==repeat){errorBox.textContent="Пароли не совпадают.";return}
  button.disabled=true;button.textContent="Сохраняем…";
