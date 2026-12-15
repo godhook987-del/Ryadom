@@ -10,6 +10,7 @@ on:
       - "app.js"
       - "style.css"
       - "sw.js"
+      - "assets/**"
       - ".github/workflows/secure-chat-preview.yml"
 
 permissions:
