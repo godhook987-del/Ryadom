@@ -4132,3 +4132,7 @@ button:focus-visible,a:focus-visible{
   .categories .category > span:not(.category-icon):not(.category-chevron){font-size:clamp(12px,3.35vw,15px)!important}
   .categories .category .category-chevron{font-size:12px!important}
 }
+
+
+/* Hide the bracket-like left edge of the ornament crop; keep its motif at the far right */
+.categories .category::after{clip-path:inset(0 0 0 42%)!important}
