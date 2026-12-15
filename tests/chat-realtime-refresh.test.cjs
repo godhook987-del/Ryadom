@@ -24,7 +24,7 @@ const context = {
   $: () => ({ classList: { contains: () => false } }),
   console
 };
-vm.runInNewContext(helper + "\\nthis.refreshChatFromRealtime = refreshChatFromRealtime;", context);
+vm.runInNewContext(helper + "\nthis.refreshChatFromRealtime = refreshChatFromRealtime;", context);
 
 (async () => {
   const first = context.refreshChatFromRealtime();
