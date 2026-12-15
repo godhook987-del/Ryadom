@@ -75,7 +75,7 @@ async function main() {
 
     await page.locator("#searchInput").fill("ryadom-browser-smoke-no-match-84721");
     await page.locator("#heroSearchLink").click();
-    await page.waitForFunction(() => document.querySelector("#resultCount")?.textContent.trim().startsWith("0"), null, { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelector("#emptyState") && !document.querySelector("#emptyState").classList.contains("hidden"), null, { timeout: 10000 });
     await page.locator("#searchInput").fill("");
 
     await page.setViewportSize({ width: 390, height: 844 });
