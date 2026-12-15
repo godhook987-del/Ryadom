@@ -528,8 +528,9 @@ async function ensureChatProfile(){
  const u=currentUser();if(!u)return;
  const name=u.name||authUser?.user_metadata?.display_name||authUser?.email?.split("@")[0]||"Пользователь";
  const about=String(authUser?.user_metadata?.about||"").trim().slice(0,500);
- const {data:existing,error:readError}=await supabaseClient.from("profiles").select("id,display_name,about").eq("id",u.id).maybeSingle();
+ const {data:existing,error:readError}=await supabaseClient.from("profiles").select("id,display_name,about,avatar_url").eq("id",u.id).maybeSingle();
  if(readError)throw readError;
+ if(existing?.avatar_url)u.avatar=existing.avatar_url;
  if(!existing){
   const {error}=await supabaseClient.from("profiles").insert({id:u.id,display_name:name,about});
   if(error&&error.code!=="23505")throw error;
@@ -1459,12 +1460,12 @@ async function openPublicProfile(profileId,returnToChat=false,returnToProfileId=
  content.innerHTML='<button class="profile-back" id="publicProfileBack" type="button">← К объявлению</button><p class="eyebrow">ПРОФИЛЬ ПРОДАВЦА</p><h2>Загружаем профиль…</h2>';
  $("publicProfileBack").onclick=backToListing;
  try{
-  const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("id,display_name,about").eq("id",profileId).maybeSingle();
+  const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("id,display_name,about,avatar_url").eq("id",profileId).maybeSingle();
   if(profileError)throw profileError;if(!profile)throw new Error("Профиль пока недоступен.");
   const {data:rows,error:listError}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,photo_url,photo_urls").eq("owner_id",profileId).eq("status","published").order("created_at",{ascending:false}).limit(100);
   if(listError)throw listError;
   const publicListings=(rows||[]).map(listingFromRow);const savedName=String(profile.display_name||"").trim();const ownName=authUser?.id===profileId?String(authUser.user_metadata?.display_name||"").trim():"";const cachedName=String(users.find(x=>x.id===profileId)?.name||"").trim();const name=[ownName,savedName,cachedName].find(value=>value&&!value.includes("@"))||"Пользователь";
-  content.innerHTML='<button class="profile-back" id="publicProfileBack" type="button">← К объявлению</button><p class="eyebrow">ПРОФИЛЬ ПРОДАВЦА</p><div class="profile-head profile-view-head"><div class="avatar avatar-empty">'+escapeHtml(name.charAt(0).toUpperCase())+'</div><div class="profile-view-title"><h2>'+escapeHtml(name)+'</h2></div></div><div class="public-profile-rating"><span class="public-profile-stars">☆ ☆ ☆ ☆ ☆</span><b>Пока нет оценок</b><small>Отзывы появятся после завершённых сделок.</small></div><div class="profile-tabs public-profile-tabs" role="tablist" aria-label="Разделы профиля продавца"><button class="profile-tab active" id="publicReviewsTab" type="button" role="tab" aria-selected="true">Отзывы</button><button class="profile-tab" id="publicListingsTab" type="button" role="tab" aria-selected="false">Объявления <span>'+publicListings.length+'</span></button><button class="profile-tab" id="publicAboutTab" type="button" role="tab" aria-selected="false">О себе</button></div><div id="publicProfileTabContent"><div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>У этого пользователя ещё нет отзывов.</p></div></div><div class="public-profile-actions"><button class="danger full" id="reportPublicUser" type="button">Пожаловаться на пользователя</button></div>';
+  content.innerHTML='<button class="profile-back" id="publicProfileBack" type="button">← К объявлению</button><p class="eyebrow">ПРОФИЛЬ ПРОДАВЦА</p><div class="profile-head profile-view-head"><div class="profile-avatar-wrap">'+(profile.avatar_url?'<img class="avatar" src="'+escapeHtml(profile.avatar_url)+'" alt="Фото профиля">':'<div class="avatar avatar-empty">'+escapeHtml(name.charAt(0).toUpperCase())+'</div>')+'</div><div class="profile-view-title"><h2>'+escapeHtml(name)+'</h2></div></div><div class="public-profile-rating"><span class="public-profile-stars">☆ ☆ ☆ ☆ ☆</span><b>Пока нет оценок</b><small>Отзывы появятся после завершённых сделок.</small></div><div class="profile-tabs public-profile-tabs" role="tablist" aria-label="Разделы профиля продавца"><button class="profile-tab active" id="publicReviewsTab" type="button" role="tab" aria-selected="true">Отзывы</button><button class="profile-tab" id="publicListingsTab" type="button" role="tab" aria-selected="false">Объявления <span>'+publicListings.length+'</span></button><button class="profile-tab" id="publicAboutTab" type="button" role="tab" aria-selected="false">О себе</button></div><div id="publicProfileTabContent"><div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>У этого пользователя ещё нет отзывов.</p></div></div><div class="public-profile-actions"><button class="danger full" id="reportPublicUser" type="button">Пожаловаться на пользователя</button></div>';
   $("publicProfileBack").onclick=backToListing;
   const reviewsTab=$("publicReviewsTab"),listingsTab=$("publicListingsTab"),aboutTab=$("publicAboutTab"),tabContent=$("publicProfileTabContent");
   const publicRatingBox=content.querySelector(".public-profile-rating");
@@ -1659,23 +1660,39 @@ function openAccount(){
   $("saveAvatarPreview").onclick=async()=>{
    if(!pendingAvatarFile)return;
    const saveButton=$("saveAvatarPreview");saveButton.disabled=true;
-   $("profileError").textContent="Обрабатываем фотографию…";
+   $("profileError").textContent="Загружаем фотографию…";
+   let uploadedPath="";
    try{
-    const avatar=await compressImage(pendingAvatarFile,512,180*1024);
-    u.avatar=avatar;save();
+    const avatarDataUrl=await compressImage(pendingAvatarFile,512,180*1024);
+    const blob=await fetch(avatarDataUrl).then(response=>response.blob());
+    const path=`${u.id}/profile/${crypto.randomUUID()}.jpg`;
+    const {data:uploaded,error:uploadError}=await supabaseClient.storage.from("listing-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
+    if(uploadError)throw uploadError;
+    uploadedPath=uploaded.path;
+    const {data:publicData}=supabaseClient.storage.from("listing-photos").getPublicUrl(uploaded.path);
+    if(!publicData?.publicUrl)throw new Error("Не удалось получить ссылку на фотографию.");
+    const avatarUrl=publicData.publicUrl;
+    const {error:profileError}=await supabaseClient.from("profiles").upsert({id:u.id,display_name:u.name||"Пользователь",about:u.about||"",avatar_url:avatarUrl},{onConflict:"id"});
+    if(profileError)throw profileError;
+    const oldPath=listingPhotoStoragePath(u.avatar);
+    uploadedPath="";
+    u.avatar=avatarUrl;save();
     const oldPreview=$("profileAvatarPreview");
-    if(oldPreview.tagName==="IMG")oldPreview.src=avatar;
-    else{const image=document.createElement("img");image.id="profileAvatarPreview";image.className="avatar";image.alt="Фото профиля";image.src=avatar;oldPreview.replaceWith(image);}
+    if(oldPreview.tagName==="IMG")oldPreview.src=avatarUrl;
+    else{const image=document.createElement("img");image.id="profileAvatarPreview";image.className="avatar";image.alt="Фото профиля";image.src=avatarUrl;oldPreview.replaceWith(image);}
+    if(oldPath&&oldPath!==uploaded.path)await removeListingPhoto(oldPath);
     $("profilePreviewMessage").textContent="Фото сохранено.";
     $("profileError").textContent="Фотография профиля обновлена.";
     $("avatarPreviewPanel").classList.add("hidden");
-   }catch(err){$("profileError").textContent=err.message||"Не удалось обработать фотографию."}
-   finally{
+   }catch(err){
+    if(uploadedPath)await removeListingPhoto(uploadedPath);
+    $("profileError").textContent=err.message||"Не удалось сохранить фотографию.";
+   }finally{
     if(pendingAvatarUrl)URL.revokeObjectURL(pendingAvatarUrl);
     pendingAvatarUrl="";pendingAvatarFile=null;$("avatarInput").value="";saveButton.disabled=false;
    }
   };
-  if($("goModeration"))$("goModeration").onclick=()=>{$("profilePage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
+   if($("goModeration"))$("goModeration").onclick=()=>{$("profilePage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
   if($("goReports"))$("goReports").onclick=()=>renderReports();
    if($("goReviewModeration"))$("goReviewModeration").onclick=()=>renderReviewModeration();
   $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);showHomePage();render()};
