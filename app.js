@@ -812,8 +812,17 @@ function markConversationMessagesRead(conversationId){
  saveLocallyReadMessageIds(stored);
  messages.forEach(m=>{if(ids.includes(String(m.id))){m.read=true;m.readAt=readAt}});
  updateMessageCount();
- supabaseClient.from("messages").update({read_at:readAt}).in("id",ids).is("read_at",null).then(({error})=>{
-  if(error){console.error("Message read receipt failed:",error);return}
+ supabaseClient.from("messages").update({read_at:readAt}).eq("conversation_id",conversationId).in("id",ids).is("read_at",null).then(({error})=>{
+  if(error){
+   console.error("Message read receipt failed:",error);
+   const storedNow=getLocallyReadMessageIds();
+   ids.forEach(id=>storedNow.delete(id));
+   saveLocallyReadMessageIds(storedNow);
+   messages.forEach(m=>{if(ids.includes(String(m.id))){m.read=false;m.readAt=null}});
+   updateMessageCount();
+   if(!$("messagesPage").classList.contains("hidden")&&activeChat?.conversationId===conversationId)renderMessagesPage();
+   return;
+  }
   if(!$("messagesPage").classList.contains("hidden")&&activeChat?.conversationId===conversationId)renderMessagesPage();
  });
 }
