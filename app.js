@@ -698,9 +698,12 @@ function subscribeChatRealtime(){
  if(!authUser)return;
  chatRefreshPending=false;
  chatRealtimeChannel=supabaseClient.channel("ryadom-chat-"+authUser.id)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"conversations"},()=>{void refreshChatFromRealtime()})
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"conversations"},()=>{void refreshChatFromRealtime()})
+  .on("postgres_changes",{event:"DELETE",schema:"public",table:"conversations"},()=>{void refreshChatFromRealtime()})
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},()=>{void refreshChatFromRealtime()})
   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},()=>{void refreshChatFromRealtime()})
-  .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},payload=>{const id=payload.old?.id;if(!id)return;messages=messages.filter(m=>String(m.id)!==String(id));updateMessageCount();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()})
+  .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},payload=>{const id=payload.old?.id;if(id){messages=messages.filter(m=>String(m.id)!==String(id));updateMessageCount();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}void refreshChatFromRealtime()})
   .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Chat realtime channel error")});
 }
 function setMobileNavActive(name){
