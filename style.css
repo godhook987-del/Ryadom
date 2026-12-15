@@ -4442,3 +4442,31 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 @media(prefers-reduced-motion:reduce){
  .listing-redesign,.listing-redesign .listing-photo{transition:none!important}
 }
+
+
+/* Карточка объявления — финальная настройка галереи и блока продавца */
+.detail-page .detail-layout{gap:24px!important}
+.detail-page .detail-sidebar>.seller-card:first-child{position:sticky;top:18px}
+.detail-page .detail-gallery{min-width:0;background:#f1f4f1}
+.detail-page .detail-image-wrap{min-height:260px!important;max-height:640px!important;padding:12px;background:#f1f4f1}
+.detail-page .detail-page-photo{width:100%;max-height:610px!important;object-fit:contain}
+.detail-page .detail-photo-thumbs{gap:10px;padding:12px 14px 14px;overscroll-behavior-x:contain}
+.detail-page .detail-photo-thumb{flex-basis:78px;width:78px;height:78px;border-radius:11px}
+.detail-page .detail-page-content{border-top:1px solid #edf0eb}
+.detail-page .seller-card:first-child{border-color:#dfe9e4!important}
+.detail-page .seller-card .seller-phone:not(.hidden){display:block;margin:10px 0 12px;padding:12px 14px;border:1px solid #d6e7df;border-radius:10px;background:#f1f7f3;text-align:center}
+.detail-page .seller-phone a{color:#245f5b;font-size:19px;font-weight:800;text-decoration:none;letter-spacing:.2px}
+.detail-page .seller-card .message-seller{background:#eaf2ee!important;border:1px solid #cfe0d8!important;color:#245f5b!important}
+.detail-page .seller-card .primary.full{background:#2f7772!important;color:#fff!important}
+@media(max-width:700px){
+ .detail-page .detail-sidebar>.seller-card:first-child{position:static}
+ .detail-page .detail-image-wrap{min-height:180px!important;max-height:440px!important;padding:7px}
+ .detail-page .detail-page-photo{max-height:420px!important}
+ .detail-page .detail-photo-thumbs{gap:8px;padding:9px 10px 11px}
+ .detail-page .detail-photo-thumb{flex-basis:66px;width:66px;height:66px}
+ .detail-page .seller-card .seller-phone:not(.hidden){margin:8px 0 10px;padding:10px}
+ .detail-page .seller-phone a{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){
+ .detail-page .detail-photo-thumb{scroll-behavior:auto}
+}
