@@ -46,7 +46,7 @@ assert.equal(validAudio.isAudio, true);
 const spoofedAudio = parse("[[RYADOM_CHAT_AUDIO]]" + JSON.stringify({path: audioPath}), other, conversation);
 assert.equal(spoofedAudio.storagePath, "");
 assert.equal(spoofedAudio.text, "Голосовое недоступно");
-const invalidExtension = parse("[[RYADOM_CHAT_IMAGE]]" + JSON.stringify({path: sender + "/chat/" + conversation + "/" + audioFile}), sender, conversation);
+const invalidExtension = parse("[[RYADOM_CHAT_IMAGE]]" + JSON.stringify({path: sender + "/chat/" + conversation + "/123e4567-e89b-42d3-a456-426614174005.exe"}), sender, conversation);
 assert.equal(invalidExtension.storagePath, "");
 const plain = parse("Обычное сообщение", sender, conversation);
 assert.equal(plain.text, "Обычное сообщение");
