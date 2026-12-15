@@ -527,13 +527,14 @@ function closeDetailPage(){
 async function ensureChatProfile(){
  const u=currentUser();if(!u)return;
  const name=u.name||authUser?.user_metadata?.display_name||authUser?.email?.split("@")[0]||"Пользователь";
- const {data:existing,error:readError}=await supabaseClient.from("profiles").select("id,display_name").eq("id",u.id).maybeSingle();
+ const about=String(authUser?.user_metadata?.about||"").trim().slice(0,500);
+ const {data:existing,error:readError}=await supabaseClient.from("profiles").select("id,display_name,about").eq("id",u.id).maybeSingle();
  if(readError)throw readError;
  if(!existing){
-  const {error}=await supabaseClient.from("profiles").insert({id:u.id,display_name:name});
+  const {error}=await supabaseClient.from("profiles").insert({id:u.id,display_name:name,about});
   if(error&&error.code!=="23505")throw error;
- }else if(existing.display_name!==name){
-  const {error}=await supabaseClient.from("profiles").update({display_name:name}).eq("id",u.id);
+ }else if(existing.display_name!==name||String(existing.about||"")!==about){
+  const {error}=await supabaseClient.from("profiles").update({display_name:name,about}).eq("id",u.id);
   if(error)throw error;
  }
 }
