@@ -4360,3 +4360,7 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
   font-weight:600!important;
   color:#203b40!important;
 }
+
+
+/* Убираем стрелку-скобку у плиток категорий; орнамент справа сохраняем без изменений */
+.categories .category .category-chevron{display:none!important}
