@@ -18,7 +18,7 @@ let listings=loadJSON(STORAGE_KEY,starterListings).filter(item=>!/^demo[123]$/.t
 let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null, messageSearchQuery="", messageReadFilter="all";
 let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
-let chatDataLoaded=false;
+let chatDataLoaded=false, chatRenderAbortController=null;
 let notifications=[], notificationRealtimeChannel=null;
 let formExistingPhotos=[],formSelectedFiles=[],formMainPhotoKey="",formPreviewUrls=[];
 let closeActivePhotoViewer=null;
@@ -847,6 +847,9 @@ function buildChatList(u){
 }
 function renderMessagesPage(){
   const u=currentUser();if(!u)return;
+  if(chatRenderAbortController)chatRenderAbortController.abort();
+  chatRenderAbortController=new AbortController();
+  const renderSignal=chatRenderAbortController.signal;
   if(activeChat?.conversationId)markConversationMessagesRead(activeChat.conversationId);
   const chats=buildChatList(u),page=$("messagesPage");
   const activeKey=activeChat?chatKey(activeChat.listingId,u.id,activeChat.otherId):"";
@@ -953,7 +956,7 @@ function renderMessagesPage(){
    document.addEventListener("keydown",viewerKeyHandler);
    document.body.appendChild(viewer);document.body.classList.add("photo-viewer-open");
   }));
-  page.addEventListener("click",e=>{if(!e.target.closest(".chat-message-row"))closeMessageActions()});
+  page.addEventListener("click",e=>{if(!e.target.closest(".chat-message-row"))closeMessageActions()},{signal:renderSignal});
   $("messagesBack").onclick=closeMessagesPage;
   const search=page.querySelector("#messageSearch");
   if(search)search.oninput=()=>{const pos=search.selectionStart;messageSearchQuery=search.value;renderMessagesPage();const next=page.querySelector("#messageSearch");next?.focus();next?.setSelectionRange(pos,pos)};
@@ -1124,7 +1127,7 @@ function renderMessagesPage(){
     if(activeTouchId===null)return;
     const t=Array.from(event.changedTouches).find(x=>x.identifier===activeTouchId);if(!t)return;
     activeTouchId=null;stopVoiceRecording(true);
-   },{passive:true});
+   },{passive:true,signal:renderSignal});
    let activeVoicePointerId=null;
    voiceButton.onpointerdown=event=>{
     // Touch is handled only by touchstart/touchend below; avoid duplicate
@@ -1134,8 +1137,8 @@ function renderMessagesPage(){
     if(voiceButton.disabled||voicePressHeld)return;
     event.preventDefault();activeVoicePointerId=event.pointerId;voicePressHeld=true;voiceCancelled=false;void startVoiceRecording();
    };
-   document.addEventListener("pointerup",event=>{if(activeVoicePointerId!==event.pointerId)return;activeVoicePointerId=null;stopVoiceRecording(false)});
-   document.addEventListener("pointercancel",event=>{if(activeVoicePointerId!==event.pointerId)return;activeVoicePointerId=null;stopVoiceRecording(true)});
+   document.addEventListener("pointerup",event=>{if(activeVoicePointerId!==event.pointerId)return;activeVoicePointerId=null;stopVoiceRecording(false)},{signal:renderSignal});
+   document.addEventListener("pointercancel",event=>{if(activeVoicePointerId!==event.pointerId)return;activeVoicePointerId=null;stopVoiceRecording(true)},{signal:renderSignal});
    voiceButton.oncontextmenu=event=>event.preventDefault();
    voiceButton.onclick=event=>event.preventDefault();
    voiceButton.onkeydown=event=>{if((event.code==="Space"||event.code==="Enter")&&!event.repeat){event.preventDefault();voicePressHeld=true;voiceCancelled=false;void startVoiceRecording()}};
