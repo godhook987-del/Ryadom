@@ -50,4 +50,4 @@ const invalidExtension = parse("[[RYADOM_CHAT_IMAGE]]" + JSON.stringify({path: s
 assert.equal(invalidExtension.storagePath, "");
 const plain = parse("Обычное сообщение", sender, conversation);
 assert.equal(plain.text, "Обычное сообщение");
-process.stdout.write("Chat media path tests passed: 6\n");
+process.stdout.write("Chat media path tests passed: 9\n");
