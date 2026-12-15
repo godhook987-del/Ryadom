@@ -4477,3 +4477,22 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
  body{padding-top:0!important}
  body>.topbar{height:64px!important;min-height:64px!important}
 }
+
+
+/* Privacy choice for seller phone visibility */
+.settings-phone-visibility{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ margin:4px 0 0;
+ font-size:14px;
+ line-height:1.4;
+ color:var(--text,#222);
+}
+.settings-phone-visibility input{
+ width:18px;
+ height:18px;
+ flex:0 0 18px;
+ margin:1px 0 0;
+ accent-color:#f5c400;
+}
