@@ -91,4 +91,4 @@ vm.runInNewContext(syncSource + '\nsyncAuthUser({id:"first-account",email:"first
 assert.equal(initialContext.listings.length, 1, "A first authenticated session must not reuse cached unpublished listings when no prior account id is known.");
 assert.equal(initialContext.listings[0].id, "public-cache");
 
-assert.match(app, /Push-уведомления нужно включить заново в настройках/);
+assert.match(app, /Push-уведомления на этом устройстве отключены/);
