@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins = new Set(["https://godhook987-del.github.io","https://ryadom-site.godhook987.workers.dev","https://ryadom.deploya.ru"]);
 function cors(origin:string){return {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Vary":"Origin"}}
-function reply(data:unknown,status=200,origin="null"){return new Response(JSON.stringify(data),{status,headers:{...cors(origin),"Content-Type":"application/json"}})}
+function reply(data:unknown,status=200,origin="null"){return new Response(JSON.stringify(data),{status,headers:{...cors(origin),"Content-Type":"application/json","Cache-Control":"no-store, max-age=0"}})}
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")||"";
  if(req.method==="OPTIONS")return allowedOrigins.has(origin)?new Response("ok",{headers:cors(origin)}):new Response("Forbidden",{status:403});
@@ -23,5 +23,5 @@ Deno.serve(async(req:Request)=>{
   const {error:revokeError}=await admin.auth.admin.signOut(token);
   if(revokeError)console.error("Global session revocation failed after deletion scheduling:",revokeError.message);
   return reply({success:true,scheduled_for:data.scheduled_for,sessions_revoked:!revokeError,message:"Удаление запланировано через 30 дней."},200,origin);
- }catch(e){const message=e instanceof Error?e.message:"Не удалось запланировать удаление.";console.error("Schedule account deletion:",e);return reply({error:message},500,origin)}
+ }catch(e){console.error("Schedule account deletion:",e);return reply({error:"Не удалось запланировать удаление. Попробуйте позже."},500,origin)}
 });
