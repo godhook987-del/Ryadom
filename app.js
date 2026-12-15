@@ -1458,19 +1458,20 @@ async function openPublicProfile(profileId,returnToChat=false,returnToProfileId=
  content.innerHTML='<button class="profile-back" id="publicProfileBack" type="button">← К объявлению</button><p class="eyebrow">ПРОФИЛЬ ПРОДАВЦА</p><h2>Загружаем профиль…</h2>';
  $("publicProfileBack").onclick=backToListing;
  try{
-  const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("id,display_name").eq("id",profileId).maybeSingle();
+  const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("id,display_name,about").eq("id",profileId).maybeSingle();
   if(profileError)throw profileError;if(!profile)throw new Error("Профиль пока недоступен.");
   const {data:rows,error:listError}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,photo_url,photo_urls").eq("owner_id",profileId).eq("status","published").order("created_at",{ascending:false}).limit(100);
   if(listError)throw listError;
   const publicListings=(rows||[]).map(listingFromRow);const savedName=String(profile.display_name||"").trim();const ownName=authUser?.id===profileId?String(authUser.user_metadata?.display_name||"").trim():"";const cachedName=String(users.find(x=>x.id===profileId)?.name||"").trim();const name=[ownName,savedName,cachedName].find(value=>value&&!value.includes("@"))||"Пользователь";
-  content.innerHTML='<button class="profile-back" id="publicProfileBack" type="button">← К объявлению</button><p class="eyebrow">ПРОФИЛЬ ПРОДАВЦА</p><div class="profile-head profile-view-head"><div class="avatar avatar-empty">'+escapeHtml(name.charAt(0).toUpperCase())+'</div><div class="profile-view-title"><h2>'+escapeHtml(name)+'</h2></div></div><div class="public-profile-rating"><span class="public-profile-stars">☆ ☆ ☆ ☆ ☆</span><b>Пока нет оценок</b><small>Отзывы появятся после завершённых сделок.</small></div><div class="profile-tabs public-profile-tabs" role="tablist" aria-label="Разделы профиля продавца"><button class="profile-tab active" id="publicReviewsTab" type="button" role="tab" aria-selected="true">Отзывы</button><button class="profile-tab" id="publicListingsTab" type="button" role="tab" aria-selected="false">Объявления <span>'+publicListings.length+'</span></button></div><div id="publicProfileTabContent"><div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>У этого пользователя ещё нет отзывов.</p></div></div><div class="public-profile-actions"><button class="danger full" id="reportPublicUser" type="button">Пожаловаться на пользователя</button></div>';
+  content.innerHTML='<button class="profile-back" id="publicProfileBack" type="button">← К объявлению</button><p class="eyebrow">ПРОФИЛЬ ПРОДАВЦА</p><div class="profile-head profile-view-head"><div class="avatar avatar-empty">'+escapeHtml(name.charAt(0).toUpperCase())+'</div><div class="profile-view-title"><h2>'+escapeHtml(name)+'</h2></div></div><div class="public-profile-rating"><span class="public-profile-stars">☆ ☆ ☆ ☆ ☆</span><b>Пока нет оценок</b><small>Отзывы появятся после завершённых сделок.</small></div><div class="profile-tabs public-profile-tabs" role="tablist" aria-label="Разделы профиля продавца"><button class="profile-tab active" id="publicReviewsTab" type="button" role="tab" aria-selected="true">Отзывы</button><button class="profile-tab" id="publicListingsTab" type="button" role="tab" aria-selected="false">Объявления <span>'+publicListings.length+'</span></button><button class="profile-tab" id="publicAboutTab" type="button" role="tab" aria-selected="false">О себе</button></div><div id="publicProfileTabContent"><div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>У этого пользователя ещё нет отзывов.</p></div></div><div class="public-profile-actions"><button class="danger full" id="reportPublicUser" type="button">Пожаловаться на пользователя</button></div>';
   $("publicProfileBack").onclick=backToListing;
-  const reviewsTab=$("publicReviewsTab"),listingsTab=$("publicListingsTab"),tabContent=$("publicProfileTabContent");
+  const reviewsTab=$("publicReviewsTab"),listingsTab=$("publicListingsTab"),aboutTab=$("publicAboutTab"),tabContent=$("publicProfileTabContent");
   const publicRatingBox=content.querySelector(".public-profile-rating");
   loadProfileReviews(profileId,tabContent,publicRatingBox);
   const activateTab=showListings=>{
    reviewsTab.classList.toggle("active",!showListings);reviewsTab.setAttribute("aria-selected",String(!showListings));
    listingsTab.classList.toggle("active",showListings);listingsTab.setAttribute("aria-selected",String(showListings));
+   aboutTab.classList.remove("active");aboutTab.setAttribute("aria-selected","false");
    if(!showListings){loadProfileReviews(profileId,tabContent,publicRatingBox);return;}
    if(!publicListings.length){tabContent.innerHTML='<div class="profile-section profile-empty-state"><b>Пока нет объявлений</b><p>У пользователя нет опубликованных объявлений.</p></div>';return;}
    tabContent.innerHTML='<div class="profile-listings">'+publicListings.map(item=>'<article class="profile-listing-card"><div class="profile-listing-image">'+(item.photo?'<img src="'+escapeHtml(item.photo)+'" alt="">':'<span>Фото нет</span>')+'</div><div class="profile-listing-info"><b>'+escapeHtml(item.title||"Без названия")+'</b><strong>'+money(item.price)+'</strong><small>'+escapeHtml(item.city||"")+'</small><button class="secondary profile-open-listing" type="button" data-public-listing="'+escapeHtml(String(item.id))+'">Открыть объявление</button></div></article>').join("")+'</div>';
@@ -1484,6 +1485,15 @@ async function openPublicProfile(profileId,returnToChat=false,returnToProfileId=
    });
   };
   reviewsTab.onclick=()=>activateTab(false);listingsTab.onclick=()=>activateTab(true);
+  aboutTab.onclick=()=>{
+   reviewsTab.classList.remove("active");reviewsTab.setAttribute("aria-selected","false");
+   listingsTab.classList.remove("active");listingsTab.setAttribute("aria-selected","false");
+   aboutTab.classList.add("active");aboutTab.setAttribute("aria-selected","true");
+   const about=String(profile.about||"").trim();
+   tabContent.innerHTML=about
+    ?'<div class="profile-section public-profile-about"><h3>О себе</h3><p>'+escapeHtml(about)+'</p></div>'
+    :'<div class="profile-section profile-empty-state"><b>Пользователь пока не рассказал о себе</b><p>Здесь появится информация из профиля.</p></div>';
+  };
   $("reportPublicUser").onclick=async()=>{
    if(!currentUser()){openAccount();return;}
    if(String(currentUser().id)===String(profileId)){alert("Нельзя пожаловаться на собственный профиль.");return;}
@@ -1592,6 +1602,8 @@ function openAccount(){
       const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser?.user_metadata||{}),about}});
       if(saveError)throw saveError;
       authUser=data.user||authUser;u.about=about;save();
+      const {error:profileAboutError}=await supabaseClient.from("profiles").upsert({id:u.id,display_name:u.name||"Пользователь",about},{onConflict:"id"});
+      if(profileAboutError)throw profileAboutError;
       error.textContent="Информация о себе сохранена.";
      }catch(err){error.textContent=err.message||"Не удалось сохранить информацию."}
      finally{button.disabled=false;button.textContent="Сохранить информацию"}
@@ -1953,7 +1965,7 @@ $("settingsPersonalForm").onsubmit=async e=>{
   const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser.user_metadata||{}),display_name:name,phone,phone_public:phonePublic,about}});
   if(saveError)throw saveError;
   authUser=data.user||authUser;u.name=name;u.phone=phone;u.about=about;u.email=authUser.email||u.email;save();
-  const {error:profileSyncError}=await supabaseClient.from("profiles").upsert({id:u.id,display_name:name},{onConflict:"id"});
+  const {error:profileSyncError}=await supabaseClient.from("profiles").upsert({id:u.id,display_name:name,about},{onConflict:"id"});
   if(profileSyncError)throw profileSyncError;
   error.textContent="Личные данные сохранены.";
   renderAccount();
