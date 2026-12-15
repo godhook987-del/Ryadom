@@ -542,14 +542,22 @@ async function ensureChatProfile(){
 }
 const CHAT_IMAGE_PREFIX="[[RYADOM_CHAT_IMAGE]]";
 const CHAT_AUDIO_PREFIX="[[RYADOM_CHAT_AUDIO]]";
-function parseChatMessageBody(body=""){
+function parseChatMessageBody(body="",expectedSenderId="",expectedConversationId=""){
  const value=String(body);
  if(!value.startsWith(CHAT_IMAGE_PREFIX)&&!value.startsWith(CHAT_AUDIO_PREFIX))return {text:value,imageUrl:"",audioUrl:"",storagePath:"",isAudio:false};
  const isAudio=value.startsWith(CHAT_AUDIO_PREFIX),prefix=isAudio?CHAT_AUDIO_PREFIX:CHAT_IMAGE_PREFIX;
  try{
   const payload=JSON.parse(value.slice(prefix.length));
-  if(typeof payload.path==="string"&&payload.path.length<600&&payload.path.split("/").length===4&&payload.path.split("/")[1]==="chat"){
-   return {text:String(payload.caption||""),imageUrl:"",audioUrl:"",storagePath:payload.path,isAudio};
+  if(typeof payload.path==="string"&&payload.path.length<600){
+   const parts=payload.path.split("/");
+   const validFile=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|webm|ogg|m4a|mp3)$/i.test(parts[3]||"");
+   if(parts.length===4&&parts[0]===String(expectedSenderId)&&parts[1]==="chat"&&parts[2]===String(expectedConversationId)&&validFile){
+    return {text:String(payload.caption||""),imageUrl:"",audioUrl:"",storagePath:payload.path,isAudio};
+   }
+   return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio};
+  }
+  /* legacy URL messages remain supported below */
+  if(false){
   }
   const url=new URL(payload.url);
   const allowedPrefix=SUPABASE_URL+"/storage/v1/object/public/listing-photos/";
@@ -613,7 +621,7 @@ async function loadChatData(){
  profileRows.forEach(p=>{let local=users.find(x=>x.id===p.id);if(local)local.name=p.display_name||local.name;else users.push({id:p.id,name:p.display_name||"Пользователь",email:"",phone:"",avatar:""})});
  const readMessageIds=getStoredReadMessageIds();
  messages=await Promise.all(rows.map(async m=>{
-  const c=chatConversations.find(x=>x.id===m.conversation_id),deleted=Boolean(m.deleted_at),parsed=deleted?{text:"",imageUrl:"",audioUrl:"",storagePath:"",isAudio:false}:parseChatMessageBody(m.body);
+  const c=chatConversations.find(x=>x.id===m.conversation_id),deleted=Boolean(m.deleted_at),parsed=deleted?{text:"",imageUrl:"",audioUrl:"",storagePath:"",isAudio:false}:parseChatMessageBody(m.body,m.sender_id,m.conversation_id);
   let imageUrl=parsed.imageUrl,audioUrl=parsed.audioUrl;
   if(parsed.storagePath){
    try{
