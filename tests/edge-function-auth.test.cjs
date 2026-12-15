@@ -10,6 +10,8 @@ const app = fs.readFileSync("app.js", "utf8");
 
 assert.match(config, /\[functions\.web-push\]\s*verify_jwt\s*=\s*false/);
 assert.match(config, /\[functions\.finalize-account-deletions\]\s*verify_jwt\s*=\s*false/);
+const unverifiedFunctions = [...config.matchAll(/\[functions\.([^\]]+)\]\s*verify_jwt\s*=\s*false/g)].map(match => match[1]).sort();
+assert.deepEqual(unverifiedFunctions, ["finalize-account-deletions", "web-push"], "Only endpoints with independent secret validation may disable JWT verification.");
 
 // The webhook path must compare its private header against the stored secret.
 assert.match(push, /body\.action\s*===\s*"notification_webhook"/);
