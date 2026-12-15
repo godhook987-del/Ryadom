@@ -77,11 +77,11 @@ Deno.serve(async(req:Request)=>{
     const {error:authError}=await admin.auth.admin.deleteUser(userId);if(authError)throw authError;
     const {error:requestError}=await admin.from("account_deletions").delete().eq("user_id",userId);if(requestError)throw requestError;
     results.push({user_id:userId,deleted:true});
-   }catch(e){console.error("Final deletion failed for",userId,e);results.push({user_id:userId,deleted:false,error:e?.message||String(e)})}
+   }catch(e){console.error("Final deletion failed for",userId,e);results.push({user_id:userId,deleted:false,error:e instanceof Error?e.message:String(e)})}
   }
   let mediaCleanup:{bucket:string,removed:number}[]=[];
   try{mediaCleanup=await cleanupOrphanedMedia(admin)}
   catch(cleanupError){console.error("Orphaned media cleanup failed:",cleanupError)}
   return Response.json({success:true,processed:results.length,results,mediaCleanup});
- }catch(e){console.error("Final deletion batch failed",e);return Response.json({error:e?.message||"Finalization failed"},{status:500})}
+ }catch(e){console.error("Final deletion batch failed",e);return Response.json({error:e instanceof Error?e.message:"Finalization failed"},{status:500})}
 });
