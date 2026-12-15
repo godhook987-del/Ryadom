@@ -4342,3 +4342,21 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
   color:inherit;
   font-synthesis:none;
 }
+
+
+/* Заголовок объявления над перепиской — читаемый акцент */
+#messagesPage .messages-conversation .conversation-listing{
+  font-family:'RyadomGolos',Arial,sans-serif!important;
+  font-size:13px!important;
+  line-height:1.45!important;
+  font-weight:400!important;
+  color:#64736f!important;
+}
+#messagesPage .messages-conversation .conversation-listing b{
+  font-family:'RyadomGolos',Arial,sans-serif!important;
+  display:inline!important;
+  font-size:15px!important;
+  line-height:1.4!important;
+  font-weight:600!important;
+  color:#203b40!important;
+}
