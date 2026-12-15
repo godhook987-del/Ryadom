@@ -80,6 +80,7 @@ function currentUser(){
 }
 function syncAuthUser(user){
  const nextAuthUser=user||null;
+ if(!authUser&&nextAuthUser){listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));}
  const previousUserId=authUser?.id||session||"";
  if(previousUserId&&previousUserId!==nextAuthUser?.id){
   messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;
