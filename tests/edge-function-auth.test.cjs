@@ -6,6 +6,7 @@ const push = fs.readFileSync("supabase/functions/web-push/index.ts", "utf8");
 const finalize = fs.readFileSync("supabase/functions/finalize-account-deletions/index.ts", "utf8");
 const deleteAccount = fs.readFileSync("supabase/functions/delete-account/index.ts", "utf8");
 const restoreAccount = fs.readFileSync("supabase/functions/restore-account/index.ts", "utf8");
+const webPush = fs.readFileSync("supabase/functions/web-push/index.ts", "utf8");
 const deleteListing = fs.readFileSync("supabase/functions/delete-listing/index.ts", "utf8");
 const photoModeration = fs.readFileSync("supabase/functions/moderate-listing-photo/index.ts", "utf8");
 const app = fs.readFileSync("app.js", "utf8");
@@ -75,3 +76,6 @@ assert.doesNotMatch(restoreAccount, /},410,origin/);
 const frontendApp = fs.readFileSync("app.js", "utf8");
 assert.match(frontendApp, /data\.sessions_revoked===false/);
 assert.match(frontendApp, /сеансы на других устройствах/);
+
+assert.match(webPush, /body:"У вас новое сообщение\. Откройте Рядом, чтобы прочитать\."/);
+assert.doesNotMatch(webPush, /body:record\.body/);
