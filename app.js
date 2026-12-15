@@ -706,6 +706,11 @@ function subscribeChatRealtime(){
   .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},payload=>{const id=payload.old?.id;if(id){messages=messages.filter(m=>String(m.id)!==String(id));updateMessageCount();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}void refreshChatFromRealtime()})
   .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Chat realtime channel error")});
 }
+function refreshOpenChatOnReturn(){
+ if(authUser&&!document.hidden&&!$("messagesPage").classList.contains("hidden"))void refreshChatFromRealtime();
+}
+window.addEventListener("focus",refreshOpenChatOnReturn);
+document.addEventListener("visibilitychange",refreshOpenChatOnReturn);
 function setMobileNavActive(name){
  document.querySelectorAll(".mobile-nav-item").forEach(b=>b.classList.remove("active"));
  const map={home:"navHome",messages:"navMessages",create:"navCreate",profile:"navProfile",settings:"navSettings",notifications:"navNotifications"};
