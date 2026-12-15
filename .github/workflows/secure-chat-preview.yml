@@ -34,7 +34,7 @@ jobs:
           test -f assets/ryadom-brand.png
           test -f assets/GolosText-wght.ttf
           grep -q "style.css?v=ryadom-release-candidate-20261215-2" index.html
-          grep -q "app.js?v=ryadom-release-candidate-20261215-21" index.html
+          grep -q "app.js?v=ryadom-release-candidate-20261215-22" index.html
 
       - name: Check static HTML structure
         run: |
@@ -73,6 +73,8 @@ jobs:
           grep -Fq "id=\"settingsCurrentPassword\"" index.html
           grep -Fq "data.sessions_revoked===false" app.js
           grep -q "phone_public" app.js
+          grep -Fq 'mapToggle.addEventListener("click"' app.js
+          ! grep -Fq 'locationCard.addEventListener("mouseenter"' app.js
           grep -Fq 'accept="image/jpeg,image/png,image/webp"' index.html
           grep -Fq "escapeHtml(photos[0])" app.js
           grep -Fq "parts[0]===String(expectedSenderId)" app.js
