@@ -29,6 +29,10 @@ assert.match(push, /body\.action\s*===\s*"unsubscribe"/);
 assert.match(finalize, /x-cron-secret/);
 assert.match(finalize, /verify_account_deletion_cron/);
 assert.match(finalize, /valid\s*!==\s*true/);
+assert.match(finalize, /order\("scheduled_for",\s*\{ascending:\s*true\}\)/, "Deletion batches must process the oldest scheduled requests first.");
+assert.match(finalize, /authUserAlreadyMissing/, "A retry must finish if the Auth user was deleted before a previous run failed to clear its queue row.");
+assert.match(finalize, /status\s*===\s*404/);
+assert.match(finalize, /code\s*===\s*"user_not_found"/);
 
 // Listing deletion must commit the database deletion before best-effort media cleanup.
 const listingDeleteIndex = deleteListing.indexOf('.from("listings")');
