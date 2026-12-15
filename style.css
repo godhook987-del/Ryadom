@@ -4434,3 +4434,11 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
   .listing-city{font-size:10px}
   .listing-date{font-size:9.5px}
 }
+
+/* Карточки объявлений: доступная клавиатурная навигация и чёткий фокус */
+.listing-redesign{cursor:pointer}
+.listing-redesign:focus-visible{outline:3px solid #2F7772;outline-offset:3px;box-shadow:0 0 0 5px rgba(47,119,114,.13)}
+.listing-redesign .listing-favorite:focus-visible{outline:2px solid #2F7772;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){
+ .listing-redesign,.listing-redesign .listing-photo{transition:none!important}
+}
