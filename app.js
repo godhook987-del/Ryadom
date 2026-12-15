@@ -1663,6 +1663,8 @@ function openAccount(){
   const captchaToken=turnstileToken;
   submit.disabled=true;submit.textContent=mode==="register"?"Создаём аккаунт…":"Входим…";
   const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value,name=$("authName").value.trim();
+  if(mode==="register"&&!name){errorBox.textContent="Укажи имя — поле не должно состоять только из пробелов.";resetTurnstile();submit.disabled=false;submit.textContent="Зарегистрироваться";return;}
+  if(mode==="register"&&(password.length<8||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password))){errorBox.textContent="Пароль должен содержать не менее 8 символов, строчную и заглавную латинские буквы и цифру.";resetTurnstile();submit.disabled=false;submit.textContent="Зарегистрироваться";return;}
   try{
    if(mode==="register"){
     const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:window.location.origin+window.location.pathname,captchaToken}});
