@@ -4330,3 +4330,15 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
   font-family: 'RyadomGolos', sans-serif !important;
   font-synthesis: none;
 }
+
+
+/* Читаемость текста сообщений: отдельная настройка без влияния на весь сайт */
+#messagesPage .chat-message-text,
+.messages-page .chat-message-text{
+  font-family:'RyadomGolos',Arial,sans-serif!important;
+  font-size:15px!important;
+  font-weight:400!important;
+  line-height:1.45!important;
+  color:inherit;
+  font-synthesis:none;
+}
