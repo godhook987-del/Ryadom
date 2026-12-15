@@ -9,9 +9,16 @@ self.addEventListener("push",event=>{
 });
 self.addEventListener("notificationclick",event=>{
  event.notification.close();
- const target=new URL(event.notification.data?.url||"./?openMessages=1",self.location.href).href;
- event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{
-  for(const client of list){if("focus"in client)return client.navigate(target).then(c=>c?.focus())}
-  return clients.openWindow?clients.openWindow(target):undefined;
+ let target=new URL("./?openMessages=1",self.location.href);
+ try{
+  const requested=new URL(event.notification.data?.url||"./?openMessages=1",self.location.href);
+  if(requested.origin===self.location.origin)target=requested;
+ }catch(_){}
+ event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(async list=>{
+  const sameOrigin=list.find(client=>{try{return new URL(client.url).origin===self.location.origin}catch(_){return false}});
+  if(sameOrigin&&"focus"in sameOrigin){
+   try{const navigated=await sameOrigin.navigate(target.href);return (navigated||sameOrigin).focus()}catch(_){return sameOrigin.focus()}
+  }
+  return clients.openWindow?clients.openWindow(target.href):undefined;
  }));
 });
