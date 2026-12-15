@@ -3743,3 +3743,22 @@ button:focus-visible,a:focus-visible{
   .settings-row-icon{width:39px!important;height:39px!important;flex-basis:39px!important;border-radius:12px!important}
   .settings-row-icon svg{width:21px!important;height:21px!important}
 }
+
+
+/* Категории: белые предметные пиктограммы на фирменной морской волне */
+.category-icon{
+  background:#087D78!important;color:#fff!important;border-radius:12px!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),0 2px 5px rgba(8,77,73,.10)!important;
+}
+.category-icon svg{
+  width:23px!important;height:23px!important;fill:none!important;stroke:#fff!important;
+  stroke-width:1.75!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+.category-icon svg .ornament-accent{
+  fill:none!important;stroke:#E7D2A0!important;stroke-width:1.55!important;
+}
+.category.active .category-icon{
+  background:#066B67!important;color:#fff!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.20),0 2px 6px rgba(8,77,73,.14)!important;
+}
+.category.active .category-icon svg .ornament-accent{fill:none!important;stroke:#F0DDB3!important;}
