@@ -12,6 +12,7 @@ on:
       - "sw.js"
       - "assets/**"
       - "tests/**"
+      - "supabase/**"
       - ".github/workflows/secure-chat-preview.yml"
 
 permissions:
@@ -107,6 +108,21 @@ jobs:
           grep -Fq 'storageBucket:validLegacyPath?"listing-photos":""' app.js
           grep -Fq 'removeChatImage(targetMessage.storagePath,targetMessage.storageBucket||"chat-media")' app.js
           if grep -Eiq "sb_secret_|SUPABASE_SERVICE_ROLE_KEY|service_role" index.html app.js style.css sw.js; then echo "Server secret marker found in public assets"; exit 1; fi
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check Supabase Edge Functions
+        run: |
+          for file in supabase/functions/*/index.ts; do
+            deno check "$file"
+          done
+          if grep -R -E 'sb_secret_[A-Za-z0-9_-]{20,}|eyJhbGciOi[A-Za-z0-9._-]{40,}|-----BEGIN [A-Z ]+PRIVATE KEY-----' supabase/functions; then
+            echo "Secret-like literal found in Edge Function source"
+            exit 1
+          fi
 
       - name: Cache Playwright Chromium
         uses: actions/cache@v4
