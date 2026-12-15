@@ -72,7 +72,7 @@ function currentUser(){
 }
 function syncAuthUser(user){
  const nextAuthUser=user||null;
- if(authUser?.id&&authUser.id!==nextAuthUser?.id){messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;users=users.map(u=>({id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""}));listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));}
+ if(authUser?.id&&authUser.id!==nextAuthUser?.id){messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;safeLocalRemove("ryadom_read_messages_v1");safeSessionSet("ryadom_last_page","home");users=users.map(u=>({id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""}));listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));}
  authUser=nextAuthUser;
  session=authUser?.id||"";
  const notificationAction=$("openNotifications");
@@ -92,7 +92,7 @@ function syncAuthUser(user){
   else users.push({id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:authUser.user_metadata?.phone||"",about:authUser.user_metadata?.about||"",avatar:""});
  }else{
   // Private account data must not remain in a shared browser after logout.
-  messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;
+  messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;safeLocalRemove("ryadom_read_messages_v1");safeSessionSet("ryadom_last_page","home");
   users=users.map(u=>({id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""}));
   listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));
   safeLocalRemove(SESSION_KEY);
