@@ -3762,3 +3762,24 @@ button:focus-visible,a:focus-visible{
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.20),0 2px 6px rgba(8,77,73,.14)!important;
 }
 .category.active .category-icon svg .ornament-accent{fill:none!important;stroke:#F0DDB3!important;}
+
+
+/* FIX 2026-12-15: force the approved white-on-sea-wave category icon treatment */
+.categories .category .category-icon{
+  background:#087D78!important;
+  color:#fff!important;
+  border:0!important;
+}
+.categories .category .category-icon svg{
+  stroke:#fff!important;
+}
+.categories .category .category-icon svg .ornament-accent{
+  stroke:#E7D2A0!important;
+}
+.categories .category.active .category-icon{
+  background:#066B67!important;
+  color:#fff!important;
+}
+.categories .category.active .category-icon svg .ornament-accent{
+  stroke:#F0DDB3!important;
+}
