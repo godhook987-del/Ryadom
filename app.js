@@ -556,9 +556,6 @@ function parseChatMessageBody(body="",expectedSenderId="",expectedConversationId
    }
    return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio};
   }
-  /* legacy URL messages remain supported below */
-  if(false){
-  }
   const url=new URL(payload.url);
   const allowedPrefix=SUPABASE_URL+"/storage/v1/object/public/listing-photos/";
   if(!url.href.startsWith(allowedPrefix))return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio};
