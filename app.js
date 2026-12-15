@@ -19,6 +19,7 @@ let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCat
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null, messageSearchQuery="", messageReadFilter="all";
 let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
 let chatDataLoaded=false, chatRenderAbortController=null;
+function stopChatRenderListeners(){if(chatRenderAbortController){chatRenderAbortController.abort();chatRenderAbortController=null}}
 let notifications=[], notificationRealtimeChannel=null;
 let formExistingPhotos=[],formSelectedFiles=[],formMainPhotoKey="",formPreviewUrls=[];
 let closeActivePhotoViewer=null;
@@ -670,6 +671,7 @@ function setMobileNavActive(name){
  const active=$(map[name]);if(active)active.classList.add("active");
 }
 function showNotificationsPage(){
+ stopChatRenderListeners();
  sessionStorage.setItem('ryadom_last_page','notifications');
  const u=currentUser();if(!u){openAccount();return}
  $("wrap").classList.add("subpage-hidden");
@@ -759,6 +761,7 @@ $("settingsEmailChangeForm").onsubmit=async e=>{
  }
 };
 function showSettingsPage(){
+ stopChatRenderListeners();
  sessionStorage.setItem('ryadom_last_page','settings');
  if(!currentUser()){
   $("settingsPage").classList.add("hidden");
@@ -780,6 +783,7 @@ function showSettingsPage(){
  setMobileNavActive("settings");
  window.scrollTo({top:0,behavior:"instant"});
 }function showHomePage(){
+ stopChatRenderListeners();
  sessionStorage.setItem('ryadom_last_page','home');
  $("wrap").classList.remove("subpage-hidden");
  $("wrap").classList.remove("subpage-hidden");
@@ -847,7 +851,7 @@ function buildChatList(u){
 }
 function renderMessagesPage(){
   const u=currentUser();if(!u)return;
-  if(chatRenderAbortController)chatRenderAbortController.abort();
+  stopChatRenderListeners();
   chatRenderAbortController=new AbortController();
   const renderSignal=chatRenderAbortController.signal;
   if(activeChat?.conversationId)markConversationMessagesRead(activeChat.conversationId);
@@ -1029,6 +1033,7 @@ function renderMessagesPage(){
   };
   const voiceButton=page.querySelector("#chatVoiceButton");
   let voiceRecorder=null,voiceStream=null,voiceChunks=[],voicePressHeld=false,voiceStartPending=false,voiceCancelled=false;
+  renderSignal.addEventListener("abort",()=>{voicePressHeld=false;voiceCancelled=true;if(voiceRecorder&&voiceRecorder.state==="recording")voiceRecorder.stop();else if(voiceStream){voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null;voiceRecorder=null;voiceChunks=[]}},{once:true});
   const setVoiceButtonState=(recording)=>{
    if(!voiceButton)return;
    voiceButton.setAttribute("aria-pressed",recording?"true":"false");
@@ -1239,9 +1244,10 @@ async function openChat(listingId,otherId){
   $("messagesPage").innerHTML='<div class="messages-empty">Не удалось открыть чат: '+escapeHtml(e.message||"ошибка доступа")+'</div>';
  }
 }
-function closeMessagesPage(){document.body.classList.remove("messages-open");$("messagesPage").classList.add("hidden");activeChat=null;mobileChatList=false;showHomePage()}
+function closeMessagesPage(){stopChatRenderListeners();document.body.classList.remove("messages-open");$("messagesPage").classList.add("hidden");activeChat=null;mobileChatList=false;showHomePage()}
 
 function openForm(item=null){
+ stopChatRenderListeners();
  if(!currentUser()){openAccount();return}
  // Нижнее меню выносим из контейнеров страниц, чтобы оно не скрывалось и не перекрывалось формой создания.
  const bottomNav=$('mobileBottomNav');
@@ -1578,6 +1584,7 @@ async function loadProfileReviews(userId,target,ratingBox){
 }
 
 function openAccount(){
+ stopChatRenderListeners();
  sessionStorage.setItem('ryadom_last_page','profile');
  $("wrap").classList.add("subpage-hidden");
  $("settingsPage").classList.add("hidden");
