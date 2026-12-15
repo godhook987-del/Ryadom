@@ -219,6 +219,13 @@ const CATEGORY_SUBCATEGORIES={
  ]
 };
 function categorySubcategories(category){return CATEGORY_SUBCATEGORIES[category]||[];}
+function listingMatchesSubcategory(item,subcategory,category){
+ if(!subcategory)return true;
+ if(item.subcategory)return item.subcategory===subcategory;
+ const groups=categorySubcategories(category);
+ const matched=groups.filter(group=>group.terms?.some(term=>(item.title+" "+(item.description||"")).toLocaleLowerCase("ru-RU").includes(term.toLocaleLowerCase("ru-RU"))));
+ return matched.length===1&&matched[0].name===subcategory;
+}
 function selectedCityFilter(){
  const main=$("cityFilter").value;
  if(main==="__custom__")return $("customCityFilter").value.trim().toLocaleLowerCase("ru-RU");
@@ -232,7 +239,7 @@ function render(){
  let shown=listings.filter(item=>{
   const haystack=(item.title+" "+(item.description||"")).toLocaleLowerCase("ru-RU");
   const text=haystack.includes(query);
-  const subcategoryMatch=!currentSubcategory||item.subcategory===currentSubcategory||!!categorySubcategories(currentCategory).find(x=>x.name===currentSubcategory)?.terms?.some(term=>haystack.includes(term));
+  const subcategoryMatch=listingMatchesSubcategory(item,currentSubcategory,currentCategory);
   const price=Number(item.price)||0;
   const visibleToUser=currentView==="mine"?(user&&item.ownerId===user.id):currentView==="moderation"?(isModerator&&item.status==="pending_review"):(item.status==="published");
   return visibleToUser&&text&&subcategoryMatch&&(currentCategory==="Все"||item.category===currentCategory)&&(!city||(item.city||"").trim().toLocaleLowerCase("ru-RU")===city)&&(minPrice===null||price>=minPrice)&&(maxPrice===null||price<=maxPrice)&&(currentView!=="favorites"||favorites.includes(item.id));
