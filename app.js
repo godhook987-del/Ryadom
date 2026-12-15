@@ -621,7 +621,7 @@ async function loadChatData(){
     if(parsed.isAudio)audioUrl=data.signedUrl;else imageUrl=data.signedUrl;
    }catch(error){console.warn("Private chat media unavailable:",error.message)}
   }
-  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:parsed.text,imageUrl,audioUrl,createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),deletedAt:m.deleted_at||null,deletedBy:m.deleted_by||null,chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
+  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:parsed.text,imageUrl,audioUrl,storagePath:parsed.storagePath||"",createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),deletedAt:m.deleted_at||null,deletedBy:m.deleted_by||null,chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
  }));
  if(hadLoadedChatData&&getNotificationPreferences().sound){
   const hasNewIncoming=rows.some(m=>m.sender_id!==u.id&&!previousMessageIds.has(String(m.id))&&!m.deleted_at);
@@ -935,7 +935,7 @@ function renderMessagesPage(){
   });
   page.querySelectorAll("[data-delete-message]").forEach(btn=>btn.onclick=async()=>{
    const id=btn.dataset.deleteMessage;if(!confirm("Удалить это сообщение у всех участников?"))return;btn.disabled=true;
-   try{const {error}=await supabaseClient.rpc("delete_message_for_everyone",{p_message_id:id});if(error)throw error;await loadChatData();renderMessagesPage()}
+   try{const targetMessage=messages.find(message=>String(message.id)===String(id));const {error}=await supabaseClient.rpc("delete_message_for_everyone",{p_message_id:id});if(error)throw error;if(targetMessage?.storagePath)await removeChatImage(targetMessage.storagePath);await loadChatData();renderMessagesPage()}
    catch(error){
     console.error("Message delete failed:",{code:error?.code,message:error?.message,details:error?.details,hint:error?.hint});
     let message="Не удалось удалить сообщение у всех. Попробуй ещё раз.";
