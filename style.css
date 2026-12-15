@@ -4390,3 +4390,48 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
   body>.topbar .post-top{min-height:38px!important;height:38px!important;padding:0 14px!important}
 }
 .hero-cta{cursor:pointer!important;pointer-events:auto!important;position:relative;z-index:2}
+
+
+/* 2026-12-15: рабочая область кнопки поиска в баннере + компактная верхняя панель ПК */
+.hero .hero-cta{
+  position:absolute!important;
+  z-index:5!important;
+  left:3.8%!important;
+  bottom:4%!important;
+  width:20.5%!important;
+  height:17%!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  opacity:0!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+  cursor:pointer!important;
+}
+@media (min-width:701px){
+  body{padding-top:54px!important}
+  body>.topbar{
+    height:54px!important;
+    min-height:54px!important;
+    padding:0 clamp(18px,2.6vw,40px)!important;
+    gap:10px!important;
+  }
+  body>.topbar .brand{
+    width:150px!important;
+    height:42px!important;
+    flex:0 0 150px!important;
+  }
+  body>.topbar .brand img{max-height:40px!important}
+  body>.topbar .top-actions{gap:6px!important}
+  body>.topbar .post-top,
+  body>.topbar .account-top{
+    min-height:34px!important;
+    height:34px!important;
+    padding:0 11px!important;
+    font-size:12px!important;
+  }
+  body>.topbar .desktop-round-action{
+    width:34px!important;
+    height:34px!important;
+  }
+}
