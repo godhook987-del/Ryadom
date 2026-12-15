@@ -62,6 +62,8 @@ jobs:
           grep -Fq "escapeHtml(photos[0])" app.js
           grep -Fq "parts[0]===String(expectedSenderId)" app.js
           grep -Fq "parts[2]===String(expectedConversationId)" app.js
+          grep -Fq "function safeLocalGet" app.js
+          grep -Fq "safeLocalSet(STORAGE_KEY" app.js
           if grep -Eiq "sb_secret_|SUPABASE_SERVICE_ROLE_KEY|service_role" index.html app.js style.css sw.js; then echo "Server secret marker found in public assets"; exit 1; fi
 
       - name: Prepare preview files
