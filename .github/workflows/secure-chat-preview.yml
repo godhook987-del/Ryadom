@@ -4,12 +4,15 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - secure-chat-media
+      - secure-integration-2026-12-16
     paths:
       - "index.html"
       - "app.js"
       - "style.css"
       - "sw.js"
+      - "assets/**"
+      - "tests/**"
+      - "supabase/**"
       - ".github/workflows/secure-chat-preview.yml"
 
 permissions:
@@ -17,24 +20,113 @@ permissions:
 
 jobs:
   package-preview:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout secure test branch
         uses: actions/checkout@v4
         with:
-          ref: secure-chat-media
+          ref: ${{ github.sha }}
 
       - name: Verify static site files
         run: |
-          test -f index.html
-          test -f app.js
-          test -f style.css
-          test -f sw.js
+          test -s index.html
+          test -s app.js
+          test -s style.css
+          test -s sw.js
+          test -f assets/ryadom-brand.png
+          test -f assets/GolosText-wght.ttf
+          grep -Eq 'style\.css\?v=[^"]+' index.html
+          grep -Eq 'app\.js\?v=[^"]+' index.html
+
+      - name: Check static HTML structure
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
+          const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+          if (duplicates.length) {
+            console.error('Duplicate HTML ids:', [...new Set(duplicates)].join(', '));
+            process.exit(1);
+          }
+          for (const id of ['searchInput', 'listingForm', 'settingsPhonePublic', 'detailPage', 'messagesPage']) {
+            if (!ids.includes(id)) {
+              console.error('Required element is missing:', id);
+              process.exit(1);
+            }
+          }
+          NODE
+
+      - name: Check JavaScript syntax and security regressions
+        run: |
+          node --check app.js
+          node --check sw.js
+          node tests/password-policy.test.cjs
+          node tests/auth-state.test.cjs
+          node tests/photo-viewer.test.cjs
+          node tests/chat-media-paths.test.cjs
+          grep -q "function getLocallyReadMessageIds" app.js
+          grep -q "bumped_at" app.js
+          grep -q "get-seller-phone" app.js
+          grep -Fq "function passwordPolicyError(value)" app.js
+          grep -Fq "current_password:currentPassword" app.js
+          grep -Fq 'id="settingsCurrentPassword"' index.html
+          grep -q "phone_public" app.js
+          grep -Fq 'mapToggle.addEventListener("click"' app.js
+          ! grep -Fq 'locationCard.addEventListener("mouseenter"' app.js
+          grep -Fq 'parts[0]===String(expectedSenderId)' app.js
+          grep -Fq 'parts[2]===String(expectedConversationId)' app.js
+          grep -Fq 'rpc("delete_message_for_everyone"' app.js
+          grep -Fq 'from("messages").update({read_at:readAt})' app.js
+          grep -Fq "function safeLocalGet" app.js
+          grep -Fq "function safeSessionGet" app.js
+          grep -Fq "function safeSessionSet" app.js
+          grep -Fq "safeLocalSet(STORAGE_KEY" app.js
+          grep -Fq "messages=[];" app.js
+          ! grep -Fq "safeLocalSet(MESSAGES_KEY" app.js
+          grep -Fq "notifications=[]" app.js
+          grep -Fq "hiddenConversationIds=new Set()" app.js
+          grep -Fq 'safeLocalRemove("ryadom_read_messages_v1")' app.js
+          grep -Fq 'safeSessionSet("ryadom_last_page","home")' app.js
+          grep -Fq 'functions.invoke("delete-listing"' app.js
+          grep -Fq 'storageBucket:validLegacyPath?"listing-photos":""' app.js
+          grep -Fq 'removeChatImage(targetMessage.storagePath,targetMessage.storageBucket||"chat-media")' app.js
+          if grep -Eiq "sb_secret_|SUPABASE_SERVICE_ROLE_KEY|service_role" index.html app.js style.css sw.js; then echo "Server secret marker found in public assets"; exit 1; fi
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check Supabase Edge Functions
+        run: |
+          for file in supabase/functions/*/index.ts; do
+            deno check "$file"
+          done
+          if grep -R -E 'sb_secret_[A-Za-z0-9_-]{20,}|eyJhbGciOi[A-Za-z0-9._-]{40,}|-----BEGIN [A-Z ]+PRIVATE KEY-----' supabase/functions; then
+            echo "Secret-like literal found in Edge Function source"
+            exit 1
+          fi
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-1.56.1-${{ runner.os }}
+
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Run desktop and mobile browser smoke tests
+        run: node tests/browser-smoke.cjs
 
       - name: Prepare preview files
         run: |
           mkdir -p preview
           cp index.html app.js style.css sw.js preview/
+          cp -R assets preview/assets
 
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4
