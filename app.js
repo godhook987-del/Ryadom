@@ -312,7 +312,7 @@ function showDetails(item){
  page.innerHTML=`${detailReturnState?.returnToReports?'<button class="secondary full" id="backToReports" type="button">← Назад к жалобам</button>':""}<button class="category-crumb" id="categoryCrumb" type="button">${escapeHtml(returnCategory||"Категория")} <span aria-hidden="true">›</span> <small>${escapeHtml(returnSubcategory||"Все объявления категории")}</small></button>
  <div class="detail-layout">
   <div class="detail-main">
-   <div class="detail-gallery">${photos.length?`<div class="detail-image-wrap"><button class="detail-photo-open" id="openPhotoViewer" type="button" aria-label="Открыть фотографию крупно"><img class="detail-page-photo" id="detailMainPhoto" src="${photos[0]}" alt="${escapeHtml(item.title)}"></button></div>${photos.length>1?`<div class="detail-photo-thumbs" aria-label="Все фотографии">${photos.map((src,i)=>`<button type="button" class="detail-photo-thumb ${i===0?"active":""}" data-photo-index="${i}" aria-label="Фотография ${i+1}"><img src="${src}" alt=""></button>`).join("")}</div>`:""}`:`<div class="detail-image-wrap"><div class="detail-no-photo">Фото не добавлено</div></div>`}</div>
+   <div class="detail-gallery">${photos.length?`<div class="detail-image-wrap"><button class="detail-photo-open" id="openPhotoViewer" type="button" aria-label="Открыть фотографию крупно"><img class="detail-page-photo" id="detailMainPhoto" src="${photos[0]}" alt="${escapeHtml(item.title)}" fetchpriority="high" decoding="async"></button></div>${photos.length>1?`<div class="detail-photo-thumbs" aria-label="Все фотографии">${photos.map((src,i)=>`<button type="button" class="detail-photo-thumb ${i===0?"active":""}" data-photo-index="${i}" aria-label="Фотография ${i+1}"><img src="${src}" alt="" loading="lazy" decoding="async"></button>`).join("")}</div>`:""}`:`<div class="detail-image-wrap"><div class="detail-no-photo">Фото не добавлено</div></div>`}</div>
    <div class="photo-viewer hidden" id="photoViewer" role="dialog" aria-modal="true" aria-label="Просмотр фотографий"><button type="button" class="photo-viewer-close" id="photoViewerClose" aria-label="Закрыть">×</button><button type="button" class="photo-viewer-nav prev" id="photoViewerPrev" aria-label="Предыдущая фотография">‹</button><div class="photo-viewer-stage"><img id="photoViewerImage" alt="${escapeHtml(item.title)}"></div><button type="button" class="photo-viewer-nav next" id="photoViewerNext" aria-label="Следующая фотография">›</button><div class="photo-viewer-counter" id="photoViewerCounter"></div></div>
    <div class="detail-page-content">
     <p class="eyebrow">${escapeHtml(item.category||"ОБЪЯВЛЕНИЕ")}${item.subcategory?` / ${escapeHtml(item.subcategory)}`:""}</p>
@@ -329,7 +329,7 @@ function showDetails(item){
     <p class="eyebrow">ПРОДАВЕЦ</p>
     <button class="seller-name seller-profile-link" id="openSellerProfile" type="button" ${item.ownerId?`data-seller-id="${escapeHtml(String(item.ownerId))}"`:"disabled"}>${escapeHtml(seller?.name||"Частное лицо")}<span aria-hidden="true">›</span></button>
     <p class="muted">Объявление размещено на «Рядом»</p>
-    ${!mine?`<div class="seller-contact-actions ${item.phone?"":"single-action"}">${item.phone?`<button class="detail-phone" id="revealPhone" type="button"><span aria-hidden="true">☎</span><b>Позвонить</b></button>`:""}<button class="message-seller" id="contactSeller" type="button"><span aria-hidden="true">✉</span><b>Написать</b></button></div>${item.phone?`<div class="seller-phone hidden" id="sellerPhoneRevealed"><a href="tel:${escapeHtml(item.phone.replace(/[^+\d]/g,""))}">${escapeHtml(item.phone)}</a></div>`:`<p class="muted">Телефон продавца не указан.</p>`}`:""}
+    ${!mine?`<div class="seller-contact-actions ${item.phone?"":"single-action"}">${item.phone?`<button class="detail-phone" id="revealPhone" type="button" aria-expanded="false" aria-controls="sellerPhoneRevealed"><span aria-hidden="true">☎</span><b>Позвонить</b></button>`:""}<button class="message-seller" id="contactSeller" type="button"><span aria-hidden="true">✉</span><b>Написать</b></button></div>${item.phone?`<div class="seller-phone hidden" id="sellerPhoneRevealed"><a href="tel:${escapeHtml(item.phone.replace(/[^+\d]/g,""))}">${escapeHtml(item.phone)}</a></div>`:`<p class="muted">Телефон продавца не указан.</p>`}`:""}
 
     <button class="primary full" id="detailFavorite">${favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"}</button>
     ${!mine?`<button class="secondary full" id="reportListing" type="button">Пожаловаться на объявление</button>`:""}
@@ -416,7 +416,7 @@ function showDetails(item){
   }
  };
  const revealPhone=$("revealPhone"), revealedPhone=$("sellerPhoneRevealed");
- if(revealPhone&&revealedPhone)revealPhone.onclick=()=>{revealedPhone.classList.remove("hidden");revealPhone.textContent="Номер телефона";revealPhone.disabled=true};
+ if(revealPhone&&revealedPhone)revealPhone.onclick=()=>{revealedPhone.classList.remove("hidden");revealPhone.setAttribute("aria-expanded","true");revealPhone.querySelector("b").textContent="Номер телефона";revealPhone.disabled=true};
  if(!mine){$("contactSeller").onclick=()=>{if(!currentUser()){openAccount();return}openChat(item.id,item.ownerId||null)}}
  if(mine){
   $("toggleStatus").onclick=()=>{item.status=item.status==="paused"?"active":"paused";save();closeDetailPage();render()};
