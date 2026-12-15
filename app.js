@@ -125,7 +125,9 @@ async function uploadListingPhoto(file, userId, listingId){
  const path=`${userId}/${listingId}/${crypto.randomUUID()}.jpg`;
  const {data,error}=await supabaseClient.storage.from("listing-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
  if(error) throw error;
- return {path:data.path};
+ const {data:publicData}=supabaseClient.storage.from("listing-photos").getPublicUrl(data.path);
+ if(!publicData?.publicUrl)throw new Error("Не удалось получить ссылку на загруженную фотографию.");
+ return {path:data.path,url:publicData.publicUrl};
 }
 // Запускает защищённую серверную проверку загруженной фотографии.
 async function requestPhotoModeration(imageUrl, listingId){
