@@ -4394,3 +4394,12 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
   pointer-events:auto!important;
   cursor:pointer!important;
 }
+
+
+/* 2026-12-15: компактнее верхняя шапка на ПК, мобильную версию не трогаем */
+@media (min-width:701px){
+  .topbar{min-height:74px!important;height:74px!important;padding-top:7px!important;padding-bottom:7px!important;gap:14px!important}
+  .topbar .brand{height:54px!important;width:190px!important;flex-basis:190px!important}
+  .topbar .post-top{min-height:40px!important;height:40px!important;padding-left:14px!important;padding-right:14px!important}
+  .hero{aspect-ratio:4.08 / 1!important}
+}
