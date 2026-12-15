@@ -90,6 +90,7 @@ function syncAuthUser(user){
  authUser=nextAuthUser;
  if(authUser)users=users.map(u=>u.id===authUser.id?u:{id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""});
  session=authUser?.id||"";
+ if(session)safeLocalSet(SESSION_KEY,session);else safeLocalRemove(SESSION_KEY);
  const notificationAction=$("openNotifications");
  if(notificationAction)notificationAction.classList.toggle("hidden",!authUser);
  const mobileNotificationAction=$("navNotifications");
