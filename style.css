@@ -4472,8 +4472,8 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 }
 
 
-/* Финальная компактная высота верхней панели на ПК */
+/* Финальная компактная высота верхней панели на ПК без пустого отступа над ней */
 @media(min-width:701px){
- body{padding-top:64px!important}
+ body{padding-top:0!important}
  body>.topbar{height:64px!important;min-height:64px!important}
 }
