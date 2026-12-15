@@ -79,3 +79,5 @@ assert.match(frontendApp, /сеансы на других устройствах
 
 assert.match(webPush, /body:"У вас новое сообщение\. Откройте Рядом, чтобы прочитать\."/);
 assert.doesNotMatch(webPush, /body:record\.body/);
+
+assert.match(webPush, /Cache-Control.*no-store/s);
