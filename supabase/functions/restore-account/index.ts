@@ -18,7 +18,7 @@ Deno.serve(async(req:Request)=>{
   const {data,error}=await admin.from("account_deletions").select("scheduled_for").eq("user_id",user.id).maybeSingle();
   if(error)throw error;
   if(!data)return reply({success:true,restored:false,message:"Активного удаления нет."},200,origin);
-  if(new Date(data.scheduled_for).getTime()<=Date.now())return reply({success:false,error:"Срок восстановления истёк. Обратитесь в поддержку."},410,origin);
+  if(new Date(data.scheduled_for).getTime()<=Date.now())return reply({success:false,expired:true,error:"Срок восстановления истёк. Профиль будет удалён по расписанию."},200,origin);
   const {error:cancelError}=await admin.from("account_deletions").delete().eq("user_id",user.id);
   if(cancelError)throw cancelError;
   return reply({success:true,restored:true,message:"Удаление отменено. Профиль восстановлен."},200,origin);
