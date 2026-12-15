@@ -3443,3 +3443,230 @@ footer a:hover{text-decoration:underline}
   .category-icon{flex-basis:30px!important;width:30px!important;height:30px!important;border-radius:9px!important}
   .category-icon svg{width:23px!important;height:23px!important}
 }
+
+
+/* =========================================================
+   RYADOM CHUVASHIA — FULL SEA-WAVE BRAND SYSTEM
+   Единая палитра и компоненты для всех разделов сайта.
+   ========================================================= */
+:root{
+  --yellow:#087D78;
+  --brand-teal:#087D78;
+  --brand-teal-dark:#066B67;
+  --brand-teal-deep:#075651;
+  --brand-soft:#E6F3F1;
+  --brand-soft-2:#F1F8F7;
+  --ink:#17333A;
+  --muted:#71848A;
+  --line:#DFEAE9;
+  --surface:#F3F8F7;
+  --paper:#FFFFFF;
+  --danger:#B94B50;
+  --shadow-soft:0 5px 18px rgba(13,77,73,.055);
+  --shadow-card:0 8px 24px rgba(13,77,73,.075);
+}
+html{background:var(--surface);scroll-behavior:smooth}
+body{background:var(--surface)!important;color:var(--ink)!important}
+button,input,textarea,select{accent-color:var(--brand-teal)}
+::selection{background:#B9DEDA;color:#103D3A}
+
+/* Верхняя панель и навигация */
+.topbar{
+  background:rgba(255,255,255,.97)!important;
+  border-bottom:1px solid var(--line)!important;
+  box-shadow:0 3px 16px rgba(15,69,67,.055)!important;
+  backdrop-filter:blur(14px);
+}
+.topbar .post-top,.primary,.hero-cta,.detail-phone{
+  background:var(--brand-teal)!important;color:#fff!important;
+  border:1px solid var(--brand-teal)!important;
+  box-shadow:0 4px 12px rgba(8,125,120,.16);
+}
+.topbar .post-top:hover,.primary:hover,.hero-cta:hover,.detail-phone:hover{
+  background:var(--brand-teal-dark)!important;border-color:var(--brand-teal-dark)!important;
+}
+.top-icon-action,.account-top,.secondary{
+  color:var(--brand-teal)!important;border-color:#D7E7E5!important;
+  background:#fff!important;
+}
+.top-icon-action:hover,.account-top:hover,.secondary:hover{
+  background:var(--brand-soft)!important;border-color:#A9D2CE!important;
+}
+.profile-top-avatar{background:var(--brand-soft)!important;color:var(--brand-teal)!important}
+.profile-dropdown,.profile-menu,.topbar [class*="dropdown"]{
+  border-color:var(--line)!important;box-shadow:var(--shadow-card)!important;
+}
+
+/* Общий фон и центральные поверхности */
+.wrap{color:var(--ink)}
+.category-panel,.filters-panel,.city-strip,.detail-main,.seller-card,
+.settings-group,.settings-danger-zone,.profile-card,.messages-card,
+.modal-card,.auth-card,.empty,.listing,.chat-preview,.settings-page,
+#profilePage,.profile-section,.notification-item{
+  border-color:var(--line)!important;
+}
+.category-panel,.filters-panel,.city-strip,.detail-main,.seller-card,
+.settings-group,.profile-card,.messages-card,.modal-card,.auth-card,
+.empty,.listing,.chat-preview,.profile-section,.notification-item{
+  background:#fff!important;box-shadow:var(--shadow-soft);
+}
+.section-heading h2,.category-panel-head h2,.settings-heading h1,
+.detail-page-title,.modal-card h2{color:var(--ink)!important}
+.muted,.category-panel-head p,.category-hint,.listing-meta,
+.detail-location,.small-note{color:var(--muted)!important}
+
+/* Баннер: исходное изображение и пропорции сохранены */
+.hero{
+  border:1px solid rgba(8,125,120,.16)!important;
+  box-shadow:0 8px 26px rgba(13,77,73,.09)!important;
+}
+
+/* Поиск, фильтры и поля ввода */
+.search-line{
+  background:#fff!important;border:1px solid #D8E8E6!important;
+  box-shadow:0 5px 18px rgba(13,77,73,.06)!important;
+  color:var(--brand-teal)!important;
+}
+.search-line:focus-within{
+  border-color:var(--brand-teal)!important;
+  box-shadow:0 0 0 3px rgba(8,125,120,.10)!important;
+}
+.search-line>span{color:var(--brand-teal)!important}
+.search-line input{color:var(--ink)!important}
+.search-line input::placeholder{color:#8A9B9F!important}
+.filter-toggle,.reset-filters,.back-to-list,.settings-back,
+.settings-section-back{
+  color:var(--brand-teal)!important;background:var(--brand-soft-2)!important;
+  border:1px solid #D8E8E6!important;
+}
+.filter-toggle:hover,.reset-filters:hover,.back-to-list:hover,
+.settings-back:hover,.settings-section-back:hover{
+  background:var(--brand-soft)!important;border-color:#A9D2CE!important;
+}
+.filter-field{color:#526B70!important}
+.filter-field input,.filter-field select,.custom-city-filter,
+form input,form textarea,form select,
+.settings-page input,.settings-page textarea,.settings-page select{
+  color:var(--ink)!important;background:#fff!important;
+  border:1px solid #DCE8E7!important;border-radius:10px!important;
+}
+.filter-field input:focus,.filter-field select:focus,
+form input:focus,form textarea:focus,form select:focus,
+.settings-page input:focus,.settings-page textarea:focus,.settings-page select:focus{
+  outline:none!important;border-color:var(--brand-teal)!important;
+  box-shadow:0 0 0 3px rgba(8,125,120,.10)!important;
+}
+
+/* Вкладки и категории */
+.tabs{border-color:var(--line)!important}
+.tab{color:#71858A!important}
+.tab.active{color:var(--brand-teal)!important;border-color:var(--brand-teal)!important}
+#favCount{background:var(--brand-soft)!important;color:var(--brand-teal)!important}
+.category-panel{border:1px solid var(--line)!important}
+.category{
+  border:1px solid #DCE9E7!important;background:#F8FBFA!important;
+  color:#35545A!important;transition:background .16s,border-color .16s,transform .16s;
+}
+.category:hover{background:#EDF7F5!important;border-color:#A9D2CE!important}
+.category.active{
+  background:var(--brand-teal)!important;border-color:var(--brand-teal)!important;
+  color:#fff!important;box-shadow:0 4px 11px rgba(8,125,120,.17);
+}
+.category-icon{background:#E7F2F0!important;color:var(--brand-teal)!important}
+.category.active .category-icon{background:rgba(255,255,255,.18)!important;color:#fff!important}
+.category-icon svg .ornament-accent{stroke:#A98243!important;fill:#A98243!important}
+.category.active .category-icon svg .ornament-accent{stroke:#E6C98D!important;fill:#E6C98D!important}
+.subcategory-chip{
+  color:#315B5A!important;background:#F3F9F8!important;border-color:#D6E7E4!important;
+}
+.subcategory-chip:hover,.subcategory-chip.active{
+  color:var(--brand-teal-deep)!important;background:#E1F1EE!important;border-color:#9FCFC9!important;
+}
+
+/* Карточки объявлений */
+.listing{
+  border:1px solid #E1EBEA!important;border-radius:15px!important;
+  box-shadow:0 3px 14px rgba(17,70,68,.045)!important;
+}
+.listing:hover{
+  border-color:#B8D8D4!important;box-shadow:0 10px 24px rgba(17,70,68,.09)!important;
+}
+.photo,.detail-image-wrap{background:#EAF3F1!important}
+.listing-price,.detail-price,.detail-page-price{color:var(--brand-teal)!important}
+.listing-title{color:#203B40!important}
+.favorite{color:#64817F!important}
+.favorite.saved{color:#D94D5B!important}
+.status-pill{background:var(--brand-teal)!important;color:#fff!important}
+.status-pill.paused{background:#829194!important}
+.detail-category{color:var(--brand-teal)!important}
+.detail-page-description,.detail-description{color:#52666A!important}
+.detail-main,.seller-card{border-radius:16px!important}
+
+/* Профиль, настройки, безопасность и диалоги */
+.avatar{border-color:#A9D2CE!important}
+.avatar-empty{background:var(--brand-soft)!important;color:var(--brand-teal)!important}
+.account-stats{background:var(--brand-soft-2)!important;color:#31565A!important}
+.settings-row{border-color:var(--line)!important}
+.settings-row-icon{color:var(--brand-teal)!important;background:var(--brand-soft)!important}
+.settings-arrow{color:var(--brand-teal)!important}
+.settings-logout{color:var(--brand-teal)!important;border-color:#CFE2DF!important}
+.settings-danger-zone{border-color:#EBD9D9!important;background:#FFFAFA!important}
+.settings-delete-account,.danger{color:var(--danger)!important}
+.auth-choice.active{background:var(--brand-teal)!important;border-color:var(--brand-teal)!important;color:#fff!important}
+.auth-choice{border-color:#DCE8E7!important}
+.chat-thread{background:#F0F6F5!important}
+.chat-bubble{border-color:#DDEAE8!important}
+.chat-bubble.own,.chat-message.own{background:#DDF0EC!important;color:#194C48!important}
+.chat-preview:active{background:#F0F8F6!important}
+#messagesPage .chat-preview.has-unread{
+  background:#EAF5F2!important;border-left-color:var(--brand-teal)!important;
+}
+#messagesPage .chat-preview.has-unread .chat-preview-main b{color:#174D48!important}
+#messagesPage .chat-unread-count,.chat-preview-side i{
+  background:var(--brand-teal)!important;color:#fff!important;
+}
+.settings-notification-toggle{accent-color:var(--brand-teal)!important}
+#pushNotificationStatus{color:var(--muted)!important}
+
+/* Состояния, ссылки, счётчики */
+a{color:var(--brand-teal)}
+a:hover{color:var(--brand-teal-dark)}
+.message-count{background:var(--brand-teal)!important;color:#fff!important}
+.empty-icon,.messages-empty div{color:var(--brand-teal)!important}
+.form-error{color:#B94B50!important}
+footer{color:#819096!important}
+
+/* Нижняя мобильная навигация */
+.mobile-bottom-nav{
+  background:rgba(255,255,255,.97)!important;
+  border-top:1px solid var(--line)!important;
+  box-shadow:0 -4px 18px rgba(13,77,73,.06)!important;
+  backdrop-filter:blur(14px);
+}
+.mobile-nav-item{color:#7A8C8F!important}
+.mobile-nav-item.active{color:var(--brand-teal)!important}
+.mobile-nav-icon{color:inherit!important}
+.mobile-nav-item.active .mobile-nav-icon{color:var(--brand-teal)!important}
+
+/* Доступный фокус клавиатуры */
+button:focus-visible,a:focus-visible{
+  outline:3px solid rgba(8,125,120,.30)!important;outline-offset:2px;
+}
+
+/* Телефоны: удобные касания, ровные отступы, без горизонтального переполнения */
+@media(max-width:700px){
+  body{background:#F2F7F6!important}
+  .wrap{padding-left:12px!important;padding-right:12px!important}
+  .topbar{background:rgba(255,255,255,.98)!important}
+  .category-panel,.filters-panel{box-shadow:0 3px 12px rgba(13,77,73,.045)!important}
+  .listing{box-shadow:0 2px 9px rgba(13,77,73,.045)!important}
+  .listing:active{transform:scale(.99)}
+  .primary,.secondary,.danger,.reset-filters,.filter-toggle,
+  .settings-row,.mobile-nav-item{min-height:40px}
+  .search-line{background:#fff!important}
+  .chat-thread{background:#EDF5F3!important}
+}
+@media(max-width:370px){
+  .topbar{gap:4px!important}
+  .category{font-size:11px!important}
+}
