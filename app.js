@@ -3,6 +3,9 @@ const FAVORITES_KEY = "ryadom_favorites_v1";
 const USERS_KEY = "ryadom_users_v1";
 const SESSION_KEY = "ryadom_session_v1";
 const MESSAGES_KEY = "ryadom_messages_v1";
+function safeLocalGet(key){try{return localStorage.getItem(key)}catch(error){console.warn("Local storage read unavailable:",error);return null}}
+function safeLocalSet(key,value){try{localStorage.setItem(key,value);return true}catch(error){console.warn("Local storage write unavailable:",error);return false}}
+function safeLocalRemove(key){try{localStorage.removeItem(key);return true}catch(error){console.warn("Local storage removal unavailable:",error);return false}}
 // Supabase Auth: public project URL and publishable browser key.
 const SUPABASE_URL = "https://hdxnuoogaoyzijgnbzql.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qFQEQxydh75UkFyy_ae0Gg_rwq2FKEO";
@@ -18,7 +21,7 @@ const starterListings = [
   {id:"demo3",title:"Велосипед взрослый",price:8000,category:"Транспорт",description:"Хороший вариант для прогулок. Подробности при общении.",phone:"",photo:"",date:"Вчера"}
 ];
 let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
-let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
+let session=safeLocalGet(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null, messageSearchQuery="", messageReadFilter="all";
 let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
 let chatDataLoaded=false;
@@ -46,9 +49,9 @@ async function loadListingsFromSupabase(){
 
 listings=listings.map(normalizeListing);
 const $=id=>document.getElementById(id), listingsEl=$("listings");
-function loadJSON(key,fallback){try{const x=JSON.parse(localStorage.getItem(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
-function getStoredReadMessageIds(){try{const value=JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]");return new Set(Array.isArray(value)?value.map(String):[])}catch(e){return new Set()}}
-function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites));localStorage.setItem(USERS_KEY,JSON.stringify(users.map(user=>({id:user.id,name:user.name||"Пользователь",avatar:user.avatar||""}))));localStorage.setItem(MESSAGES_KEY,JSON.stringify(messages));}
+function loadJSON(key,fallback){try{const x=JSON.parse(safeLocalGet(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
+function getStoredReadMessageIds(){try{const value=JSON.parse(safeLocalGet("ryadom_read_messages_v1")||"[]");return new Set(Array.isArray(value)?value.map(String):[])}catch(e){return new Set()}}
+function save(){safeLocalSet(STORAGE_KEY,JSON.stringify(listings));safeLocalSet(FAVORITES_KEY,JSON.stringify(favorites));safeLocalSet(USERS_KEY,JSON.stringify(users.map(user=>({id:user.id,name:user.name||"Пользователь",avatar:user.avatar||""}))));safeLocalSet(MESSAGES_KEY,JSON.stringify(messages));}
 async function refreshModeratorAccess(){
  if(!authUser){isModerator=false;return false;}
  try{const {data,error}=await supabaseClient.rpc("is_current_user_moderator");isModerator=!error&&data===true;}
@@ -787,7 +790,7 @@ function markConversationMessagesRead(conversationId){
  const ids=pending.map(m=>String(m.id)),readAt=new Date().toISOString();
  const stored=getStoredReadMessageIds();
  ids.forEach(id=>stored.add(id));
- try{localStorage.setItem("ryadom_read_messages_v1",JSON.stringify([...stored]))}catch(error){console.warn("Could not cache local read receipts:",error)}
+ safeLocalSet("ryadom_read_messages_v1",JSON.stringify([...stored]));
  messages.forEach(m=>{if(ids.includes(String(m.id))){m.read=true;m.readAt=readAt}});
  updateMessageCount();
  supabaseClient.from("messages").update({read_at:readAt}).in("id",ids).is("read_at",null).then(({error})=>{
@@ -1864,8 +1867,8 @@ $("settingsOpenSecurity").onclick=()=>{openSettingsSection("SecurityGroup");load
 $("settingsOpenAbout").onclick=()=>openSettingsSection("AboutGroup");
 $("settingsOpenNotifications").onclick=()=>{loadNotificationPreferences();openSettingsSection("NotificationsGroup")};
 function notificationPreferencesKey(){const u=currentUser();return "ryadom_notification_preferences_v1:"+String(u?.id||"guest")}
-function getNotificationPreferences(){try{return {sound:Boolean(JSON.parse(localStorage.getItem(notificationPreferencesKey())||"{}").sound)}}catch{return {sound:false}}}
-function saveNotificationPreferences(prefs){localStorage.setItem(notificationPreferencesKey(),JSON.stringify(prefs))}
+function getNotificationPreferences(){try{return {sound:Boolean(JSON.parse(safeLocalGet(notificationPreferencesKey())||"{}").sound)}}catch{return {sound:false}}}
+function saveNotificationPreferences(prefs){safeLocalSet(notificationPreferencesKey(),JSON.stringify(prefs))}
 function loadNotificationPreferences(){$("notificationSoundEnabled").checked=getNotificationPreferences().sound;refreshPushStatus().catch(e=>console.warn("Push status:",e))}
 function playIncomingMessageSound(){
  try{
