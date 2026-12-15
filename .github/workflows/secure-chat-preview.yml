@@ -34,7 +34,7 @@ jobs:
           test -f assets/ryadom-brand.png
           test -f assets/GolosText-wght.ttf
           grep -q "style.css?v=ryadom-release-candidate-20261215-2" index.html
-          grep -q "app.js?v=ryadom-release-candidate-20261215-19" index.html
+          grep -q "app.js?v=ryadom-release-candidate-20261215-20" index.html
 
       - name: Check static HTML structure
         run: |
@@ -65,6 +65,8 @@ jobs:
           grep -q "allowedPhotoTypes" app.js
           grep -q "Можно загружать только JPG, PNG или WebP" app.js
           grep -q "get-seller-phone" app.js
+          grep -Fq "function passwordPolicyError(value)" app.js
+          grep -Fq "passwordPolicyError(password)" app.js
           grep -Fq "data.sessions_revoked===false" app.js
           grep -q "phone_public" app.js
           grep -Fq 'accept="image/jpeg,image/png,image/webp"' index.html
