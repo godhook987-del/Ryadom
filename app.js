@@ -87,6 +87,7 @@ function syncAuthUser(user){
   listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));
  }
  authUser=nextAuthUser;
+ if(authUser)users=users.map(u=>u.id===authUser.id?u:{id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""});
  session=authUser?.id||"";
  const notificationAction=$("openNotifications");
  if(notificationAction)notificationAction.classList.toggle("hidden",!authUser);
