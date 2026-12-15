@@ -2073,7 +2073,7 @@ $("listingForm").onsubmit=async e=>{
   if(uploadedPhotos.length){
    submit.textContent="Проверяем фотографию…";
    try{
-    await requestPhotoModeration(uploadedPhotos[0].url,listingId);
+    await requestPhotoModeration(photoUrl,listingId);
     photoModerationStarted=true;
    }catch(photoError){
     console.warn("Photo AI moderation failed; listing remains for manual review:",photoError.message||photoError);
