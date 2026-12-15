@@ -39,6 +39,8 @@ jobs:
           node --check sw.js
           grep -q "function getStoredReadMessageIds" app.js
           grep -q "bumped_at" app.js
+          grep -q "escapeHtml(item.photo)" app.js
+          grep -q "escapeHtml(photos[0])" app.js
 
       - name: Prepare preview files
         run: |
