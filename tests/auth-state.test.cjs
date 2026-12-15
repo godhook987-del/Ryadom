@@ -46,6 +46,7 @@ const context = {
   safeLocalSet: (key,value) => stored.set(key,value),
   safeLocalRemove: key => stored.delete(key),
   safeSessionSet: () => {},
+  unsubscribeLocalPushSubscription: () => {},
   save: () => {}
 };
 vm.runInNewContext(syncSource + '\nsyncAuthUser({id:"new-account",email:"new@example.test",user_metadata:{display_name:"New user",phone:"+79990000000",about:"new bio"}});', context);
