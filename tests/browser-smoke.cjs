@@ -96,6 +96,14 @@ async function main() {
     }));
     assert.ok(mobile.scrollWidth <= mobile.width + 1, "Mobile layout must not overflow horizontally");
     assert.ok(mobile.searchVisible, "Search must remain visible on a mobile screen");
+    for (const width of [360, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      const narrow = await page.evaluate(() => ({
+        width: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+      }));
+      assert.ok(narrow.scrollWidth <= narrow.width + 1, `Layout must not overflow at ${width}px`);
+    }
 
     await page.locator("#searchInput").fill("");
     const firstListing = page.locator("#listings .listing").first();
