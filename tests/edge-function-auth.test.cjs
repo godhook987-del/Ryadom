@@ -81,3 +81,6 @@ assert.match(webPush, /body:"У вас новое сообщение\. Откр�
 assert.doesNotMatch(webPush, /body:record\.body/);
 
 assert.match(webPush, /Cache-Control.*no-store/s);
+
+assert.match(deleteAccount, /from\("push_subscriptions"\)\.delete\(\)\.eq\("user_id",user\.id\)/);
+assert.match(deleteAccount, /push_subscriptions_cleared:\!pushCleanupError/);
