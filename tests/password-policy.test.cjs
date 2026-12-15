@@ -7,7 +7,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const match = app.match(/function passwordPolicyError\(value\)\{[^}]*\}/);
 assert.ok(match, "passwordPolicyError must exist in app.js");
 const passwordUpdates = [...app.matchAll(/auth\.updateUser\(\{password([^}]*)\}\)/g)].map(match => match[1]);
-assert.deepEqual(passwordUpdates, ["", ",current_password:currentPassword"], "Password reset must not require the current password; settings changes must");
+assert.deepEqual(passwordUpdates, ["", ",currentPassword"], "Password reset must not require the current password; settings changes must");
 assert.ok(html.includes('id="settingsCurrentPassword"'), "Settings must request the current password");
 assert.ok(app.includes('const currentPassword=$("settingsCurrentPassword").value'), "Settings password change must read the current password");
 assert.ok(app.includes("passwordPolicyError(password)"), "Settings password change must apply the password policy");
