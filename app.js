@@ -2273,7 +2273,7 @@ async function initializeSupabaseAuth(){
      const {data:restoreData,error:restoreError}=await supabaseClient.functions.invoke("restore-account",{body:{}});
      if(restoreError)throw restoreError;
      if(restoreData?.expired){alert(restoreData.error||"Срок восстановления истёк. Профиль будет удалён по расписанию.");await unsubscribePushForCurrentUser();await supabaseClient.auth.signOut({scope:"local"});syncAuthUser(null);showHomePage();}
-     else if(restoreData?.restored)alert("Вы снова вошли в аккаунт. Запланированное удаление отменено, профиль восстановлен. Push-уведомления нужно включить заново в настройках.");
+     else if(restoreData?.restored)alert("Вы снова вошли в аккаунт. Запланированное удаление отменено, профиль восстановлен. Push-уведомления на этом устройстве отключены. При необходимости включите их снова в настройках.");
     }catch(restoreError){console.warn("Account restoration check failed:",restoreError);alert("Не удалось проверить восстановление аккаунта. Обновите страницу и попробуйте войти снова.")}
    }
    if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime();await loadNotifications();subscribeNotificationRealtime()}catch(chatError){console.warn("Chat/notification auth sync:",chatError)}}else{if(chatRealtimeChannel){supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null}if(notificationRealtimeChannel){supabaseClient.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null}chatConversations=[];messages=[];notifications=[];updateMessageCount();updateNotificationCount()}
