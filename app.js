@@ -1347,7 +1347,8 @@ function resetTurnstile(){
 }
 function showPasswordRecoveryForm(){
  $("profilePage").classList.remove("hidden");
- $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2>Новый пароль</h2><p class="small-note">Придумай новый пароль длиной не менее 8 символов.</p><form id="passwordRecoveryForm"><label>Новый пароль<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Не менее 8 символов"></label><label>Повтори пароль<input id="repeatPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Повтори новый пароль"></label><p class="form-error" id="passwordRecoveryError"></p><button class="primary full" type="submit">Сохранить новый пароль</button></form>`;
+ $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2>Новый пароль</h2><p class="small-note">Не менее 8 символов: заглавная и строчная латинские буквы, а также цифра.</p><form id="passwordRecoveryForm"><label>Новый пароль<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Придумай надёжный пароль"></label><label>Повтори пароль<input id="repeatPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Повтори новый пароль"></label><p class="form-error" id="passwordRecoveryError"></p><button class="primary full" type="submit">Сохранить новый пароль</button></form>`;
+ addPasswordEye($("newPassword"));addPasswordEye($("repeatPassword"));
  $("passwordRecoveryForm").onsubmit=async e=>{
   e.preventDefault();
   const errorBox=$("passwordRecoveryError"),button=$("passwordRecoveryForm").querySelector('button[type="submit"]');
@@ -1359,7 +1360,7 @@ function showPasswordRecoveryForm(){
   try{
    const {error}=await supabaseClient.auth.updateUser({password});
    if(error)throw error;
-   $("accountContent").innerHTML='<p class="eyebrow">ГОТОВО</p><h2>Пароль изменён</h2><p class="small-note">Теперь можешь войти на сайт с новым паролем.</p><button class="primary full" id="recoveryDone" type="button">Продолжить</button>';
+   $("accountContent").innerHTML='<p class="eyebrow">ГОТОВО</p><h2>Пароль изменён</h2><p class="small-note">Новый пароль сохранён. Теперь можно продолжить работу с аккаунтом.</p><button class="primary full" id="recoveryDone" type="button">Продолжить</button>';
    $("recoveryDone").onclick=()=>{$("profilePage").classList.add("hidden");renderAccount();};
   }catch(err){
    errorBox.textContent=err.message||"Не удалось изменить пароль. Запроси новое письмо.";
