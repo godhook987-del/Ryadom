@@ -60,6 +60,8 @@ jobs:
           grep -q "bumped_at" app.js
           grep -q "escapeHtml(item.photo)" app.js
           grep -Fq "escapeHtml(photos[0])" app.js
+          grep -Fq "parts[0]===String(expectedSenderId)" app.js
+          grep -Fq "parts[2]===String(expectedConversationId)" app.js
 
       - name: Prepare preview files
         run: |
