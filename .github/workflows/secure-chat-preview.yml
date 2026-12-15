@@ -34,7 +34,7 @@ jobs:
           test -f assets/ryadom-brand.png
           test -f assets/GolosText-wght.ttf
           grep -q "style.css?v=ryadom-release-candidate-20261215-2" index.html
-          grep -q "app.js?v=ryadom-release-candidate-20261215-15" index.html
+          grep -q "app.js?v=ryadom-release-candidate-20261215-16" index.html
 
       - name: Check static HTML structure
         run: |
