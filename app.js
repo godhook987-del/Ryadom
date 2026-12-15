@@ -20,7 +20,8 @@ const starterListings = [
   {id:"demo2",title:"Уютное кресло для дома",price:4500,category:"Для дома",description:"Удобное кресло, аккуратное состояние.",phone:"",photo:"",date:"Сегодня"},
   {id:"demo3",title:"Велосипед взрослый",price:8000,category:"Транспорт",description:"Хороший вариант для прогулок. Подробности при общении.",phone:"",photo:"",date:"Вчера"}
 ];
-let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
+let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=[];
+safeLocalRemove(MESSAGES_KEY);
 let session=safeLocalGet(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null, messageSearchQuery="", messageReadFilter="all";
 let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
@@ -51,7 +52,7 @@ listings=listings.map(normalizeListing);
 const $=id=>document.getElementById(id), listingsEl=$("listings");
 function loadJSON(key,fallback){try{const x=JSON.parse(safeLocalGet(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
 function getStoredReadMessageIds(){try{const value=JSON.parse(safeLocalGet("ryadom_read_messages_v1")||"[]");return new Set(Array.isArray(value)?value.map(String):[])}catch(e){return new Set()}}
-function save(){safeLocalSet(STORAGE_KEY,JSON.stringify(listings));safeLocalSet(FAVORITES_KEY,JSON.stringify(favorites));safeLocalSet(USERS_KEY,JSON.stringify(users.map(user=>({id:user.id,name:user.name||"Пользователь",avatar:user.avatar||""}))));safeLocalSet(MESSAGES_KEY,JSON.stringify(messages));}
+function save(){safeLocalSet(STORAGE_KEY,JSON.stringify(listings));safeLocalSet(FAVORITES_KEY,JSON.stringify(favorites));safeLocalSet(USERS_KEY,JSON.stringify(users.map(user=>({id:user.id,name:user.name||"Пользователь",avatar:user.avatar||""}))));}
 async function refreshModeratorAccess(){
  if(!authUser){isModerator=false;return false;}
  try{const {data,error}=await supabaseClient.rpc("is_current_user_moderator");isModerator=!error&&data===true;}
