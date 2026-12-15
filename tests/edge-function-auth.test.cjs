@@ -14,7 +14,7 @@ assert.match(push, /x-webhook-secret/);
 assert.match(push, /cfg\.webhook_secret/);
 
 // User-facing push subscription actions must independently validate a real user token.
-assert.match(push, /Bearer\s/);
+assert.match(push, /startsWith\("Bearer "\)/);
 assert.match(push, /auth\.getUser\(token\)/);
 assert.match(push, /body\.action\s*===\s*"subscribe"/);
 assert.match(push, /body\.action\s*===\s*"unsubscribe"/);
