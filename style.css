@@ -4403,3 +4403,17 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
   .topbar .post-top{min-height:40px!important;height:40px!important;padding-left:14px!important;padding-right:14px!important}
   .hero{aspect-ratio:4.08 / 1!important}
 }
+
+
+/* Chat typography: explicitly keep all conversation text on the embedded Golos Text face */
+.messages-page .chat-message-text,
+.messages-page .chat-message-row .chat-bubble small,
+.messages-page .conversation-head,
+.messages-page .conversation-listing,
+.messages-page .chat-preview,
+.messages-page .chat-form input,
+.messages-page .chat-form button,
+.messages-page .messages-tools input,
+.messages-page .message-filters button{
+  font-family:'RyadomGolos',sans-serif!important;
+}
