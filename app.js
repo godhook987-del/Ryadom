@@ -565,7 +565,7 @@ function parseChatMessageBody(body="",expectedSenderId="",expectedConversationId
   const marker=new URL(allowedPrefix).pathname;
   const legacyPath=decodeURIComponent(url.pathname.slice(marker.length));
   const parts=legacyPath.split("/");
-  const validLegacyFile=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|webm|ogg|m4a|mp3)$/i.test(parts[3]||"");
+  const validLegacyFile=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|webm|ogg|m4a|mp3)$/i.test(parts[3]||"");
   const validLegacyPath=parts.length===4&&parts[0]===String(expectedSenderId)&&parts[1]==="chat"&&parts[2]===String(expectedConversationId)&&validLegacyFile;
   return {text:String(payload.caption||""),imageUrl:isAudio?"":url.href,audioUrl:isAudio?url.href:"",storagePath:validLegacyPath?legacyPath:"",storageBucket:validLegacyPath?"listing-photos":"",isAudio};
  }catch(e){return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio}}
