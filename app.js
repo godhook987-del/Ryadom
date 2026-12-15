@@ -3,6 +3,11 @@ const FAVORITES_KEY = "ryadom_favorites_v1";
 const USERS_KEY = "ryadom_users_v1";
 const SESSION_KEY = "ryadom_session_v1";
 const MESSAGES_KEY = "ryadom_messages_v1";
+function safeLocalGet(key){try{return localStorage.getItem(key)}catch(error){console.warn("Local storage read unavailable:",error);return null}}
+function safeLocalSet(key,value){try{localStorage.setItem(key,value);return true}catch(error){console.warn("Local storage write unavailable:",error);return false}}
+function safeLocalRemove(key){try{localStorage.removeItem(key);return true}catch(error){console.warn("Local storage removal unavailable:",error);return false}}
+function safeSessionGet(key){try{return sessionStorage.getItem(key)}catch(error){console.warn("Session storage read unavailable:",error);return null}}
+function safeSessionSet(key,value){try{safeSessionSet(key,value);return true}catch(error){console.warn("Session storage write unavailable:",error);return false}}
 // Supabase Auth: public project URL and publishable browser key.
 const SUPABASE_URL = "https://hdxnuoogaoyzijgnbzql.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qFQEQxydh75UkFyy_ae0Gg_rwq2FKEO";
@@ -15,7 +20,7 @@ let isModerator = false;
 // Не показываем вымышленные примеры как реальные объявления, если база недоступна.
 const starterListings = [];
 let listings=loadJSON(STORAGE_KEY,starterListings).filter(item=>!/^demo[123]$/.test(String(item?.id||""))), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
-let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
+let session=safeLocalGet(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null, messageSearchQuery="", messageReadFilter="all";
 let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
 let chatDataLoaded=false, chatRenderAbortController=null;
@@ -39,19 +44,17 @@ async function loadListingsFromSupabase(){
    listings.forEach(item=>{const row=aiMap.get(String(item.id));if(row)item.photoModerationResult={result:row.result,checkedAt:row.checked_at};});
   }
  }
- try{localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));}catch(e){}
+ safeLocalSet(STORAGE_KEY,JSON.stringify(listings));
  render();
 }
 
 listings=listings.map(normalizeListing);
 const $=id=>document.getElementById(id), listingsEl=$("listings");
-function loadJSON(key,fallback){try{const x=JSON.parse(localStorage.getItem(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
+function loadJSON(key,fallback){try{const x=JSON.parse(safeLocalGet(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
 function save(){
- const entries=[[STORAGE_KEY,listings],[FAVORITES_KEY,favorites],[USERS_KEY,users],[MESSAGES_KEY,messages]];
- entries.forEach(([key,value])=>{
-  try{localStorage.setItem(key,JSON.stringify(value))}
-  catch(error){console.warn("Local cache write failed for "+key+":",error)}
- });
+ safeLocalSet(STORAGE_KEY,JSON.stringify(listings));
+ safeLocalSet(FAVORITES_KEY,JSON.stringify(favorites));
+ safeLocalSet(USERS_KEY,JSON.stringify(users.map(user=>({id:user.id,name:user.name||"Пользователь",avatar:user.avatar||""}))));
 }
 async function refreshModeratorAccess(){
  if(!authUser){isModerator=false;return false;}
@@ -75,7 +78,14 @@ function currentUser(){
  return profile;
 }
 function syncAuthUser(user){
- authUser=user||null;
+ const nextAuthUser=user||null;
+ if(authUser?.id&&authUser.id!==nextAuthUser?.id){
+  messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;
+  safeLocalRemove("ryadom_read_messages_v1");safeSessionSet("ryadom_last_page","home");
+  users=users.map(u=>({id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""}));
+  listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));
+ }
+ authUser=nextAuthUser;
  session=authUser?.id||"";
  const notificationAction=$("openNotifications");
  if(notificationAction)notificationAction.classList.toggle("hidden",!authUser);
@@ -94,10 +104,11 @@ function syncAuthUser(user){
   else users.push({id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:authUser.user_metadata?.phone||"",about:authUser.user_metadata?.about||"",avatar:""});
  }else{
   // Private chat/profile data must not remain in a shared browser after logout.
-  messages=[];
-  chatConversations=[];
-  users=users.map(u=>({id:u.id,name:u.name||"Пользователь"}));
-  try{localStorage.removeItem(SESSION_KEY)}catch(e){}
+  messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;
+  safeLocalRemove("ryadom_read_messages_v1");safeSessionSet("ryadom_last_page","home");
+  users=users.map(u=>({id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""}));
+  listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));
+  safeLocalRemove(SESSION_KEY);
  }
  // Remove passwords left by the former local-only demo login.
  users.forEach(u=>{if(Object.prototype.hasOwnProperty.call(u,"password"))delete u.password;});
@@ -160,6 +171,7 @@ async function removeListingPhoto(path){
  const {error}=await supabaseClient.storage.from("listing-photos").remove([path]);
  if(error)console.warn("Old listing photo could not be removed:",error.message);
 }
+function passwordPolicyError(value){const password=String(value||"");if(password.length<8)return "Пароль должен содержать не менее 8 символов.";if(!/[a-z]/.test(password))return "Добавь хотя бы одну строчную латинскую букву (a–z).";if(!/[A-Z]/.test(password))return "Добавь хотя бы одну заглавную латинскую букву (A–Z).";if(!/[0-9]/.test(password))return "Добавь хотя бы одну цифру (0–9).";return ""}
 function money(v){return Number(v).toLocaleString("ru-RU")+" ₽"}
 function escapeHtml(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 const CHUVASHIA_CITIES=["Алатырь","Канаш","Козловка","Мариинский Посад","Новочебоксарск","Цивильск","Чебоксары","Шумерля","Ядрин"];
@@ -557,20 +569,30 @@ async function ensureChatProfile(){
 }
 const CHAT_IMAGE_PREFIX="[[RYADOM_CHAT_IMAGE]]";
 const CHAT_AUDIO_PREFIX="[[RYADOM_CHAT_AUDIO]]";
-function parseChatMessageBody(body=""){
+function parseChatMessageBody(body="",expectedSenderId="",expectedConversationId=""){
  const value=String(body);
- if(!value.startsWith(CHAT_IMAGE_PREFIX)&&!value.startsWith(CHAT_AUDIO_PREFIX))return {text:value,imageUrl:"",audioUrl:"",storagePath:"",isAudio:false};
+ if(!value.startsWith(CHAT_IMAGE_PREFIX)&&!value.startsWith(CHAT_AUDIO_PREFIX))return {text:value,imageUrl:"",audioUrl:"",storagePath:"",storageBucket:"",isAudio:false};
  const isAudio=value.startsWith(CHAT_AUDIO_PREFIX),prefix=isAudio?CHAT_AUDIO_PREFIX:CHAT_IMAGE_PREFIX;
  try{
   const payload=JSON.parse(value.slice(prefix.length));
-  if(typeof payload.path==="string"&&payload.path.length<600&&payload.path.split("/").length===4&&payload.path.split("/")[1]==="chat"){
-   return {text:String(payload.caption||""),imageUrl:"",audioUrl:"",storagePath:payload.path,isAudio};
+  if(typeof payload.path==="string"&&payload.path.length<600){
+   const parts=payload.path.split("/");
+   const validFile=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|webm|ogg|m4a|mp3)$/i.test(parts[3]||"");
+   if(parts.length===4&&parts[0]===String(expectedSenderId)&&parts[1]==="chat"&&parts[2]===String(expectedConversationId)&&validFile){
+    return {text:String(payload.caption||""),imageUrl:"",audioUrl:"",storagePath:payload.path,storageBucket:"chat-media",isAudio};
+   }
+   return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",storageBucket:"",isAudio};
   }
   const url=new URL(payload.url);
   const allowedPrefix=SUPABASE_URL+"/storage/v1/object/public/listing-photos/";
-  if(!url.href.startsWith(allowedPrefix))return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio};
-  return {text:String(payload.caption||""),imageUrl:isAudio?"":url.href,audioUrl:isAudio?url.href:"",storagePath:"",isAudio};
- }catch(e){return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio}}
+  if(!url.href.startsWith(allowedPrefix))return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",storageBucket:"",isAudio};
+  const marker=new URL(allowedPrefix).pathname;
+  const legacyPath=decodeURIComponent(url.pathname.slice(marker.length));
+  const parts=legacyPath.split("/");
+  const validLegacyFile=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|webm|ogg|m4a|mp3)$/i.test(parts[3]||"");
+  const validLegacyPath=parts.length===4&&parts[0]===String(expectedSenderId)&&parts[1]==="chat"&&parts[2]===String(expectedConversationId)&&validLegacyFile;
+  return {text:String(payload.caption||""),imageUrl:isAudio?"":url.href,audioUrl:isAudio?url.href:"",storagePath:validLegacyPath?legacyPath:"",storageBucket:validLegacyPath?"listing-photos":"",isAudio};
+ }catch(e){return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",storageBucket:"",isAudio}}
 }
 async function uploadChatImage(file,userId,conversationId){
  if(!file||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Прикрепить можно JPG, PNG или WebP.");
@@ -593,19 +615,20 @@ async function uploadChatAudio(blob,userId,conversationId){
  if(error)throw error;
  return {path:data.path};
 }
-async function removeChatImage(path){
+async function removeChatImage(path,bucketName="chat-media"){
  if(!path)return;
- const {error}=await supabaseClient.storage.from("chat-media").remove([path]);
+ const bucket=["chat-media","listing-photos"].includes(bucketName)?bucketName:"chat-media";
+ const {error}=await supabaseClient.storage.from(bucket).remove([path]);
  if(error)console.warn("Chat image cleanup failed:",error.message);
 }
 function getLocallyReadMessageIds(){
  try{
-  const parsed=JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]");
+  const parsed=JSON.parse(safeLocalGet("ryadom_read_messages_v1")||"[]");
   return new Set((Array.isArray(parsed)?parsed:[]).filter(id=>typeof id==="string"||typeof id==="number").map(String).slice(-2000));
  }catch(error){console.warn("Local read receipts could not be restored:",error);return new Set()}
 }
 function saveLocallyReadMessageIds(ids){
- try{localStorage.setItem("ryadom_read_messages_v1",JSON.stringify([...ids].slice(-2000)))}
+ safeLocalSet("ryadom_read_messages_v1",JSON.stringify([...ids].slice(-2000)))
  catch(error){console.warn("Local read receipts could not be saved:",error)}
 }
 async function loadChatData(){
@@ -638,11 +661,11 @@ async function loadChatData(){
  profileRows.forEach(p=>{let local=users.find(x=>x.id===p.id);if(local)local.name=p.display_name||local.name;else users.push({id:p.id,name:p.display_name||"Пользователь",email:"",phone:"",avatar:""})});
  const readMessageIds=getLocallyReadMessageIds();
  messages=await Promise.all(rows.map(async m=>{
-  const c=chatConversations.find(x=>x.id===m.conversation_id),deleted=Boolean(m.deleted_at),parsed=deleted?{text:"",imageUrl:"",audioUrl:"",storagePath:"",isAudio:false}:parseChatMessageBody(m.body);
+  const c=chatConversations.find(x=>x.id===m.conversation_id),deleted=Boolean(m.deleted_at),parsed=deleted?{text:"",imageUrl:"",audioUrl:"",storagePath:"",isAudio:false}:parseChatMessageBody(m.body,m.sender_id,m.conversation_id);
   let imageUrl=parsed.imageUrl,audioUrl=parsed.audioUrl;
   if(parsed.storagePath){
    try{
-    const {data,error}=await supabaseClient.storage.from("chat-media").createSignedUrl(parsed.storagePath,3600);
+    const {data,error}=await supabaseClient.storage.from(parsed.storageBucket||"chat-media").createSignedUrl(parsed.storagePath,3600);
     if(error)throw error;
     if(parsed.isAudio)audioUrl=data.signedUrl;else imageUrl=data.signedUrl;
    }catch(error){console.warn("Private chat media unavailable:",error.message)}
@@ -1936,8 +1959,8 @@ $("settingsOpenSecurity").onclick=()=>{openSettingsSection("SecurityGroup");load
 $("settingsOpenAbout").onclick=()=>openSettingsSection("AboutGroup");
 $("settingsOpenNotifications").onclick=()=>{loadNotificationPreferences();openSettingsSection("NotificationsGroup")};
 function notificationPreferencesKey(){const u=currentUser();return "ryadom_notification_preferences_v1:"+String(u?.id||"guest")}
-function getNotificationPreferences(){try{return {sound:Boolean(JSON.parse(localStorage.getItem(notificationPreferencesKey())||"{}").sound)}}catch{return {sound:false}}}
-function saveNotificationPreferences(prefs){localStorage.setItem(notificationPreferencesKey(),JSON.stringify(prefs))}
+function getNotificationPreferences(){try{return {sound:Boolean(JSON.parse(safeLocalGet(notificationPreferencesKey())||"{}").sound)}}catch{return {sound:false}}}
+function saveNotificationPreferences(prefs){safeLocalSet(notificationPreferencesKey(),JSON.stringify(prefs))}
 function loadNotificationPreferences(){$("notificationSoundEnabled").checked=getNotificationPreferences().sound;refreshPushStatus().catch(e=>console.warn("Push status:",e))}
 function playIncomingMessageSound(){
  try{
@@ -2142,7 +2165,7 @@ if(listingId){
 }
 async function initializeSupabaseAuth(){
  // Сохраняем открытый раздел: мобильный браузер может перезагрузить вкладку при повороте.
- const savedPage=new URLSearchParams(location.search).get("openMessages")==="1"?"messages":(sessionStorage.getItem("ryadom_last_page")||"home");
+ const savedPage=new URLSearchParams(location.search).get("openMessages")==="1"?"messages":(safeSessionGet("ryadom_last_page")||"home");
  const isMobileDevice=window.matchMedia("(hover: none) and (pointer: coarse)").matches;
  let listingRestoredEarly=false;
  document.documentElement.classList.remove("restore-account-page");
