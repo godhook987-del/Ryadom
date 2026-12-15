@@ -69,7 +69,9 @@ function currentUser(){
  return profile;
 }
 function syncAuthUser(user){
- authUser=user||null;
+ const nextAuthUser=user||null;
+ if(authUser?.id&&authUser.id!==nextAuthUser?.id){messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;}
+ authUser=nextAuthUser;
  session=authUser?.id||"";
  const notificationAction=$("openNotifications");
  if(notificationAction)notificationAction.classList.toggle("hidden",!authUser);
@@ -87,11 +89,11 @@ function syncAuthUser(user){
   if(profile){profile.email=authUser.email||profile.email;profile.name=authUser.user_metadata?.display_name||profile.name||authUser.email?.split("@")[0]||"Пользователь";profile.phone=authUser.user_metadata?.phone||profile.phone||"";profile.about=authUser.user_metadata?.about||profile.about||"";delete profile.password;}
   else users.push({id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:authUser.user_metadata?.phone||"",about:authUser.user_metadata?.about||"",avatar:""});
  }else{
-  // Private chat/profile data must not remain in a shared browser after logout.
-  messages=[];
-  chatConversations=[];
+  // Private account data must not remain in a shared browser after logout.
+  messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;
   users=users.map(u=>({id:u.id,name:u.name||"Пользователь"}));
   safeLocalRemove(SESSION_KEY);
+  updateMessageCount();updateNotificationCount();
  }
  // Remove passwords left by the former local-only demo login.
  users.forEach(u=>{if(Object.prototype.hasOwnProperty.call(u,"password"))delete u.password;});
