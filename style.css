@@ -4476,3 +4476,10 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 .settings-phone-public span{display:grid;gap:4px}
 .settings-phone-public b{font-size:14px;font-weight:600}
 .settings-phone-public small{font-size:12px;line-height:1.45;color:var(--muted,#667085)}
+
+
+/* Финальная компактная высота верхней панели на ПК */
+@media(min-width:701px){
+ body{padding-top:64px!important}
+ body>.topbar{height:64px!important;min-height:64px!important}
+}
