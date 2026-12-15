@@ -49,7 +49,8 @@ const context = {
   save: () => {}
 };
 vm.runInNewContext(syncSource + '\nsyncAuthUser({id:"new-account",email:"new@example.test",user_metadata:{display_name:"New user",phone:"+79990000000",about:"new bio"}});', context);
-assert.deepEqual(context.listings.map(item=>item.id), ["public-one"], "Unpublished listings from the previous account must be cleared.");
+assert.equal(context.listings.length, 1, "Unpublished listings from the previous account must be cleared.");
+assert.equal(context.listings[0].id, "public-one");
 assert.equal(context.messages.length, 0, "Private messages must be cleared when accounts change.");
 assert.equal(context.chatConversations.length, 0, "Private conversations must be cleared when accounts change.");
 const oldProfile = context.users.find(user=>user.id==="previous-account");
@@ -59,3 +60,26 @@ assert.equal(oldProfile.about, undefined, "Previous account private profile cach
 assert.equal(context.session, "new-account");
 assert.equal(stored.get("session"), "new-account", "The active account id must be persisted for next-load cache isolation.");
 console.log("Auth cache isolation tests passed");
+
+const initialContext = {
+  authUser: null,
+  session: "",
+  users: [],
+  listings: [{id:"pending-cache",ownerId:"unknown-old-user",status:"pending_review"},{id:"public-cache",status:"published"}],
+  messages: [],
+  chatConversations: [],
+  notifications: [],
+  activeChat: null,
+  hiddenConversationIds: new Set(),
+  chatDataLoaded: false,
+  STORAGE_KEY: "listings",
+  SESSION_KEY: "session",
+  $: () => null,
+  safeLocalSet: () => {},
+  safeLocalRemove: () => {},
+  safeSessionSet: () => {},
+  save: () => {}
+};
+vm.runInNewContext(syncSource + '\nsyncAuthUser({id:"first-account",email:"first@example.test",user_metadata:{}});', initialContext);
+assert.equal(initialContext.listings.length, 1, "A first authenticated session must not reuse cached unpublished listings when no prior account id is known.");
+assert.equal(initialContext.listings[0].id, "public-cache");
