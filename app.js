@@ -1937,7 +1937,7 @@ $("confirmAccountDeletion").onclick=async()=>{
   const date=new Date(data.scheduled_for).toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
   await supabaseClient.auth.signOut({scope:"local"});
   syncAuthUser(null);
-  alert("Удаление профиля запланировано на "+date+". Все данные сохраняются ещё 30 дней. Чтобы восстановить профиль, просто войдите в аккаунт до этой даты.");
+  const sessionNotice=data.sessions_revoked===false?" Не удалось отозвать сеансы на других устройствах — выйдите из аккаунта там вручную.":" Сеансы обновления на других устройствах отозваны; действующие токены завершатся по истечении срока.";alert("Удаление профиля запланировано на "+date+". Все данные сохраняются ещё 30 дней. Чтобы восстановить профиль, просто войдите в аккаунт до этой даты."+sessionNotice);
   location.reload();
  }catch(err){
   console.error("Account deletion scheduling failed:",err);
