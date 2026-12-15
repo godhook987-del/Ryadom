@@ -4310,3 +4310,7 @@ button:focus-visible,a:focus-visible{
 .settings-page button{
   font-weight:600;
 }
+
+
+/* Единый шрифт для всех элементов интерфейса сайта */
+html,body,body *{font-family:'Golos Text',sans-serif!important}
