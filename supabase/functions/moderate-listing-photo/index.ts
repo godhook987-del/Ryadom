@@ -1,0 +1,136 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const allowedOrigins = new Set([
+  "https://godhook987-del.github.io",
+  "https://ryadom-site.godhook987.workers.dev",
+  "https://ryadom.deploya.ru"
+]);
+
+function corsHeaders(origin: string) {
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Vary": "Origin"
+  };
+}
+function json(data: unknown, status = 200, origin = "null") {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders(origin), "Content-Type": "application/json" }
+  });
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin") || "";
+  if (req.method === "OPTIONS") {
+    if (!allowedOrigins.has(origin)) return new Response("Forbidden", { status: 403 });
+    return new Response("ok", { headers: corsHeaders(origin) });
+  }
+  if (req.method !== "POST") return json({ error: "Используйте POST" }, 405);
+  if (!allowedOrigins.has(origin)) return json({ error: "Источник запроса не разрешён" }, 403);
+
+  try {
+    const authHeader = req.headers.get("Authorization") || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!token) return json({ error: "Требуется вход в аккаунт" }, 401);
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const aiSecret = Deno.env.get("RYADOM_AI_SECRET");
+    if (!supabaseUrl || !anonKey || !serviceKey || !aiSecret) {
+      console.error("Required server environment variable is missing");
+      return json({ error: "Серверная настройка не завершена" }, 503);
+    }
+
+    const userClient = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: authHeader } }
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser(token);
+    const user = userData?.user;
+    if (userError || !user) return json({ error: "Сессия недействительна" }, 401);
+
+    const body = await req.json();
+    const imageUrl = typeof body?.imageUrl === "string" ? body.imageUrl : "";
+    const listingId = typeof body?.listingId === "string" ? body.listingId : "";
+    if (!imageUrl || !listingId) return json({ error: "Не хватает данных фотографии" }, 400);
+
+    let image: URL;
+    try { image = new URL(imageUrl); }
+    catch { return json({ error: "Некорректная ссылка фотографии" }, 400); }
+    if (image.protocol !== "https:" || image.hostname !== "hdxnuoogaoyzijgnbzql.supabase.co") {
+      return json({ error: "Адрес фотографии не разрешён" }, 403);
+    }
+
+    const admin = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+    const { data: listing, error: listingError } = await admin
+      .from("listings").select("id, owner_id, photo_url, status")
+      .eq("id", listingId).maybeSingle();
+    if (listingError || !listing || listing.photo_url !== imageUrl) {
+      return json({ error: "Объявление или фотография не найдены" }, 404);
+    }
+
+    const expectedPrefix = `/storage/v1/object/public/listing-photos/${listing.owner_id}/${listingId}/`;
+    if (!image.pathname.startsWith(expectedPrefix)) {
+      return json({ error: "Фотография не принадлежит этому объявлению" }, 403);
+    }
+
+    if (user.id !== listing.owner_id) {
+      const { data: moderator, error: moderatorError } = await userClient.rpc("is_current_user_moderator");
+      if (moderatorError || moderator !== true) {
+        return json({ error: "Повторная проверка доступна только владельцу объявления или модератору" }, 403);
+      }
+      if (listing.status !== "pending_review") {
+        return json({ error: "Модератор может повторно проверять только объявления на проверке" }, 403);
+      }
+    }
+
+    const workerResponse = await fetch("https://ryadom-ai.godhook987.workers.dev/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${aiSecret}` },
+      body: JSON.stringify({ imageUrl })
+    });
+    const raw = await workerResponse.text();
+    let workerData: unknown;
+    try { workerData = JSON.parse(raw); } catch { workerData = { raw: raw.slice(0, 3000) }; }
+    if (!workerResponse.ok) {
+      console.error("AI worker failure:", workerResponse.status, JSON.stringify(workerData).slice(0, 3000));
+      return json({ error: "AI-сервер не смог проверить фотографию", details: workerData }, 502);
+    }
+    if (!workerData || typeof workerData !== "object" || Array.isArray(workerData)) {
+      console.error("AI worker returned a non-object response");
+      return json({ error: "AI-сервер вернул некорректный результат" }, 502);
+    }
+
+    // Не сохраняем формальный успех без фактического результата анализа.
+    const analysis = (workerData as Record<string, unknown>).result;
+    if ((workerData as Record<string, unknown>).success !== true ||
+        !analysis || typeof analysis !== "object" || Array.isArray(analysis) ||
+        Object.keys(analysis as Record<string, unknown>).length === 0) {
+      console.error("AI worker returned an empty or unsuccessful analysis:", JSON.stringify(workerData).slice(0, 1500));
+      return json({
+        error: "AI-сервер не вернул содержательный результат анализа",
+        details: "Проверка не сохранена. Повторите позже или передайте фотографию на ручную модерацию."
+      }, 502);
+    }
+
+    const { error: saveError } = await admin.from("listing_photo_ai_results").upsert({
+      listing_id: listingId,
+      result: workerData,
+      checked_at: new Date().toISOString()
+    }, { onConflict: "listing_id" });
+    if (saveError) {
+      console.error("Saving AI result failed:", saveError.message);
+      return json({ error: "Проверка выполнена, но результат не удалось сохранить" }, 500);
+    }
+
+    return json({ success: true, analysis: workerData });
+  } catch (error) {
+    console.error("Photo moderation failed:", error instanceof Error ? error.message : String(error));
+    return json({ error: "Ошибка проверки фотографии" }, 500);
+  }
+});
