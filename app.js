@@ -1961,6 +1961,8 @@ $("settingsPersonalForm").onsubmit=async e=>{
  if(!u||!authUser){error.textContent="Сначала войдите в аккаунт.";return}
  const name=$("settingsDisplayName").value.trim(),phone=$("settingsPhone").value.trim(),about=$("settingsAbout").value.trim(),phonePublic=$("settingsPhonePublic").checked;
  if(!name){error.textContent="Укажите имя.";return}
+ const phoneDigits=phone.replace(/\D/g,"");
+ if(phonePublic&&(!phone||phoneDigits.length<7||phoneDigits.length>15)){error.textContent="Укажи корректный номер телефона, прежде чем разрешать его показ.";return}
  button.disabled=true;button.textContent="Сохраняем…";error.textContent="";
  try{
   const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser.user_metadata||{}),display_name:name,phone,phone_public:phonePublic,about}});
