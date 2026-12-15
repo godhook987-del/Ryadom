@@ -3893,3 +3893,73 @@ button:focus-visible,a:focus-visible{
  .categories .category .category-icon{width:54px!important;height:54px!important;min-width:54px!important;flex-basis:54px!important;border-radius:16px!important}
  .categories .category .category-icon .category-art{width:37px!important;height:37px!important}
 }
+
+/* Category tiles: full-size uncropped icons + visible Chuvash-inspired diamond weave */
+.categories .category .category-icon{
+  position:relative!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 62px!important;
+  width:62px!important;
+  height:62px!important;
+  min-width:62px!important;
+  padding:0!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+  border-radius:17px!important;
+  background:linear-gradient(145deg,#0C8C85 0%,#066D68 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.23),0 3px 8px rgba(5,74,70,.15)!important;
+}
+.categories .category .category-icon .category-art{
+  position:relative!important;
+  z-index:2!important;
+  display:block!important;
+  flex:none!important;
+  width:36px!important;
+  height:36px!important;
+  max-width:none!important;
+  max-height:none!important;
+  margin-left:-9px!important;
+  overflow:visible!important;
+  object-fit:contain!important;
+  color:#fff!important;
+  filter:none!important;
+}
+.categories .category .category-icon::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  z-index:1!important;
+  top:0!important;
+  right:0!important;
+  bottom:0!important;
+  width:25px!important;
+  border:0!important;
+  border-radius:0!important;
+  background-color:rgba(4,91,86,.12)!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 56'%3E%3Cg fill='none' stroke='%23F2DCA8' stroke-width='1.35'%3E%3Cpath d='M12 1 21 10 12 19 3 10Z M12 19 21 28 12 37 3 28Z M12 37 21 46 12 55 3 46Z'/%3E%3Cpath d='M12 10 17 15 12 20 7 15Z M12 28 17 33 12 38 7 33Z'/%3E%3C/g%3E%3C/svg%3E")!important;
+  background-size:22px 52px!important;
+  background-position:center!important;
+  background-repeat:no-repeat!important;
+  opacity:.88!important;
+  pointer-events:none!important;
+}
+.categories .category .category-icon::before{content:none!important;display:none!important}
+.categories .category.active .category-icon{
+  background:linear-gradient(145deg,#0A817B 0%,#055E5A 100%)!important;
+}
+.categories .category{min-height:86px!important}
+@media(max-width:700px){
+ .categories .category .category-icon{
+  flex-basis:60px!important;width:60px!important;height:60px!important;min-width:60px!important;
+  border-radius:16px!important
+ }
+ .categories .category .category-icon .category-art{
+  width:35px!important;height:35px!important;margin-left:-9px!important
+ }
+ .categories .category .category-icon::after{
+  width:24px!important;background-size:21px 50px!important
+ }
+ .categories .category{min-height:84px!important}
+}
