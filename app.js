@@ -5,7 +5,7 @@ const SESSION_KEY = "ryadom_session_v1";
 const MESSAGES_KEY = "ryadom_messages_v1";
 function safeLocalGet(key){try{return localStorage.getItem(key)}catch(error){console.warn("Local storage read unavailable:",error);return null}}
 function safeLocalSet(key,value){try{localStorage.setItem(key,value);return true}catch(error){console.warn("Local storage write unavailable:",error);return false}}
-function safeLocalRemove(key){try{safeLocalRemove(key);return true}catch(error){console.warn("Local storage removal unavailable:",error);return false}}
+function safeLocalRemove(key){try{localStorage.removeItem(key);return true}catch(error){console.warn("Local storage removal unavailable:",error);return false}}
 function safeSessionGet(key){try{return sessionStorage.getItem(key)}catch(error){console.warn("Session storage read unavailable:",error);return null}}
 function safeSessionSet(key,value){try{sessionStorage.setItem(key,value);return true}catch(error){console.warn("Session storage write unavailable:",error);return false}}
 // Supabase Auth: public project URL and publishable browser key.
