@@ -4225,3 +4225,23 @@ button:focus-visible,a:focus-visible{
   width:44px!important;height:44px!important;
  }
 }
+
+/* 2026-12-15 services icon alignment and full artwork */
+.categories .category[data-category="Услуги"]{gap:9px!important}
+.categories .category[data-category="Услуги"] .category-icon{
+  flex:0 0 52px!important;width:52px!important;min-width:52px!important;height:56px!important;
+  margin:0!important;padding:0!important;transform:none!important;overflow:visible!important;
+}
+.categories .category[data-category="Услуги"] .category-icon .category-art{
+  width:48px!important;height:48px!important;max-width:none!important;max-height:none!important;
+  object-fit:contain!important;object-position:center!important;overflow:visible!important;
+}
+.categories .category[data-category="Услуги"]>span:not(.category-icon):not(.category-chevron){margin:0!important}
+.categories .category[data-category="Услуги"] .category-chevron{display:none!important}
+@media(max-width:700px){
+ .categories .category[data-category="Услуги"] .category-icon{
+  flex:0 0 48px!important;width:48px!important;min-width:48px!important;height:54px!important;
+  margin:0!important;transform:none!important;
+ }
+ .categories .category[data-category="Услуги"] .category-icon .category-art{width:46px!important;height:46px!important}
+}
