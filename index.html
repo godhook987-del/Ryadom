@@ -156,6 +156,7 @@
         <div class="settings-group">
           <h2>Изменить пароль</h2>
           <form id="settingsPasswordForm" class="settings-password-form">
+            <label>Текущий пароль<input id="settingsCurrentPassword" type="password" autocomplete="current-password" placeholder="Введите текущий пароль" required></label>
             <label>Новый пароль<input id="settingsNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Не менее 8 символов" required></label>
             <label>Повторите новый пароль<input id="settingsRepeatPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Повторите пароль" required></label>
             <p class="form-error" id="settingsPasswordError" role="status"></p>
@@ -182,7 +183,7 @@
         </div>
         <div class="settings-group">
           <h2>Push-уведомления</h2>
-          <p class="muted">Получайте уведомления о новых сообщениях на этом устройстве, даже когда сайт закрыт. Настройка выполняется отдельно для каждого браузера.</p>
+          <p class="muted">Получайте уведомления о новых сообщениях на этом устройстве, даже когда сайт закрыт. Настройка отдельная для каждого браузера; при выходе из аккаунта push отключается на этом устройстве для защиты личных уведомлений.</p>
           <button id="enablePushNotifications" class="primary full" type="button">Разрешить уведомления браузера</button>
           <p id="pushNotificationStatus" class="muted" role="status" aria-live="polite"></p>
         </div>
@@ -297,7 +298,7 @@
       </div>
     </div>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=auth-password-hints-20261216"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="app.js?v=push-delete-final-20261216"></script>
 </body>
 </html>

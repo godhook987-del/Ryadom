@@ -3,6 +3,11 @@ const FAVORITES_KEY = "ryadom_favorites_v1";
 const USERS_KEY = "ryadom_users_v1";
 const SESSION_KEY = "ryadom_session_v1";
 const MESSAGES_KEY = "ryadom_messages_v1";
+function safeLocalGet(key){try{return localStorage.getItem(key)}catch(error){console.warn("Local storage read unavailable:",error);return null}}
+function safeLocalSet(key,value){try{localStorage.setItem(key,value);return true}catch(error){console.warn("Local storage write unavailable:",error);return false}}
+function safeLocalRemove(key){try{localStorage.removeItem(key);return true}catch(error){console.warn("Local storage removal unavailable:",error);return false}}
+function safeSessionGet(key){try{return sessionStorage.getItem(key)}catch(error){console.warn("Session storage read unavailable:",error);return null}}
+function safeSessionSet(key,value){try{sessionStorage.setItem(key,value);return true}catch(error){console.warn("Session storage write unavailable:",error);return false}}
 // Supabase Auth: public project URL and publishable browser key.
 const SUPABASE_URL = "https://hdxnuoogaoyzijgnbzql.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qFQEQxydh75UkFyy_ae0Gg_rwq2FKEO";
@@ -14,10 +19,11 @@ let authUser = null;
 let isModerator = false;
 // Не показываем вымышленные примеры как реальные объявления, если база недоступна.
 const starterListings = [];
-let listings=loadJSON(STORAGE_KEY,starterListings).filter(item=>!/^demo[123]$/.test(String(item?.id||""))), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
-let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
+let listings=loadJSON(STORAGE_KEY,starterListings).filter(item=>!/^demo[123]$/.test(String(item?.id||""))), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=[];
+safeLocalRemove(MESSAGES_KEY);
+let session=safeLocalGet(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null, messageSearchQuery="", messageReadFilter="all";
-let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
+let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, chatRefreshPending=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
 let chatDataLoaded=false, chatRenderAbortController=null;
 function stopChatRenderListeners(){if(chatRenderAbortController){chatRenderAbortController.abort();chatRenderAbortController=null}}
 let notifications=[], notificationRealtimeChannel=null;
@@ -39,19 +45,17 @@ async function loadListingsFromSupabase(){
    listings.forEach(item=>{const row=aiMap.get(String(item.id));if(row)item.photoModerationResult={result:row.result,checkedAt:row.checked_at};});
   }
  }
- try{localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));}catch(e){}
+ safeLocalSet(STORAGE_KEY,JSON.stringify(listings));
  render();
 }
 
 listings=listings.map(normalizeListing);
 const $=id=>document.getElementById(id), listingsEl=$("listings");
-function loadJSON(key,fallback){try{const x=JSON.parse(localStorage.getItem(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
+function loadJSON(key,fallback){try{const x=JSON.parse(safeLocalGet(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
 function save(){
- const entries=[[STORAGE_KEY,listings],[FAVORITES_KEY,favorites],[USERS_KEY,users],[MESSAGES_KEY,messages]];
- entries.forEach(([key,value])=>{
-  try{localStorage.setItem(key,JSON.stringify(value))}
-  catch(error){console.warn("Local cache write failed for "+key+":",error)}
- });
+ safeLocalSet(STORAGE_KEY,JSON.stringify(listings));
+ safeLocalSet(FAVORITES_KEY,JSON.stringify(favorites));
+ safeLocalSet(USERS_KEY,JSON.stringify(users.map(user=>({id:user.id,name:user.name||"Пользователь",avatar:user.avatar||""}))));
 }
 async function refreshModeratorAccess(){
  if(!authUser){isModerator=false;return false;}
@@ -75,8 +79,20 @@ function currentUser(){
  return profile;
 }
 function syncAuthUser(user){
- authUser=user||null;
+ const nextAuthUser=user||null;
+ if(!authUser&&nextAuthUser){listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));}
+ const previousUserId=authUser?.id||session||"";
+ if(previousUserId&&previousUserId!==nextAuthUser?.id){
+  void unsubscribeLocalPushSubscription();
+  messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;
+  safeLocalRemove("ryadom_read_messages_v1");safeSessionSet("ryadom_last_page","home");
+  users=users.map(u=>({id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""}));
+  listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));
+ }
+ authUser=nextAuthUser;
+ if(authUser)users=users.map(u=>u.id===authUser.id?u:{id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""});
  session=authUser?.id||"";
+ if(session)safeLocalSet(SESSION_KEY,session);else safeLocalRemove(SESSION_KEY);
  const notificationAction=$("openNotifications");
  if(notificationAction)notificationAction.classList.toggle("hidden",!authUser);
  const mobileNotificationAction=$("navNotifications");
@@ -94,10 +110,11 @@ function syncAuthUser(user){
   else users.push({id:authUser.id,name:authUser.user_metadata?.display_name||authUser.email?.split("@")[0]||"Пользователь",email:authUser.email||"",phone:authUser.user_metadata?.phone||"",about:authUser.user_metadata?.about||"",avatar:""});
  }else{
   // Private chat/profile data must not remain in a shared browser after logout.
-  messages=[];
-  chatConversations=[];
-  users=users.map(u=>({id:u.id,name:u.name||"Пользователь"}));
-  try{localStorage.removeItem(SESSION_KEY)}catch(e){}
+  messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;
+  safeLocalRemove("ryadom_read_messages_v1");safeSessionSet("ryadom_last_page","home");
+  users=users.map(u=>({id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""}));
+  listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));
+  safeLocalRemove(SESSION_KEY);
  }
  // Remove passwords left by the former local-only demo login.
  users.forEach(u=>{if(Object.prototype.hasOwnProperty.call(u,"password"))delete u.password;});
@@ -160,6 +177,7 @@ async function removeListingPhoto(path){
  const {error}=await supabaseClient.storage.from("listing-photos").remove([path]);
  if(error)console.warn("Old listing photo could not be removed:",error.message);
 }
+function passwordPolicyError(value){const password=String(value||"");if(password.length<8)return "Пароль должен содержать не менее 8 символов.";if(!/[a-z]/.test(password))return "Добавь хотя бы одну строчную латинскую букву (a–z).";if(!/[A-Z]/.test(password))return "Добавь хотя бы одну заглавную латинскую букву (A–Z).";if(!/[0-9]/.test(password))return "Добавь хотя бы одну цифру (0–9).";return ""}
 function money(v){return Number(v).toLocaleString("ru-RU")+" ₽"}
 function escapeHtml(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 const CHUVASHIA_CITIES=["Алатырь","Канаш","Козловка","Мариинский Посад","Новочебоксарск","Цивильск","Чебоксары","Шумерля","Ядрин"];
@@ -412,8 +430,6 @@ function showDetails(item){
  if(mapToggle&&mapPanel){
   const setMapOpen=open=>{mapPanel.classList.toggle("hidden",!open);mapToggle.setAttribute("aria-expanded",String(open));mapToggle.querySelector("span").textContent=open?"⌃":"⌄";};
   mapToggle.addEventListener("click",()=>setMapOpen(mapPanel.classList.contains("hidden")));
-  const locationCard=mapToggle.closest(".listing-location-card");
-  if(locationCard&&window.matchMedia&&window.matchMedia("(hover: hover) and (pointer: fine)").matches){locationCard.addEventListener("mouseenter",()=>setMapOpen(true));locationCard.addEventListener("mouseleave",()=>setMapOpen(false));}
  }
  $("detailFavorite").onclick=()=>{toggleFavorite(item.id);$("detailFavorite").textContent=favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"};
  const sellerProfileButton=$("openSellerProfile");
@@ -557,20 +573,30 @@ async function ensureChatProfile(){
 }
 const CHAT_IMAGE_PREFIX="[[RYADOM_CHAT_IMAGE]]";
 const CHAT_AUDIO_PREFIX="[[RYADOM_CHAT_AUDIO]]";
-function parseChatMessageBody(body=""){
+function parseChatMessageBody(body="",expectedSenderId="",expectedConversationId=""){
  const value=String(body);
- if(!value.startsWith(CHAT_IMAGE_PREFIX)&&!value.startsWith(CHAT_AUDIO_PREFIX))return {text:value,imageUrl:"",audioUrl:"",storagePath:"",isAudio:false};
+ if(!value.startsWith(CHAT_IMAGE_PREFIX)&&!value.startsWith(CHAT_AUDIO_PREFIX))return {text:value,imageUrl:"",audioUrl:"",storagePath:"",storageBucket:"",isAudio:false};
  const isAudio=value.startsWith(CHAT_AUDIO_PREFIX),prefix=isAudio?CHAT_AUDIO_PREFIX:CHAT_IMAGE_PREFIX;
  try{
   const payload=JSON.parse(value.slice(prefix.length));
-  if(typeof payload.path==="string"&&payload.path.length<600&&payload.path.split("/").length===4&&payload.path.split("/")[1]==="chat"){
-   return {text:String(payload.caption||""),imageUrl:"",audioUrl:"",storagePath:payload.path,isAudio};
+  if(typeof payload.path==="string"&&payload.path.length<600){
+   const parts=payload.path.split("/");
+   const validFile=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|webm|ogg|m4a|mp3)$/i.test(parts[3]||"");
+   if(parts.length===4&&parts[0]===String(expectedSenderId)&&parts[1]==="chat"&&parts[2]===String(expectedConversationId)&&validFile){
+    return {text:String(payload.caption||""),imageUrl:"",audioUrl:"",storagePath:payload.path,storageBucket:"chat-media",isAudio};
+   }
+   return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",storageBucket:"",isAudio};
   }
   const url=new URL(payload.url);
   const allowedPrefix=SUPABASE_URL+"/storage/v1/object/public/listing-photos/";
-  if(!url.href.startsWith(allowedPrefix))return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio};
-  return {text:String(payload.caption||""),imageUrl:isAudio?"":url.href,audioUrl:isAudio?url.href:"",storagePath:"",isAudio};
- }catch(e){return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio}}
+  if(!url.href.startsWith(allowedPrefix))return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",storageBucket:"",isAudio};
+  const marker=new URL(allowedPrefix).pathname;
+  const legacyPath=decodeURIComponent(url.pathname.slice(marker.length));
+  const parts=legacyPath.split("/");
+  const validLegacyFile=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|webm|ogg|m4a|mp3)$/i.test(parts[3]||"");
+  const validLegacyPath=parts.length===4&&parts[0]===String(expectedSenderId)&&parts[1]==="chat"&&parts[2]===String(expectedConversationId)&&validLegacyFile;
+  return {text:String(payload.caption||""),imageUrl:isAudio?"":url.href,audioUrl:isAudio?url.href:"",storagePath:validLegacyPath?legacyPath:"",storageBucket:validLegacyPath?"listing-photos":"",isAudio};
+ }catch(e){return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",storageBucket:"",isAudio}}
 }
 async function uploadChatImage(file,userId,conversationId){
  if(!file||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Прикрепить можно JPG, PNG или WebP.");
@@ -593,21 +619,22 @@ async function uploadChatAudio(blob,userId,conversationId){
  if(error)throw error;
  return {path:data.path};
 }
-async function removeChatImage(path){
+async function removeChatImage(path,bucketName="chat-media"){
  if(!path)return;
- const {error}=await supabaseClient.storage.from("chat-media").remove([path]);
+ const bucket=["chat-media","listing-photos"].includes(bucketName)?bucketName:"chat-media";
+ const {error}=await supabaseClient.storage.from(bucket).remove([path]);
  if(error)console.warn("Chat image cleanup failed:",error.message);
 }
 function getLocallyReadMessageIds(){
  try{
-  const parsed=JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]");
+  const parsed=JSON.parse(safeLocalGet("ryadom_read_messages_v1")||"[]");
   return new Set((Array.isArray(parsed)?parsed:[]).filter(id=>typeof id==="string"||typeof id==="number").map(String).slice(-2000));
  }catch(error){console.warn("Local read receipts could not be restored:",error);return new Set()}
 }
 function saveLocallyReadMessageIds(ids){
- try{localStorage.setItem("ryadom_read_messages_v1",JSON.stringify([...ids].slice(-2000)))}
- catch(error){console.warn("Local read receipts could not be saved:",error)}
+ safeLocalSet("ryadom_read_messages_v1",JSON.stringify([...ids].slice(-2000)));
 }
+
 async function loadChatData(){
  const u=currentUser();if(!u)return;
  const previousMessageIds=new Set(messages.map(m=>String(m.id)));
@@ -638,16 +665,16 @@ async function loadChatData(){
  profileRows.forEach(p=>{let local=users.find(x=>x.id===p.id);if(local)local.name=p.display_name||local.name;else users.push({id:p.id,name:p.display_name||"Пользователь",email:"",phone:"",avatar:""})});
  const readMessageIds=getLocallyReadMessageIds();
  messages=await Promise.all(rows.map(async m=>{
-  const c=chatConversations.find(x=>x.id===m.conversation_id),deleted=Boolean(m.deleted_at),parsed=deleted?{text:"",imageUrl:"",audioUrl:"",storagePath:"",isAudio:false}:parseChatMessageBody(m.body);
+  const c=chatConversations.find(x=>x.id===m.conversation_id),deleted=Boolean(m.deleted_at),parsed=deleted?{text:"",imageUrl:"",audioUrl:"",storagePath:"",isAudio:false}:parseChatMessageBody(m.body,m.sender_id,m.conversation_id);
   let imageUrl=parsed.imageUrl,audioUrl=parsed.audioUrl;
   if(parsed.storagePath){
    try{
-    const {data,error}=await supabaseClient.storage.from("chat-media").createSignedUrl(parsed.storagePath,3600);
+    const {data,error}=await supabaseClient.storage.from(parsed.storageBucket||"chat-media").createSignedUrl(parsed.storagePath,3600);
     if(error)throw error;
     if(parsed.isAudio)audioUrl=data.signedUrl;else imageUrl=data.signedUrl;
    }catch(error){console.warn("Private chat media unavailable:",error.message)}
   }
-  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:parsed.text,imageUrl,audioUrl,createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),deletedAt:m.deleted_at||null,deletedBy:m.deleted_by||null,chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
+  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:parsed.text,imageUrl,audioUrl,storagePath:parsed.storagePath||"",storageBucket:parsed.storageBucket||"chat-media",createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),deletedAt:m.deleted_at||null,deletedBy:m.deleted_by||null,chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
  }));
  if(hadLoadedChatData&&getNotificationPreferences().sound){
   const hasNewIncoming=rows.some(m=>m.sender_id!==u.id&&!previousMessageIds.has(String(m.id))&&!m.deleted_at);
@@ -656,15 +683,39 @@ async function loadChatData(){
  chatDataLoaded=true;
  updateMessageCount();
 }
+async function refreshChatFromRealtime(){
+ if(chatRefreshBusy){chatRefreshPending=true;return}
+ chatRefreshBusy=true;
+ try{
+  do{
+   chatRefreshPending=false;
+   await loadChatData();
+   if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage();
+  }while(chatRefreshPending);
+ }catch(e){console.error("Chat realtime refresh failed:",e)}
+ finally{
+  chatRefreshBusy=false;
+  if(chatRefreshPending)void refreshChatFromRealtime();
+ }
+}
 function subscribeChatRealtime(){
  if(chatRealtimeChannel){supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null}
  if(!authUser)return;
+ chatRefreshPending=false;
  chatRealtimeChannel=supabaseClient.channel("ryadom-chat-"+authUser.id)
-  .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async()=>{if(chatRefreshBusy)return;chatRefreshBusy=true;try{await loadChatData();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}catch(e){console.error("Chat refresh failed:",e)}finally{chatRefreshBusy=false}})
-  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},async()=>{if(chatRefreshBusy)return;chatRefreshBusy=true;try{await loadChatData();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}catch(e){console.error("Chat update refresh failed:",e)}finally{chatRefreshBusy=false}})
-  .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},payload=>{const id=payload.old?.id;if(!id)return;messages=messages.filter(m=>String(m.id)!==String(id));updateMessageCount();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()})
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"conversations"},()=>{void refreshChatFromRealtime()})
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"conversations"},()=>{void refreshChatFromRealtime()})
+  .on("postgres_changes",{event:"DELETE",schema:"public",table:"conversations"},()=>{void refreshChatFromRealtime()})
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},()=>{void refreshChatFromRealtime()})
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},()=>{void refreshChatFromRealtime()})
+  .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},payload=>{const id=payload.old?.id;if(id){messages=messages.filter(m=>String(m.id)!==String(id));updateMessageCount();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}void refreshChatFromRealtime()})
   .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Chat realtime channel error")});
 }
+function refreshOpenChatOnReturn(){
+ if(authUser&&!document.hidden&&!$("messagesPage").classList.contains("hidden"))void refreshChatFromRealtime();
+}
+window.addEventListener("focus",refreshOpenChatOnReturn);
+document.addEventListener("visibilitychange",refreshOpenChatOnReturn);
 function setMobileNavActive(name){
  document.querySelectorAll(".mobile-nav-item").forEach(b=>b.classList.remove("active"));
  const map={home:"navHome",messages:"navMessages",create:"navCreate",profile:"navProfile",settings:"navSettings",notifications:"navNotifications"};
@@ -672,7 +723,7 @@ function setMobileNavActive(name){
 }
 function showNotificationsPage(){
  stopChatRenderListeners();
- sessionStorage.setItem('ryadom_last_page','notifications');
+ safeSessionSet('ryadom_last_page','notifications');
  const u=currentUser();if(!u){openAccount();return}
  $("wrap").classList.add("subpage-hidden");
  $("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("messagesPage").classList.add("hidden");
@@ -762,7 +813,7 @@ $("settingsEmailChangeForm").onsubmit=async e=>{
 };
 function showSettingsPage(){
  stopChatRenderListeners();
- sessionStorage.setItem('ryadom_last_page','settings');
+ safeSessionSet('ryadom_last_page','settings');
  if(!currentUser()){
   $("settingsPage").classList.add("hidden");
   openAccount();
@@ -784,7 +835,7 @@ function showSettingsPage(){
  window.scrollTo({top:0,behavior:"instant"});
 }function showHomePage(){
  stopChatRenderListeners();
- sessionStorage.setItem('ryadom_last_page','home');
+ safeSessionSet('ryadom_last_page','home');
  $("wrap").classList.remove("subpage-hidden");
  $("wrap").classList.remove("subpage-hidden");
  $("settingsPage").classList.add("hidden");
@@ -979,7 +1030,7 @@ function renderMessagesPage(){
   });
   page.querySelectorAll("[data-delete-message]").forEach(btn=>btn.onclick=async()=>{
    const id=btn.dataset.deleteMessage;if(!confirm("Удалить это сообщение у всех участников?"))return;btn.disabled=true;
-   try{const {error}=await supabaseClient.rpc("delete_message_for_everyone",{p_message_id:id});if(error)throw error;await loadChatData();renderMessagesPage()}
+   try{const targetMessage=messages.find(message=>String(message.id)===String(id));const {error}=await supabaseClient.rpc("delete_message_for_everyone",{p_message_id:id});if(error)throw error;if(targetMessage?.storagePath)await removeChatImage(targetMessage.storagePath,targetMessage.storageBucket||"chat-media");await loadChatData();renderMessagesPage()}
    catch(error){
     console.error("Message delete failed:",{code:error?.code,message:error?.message,details:error?.details,hint:error?.hint});
     let message="Не удалось удалить сообщение у всех. Попробуй ещё раз.";
@@ -1198,7 +1249,7 @@ function renderConversation(c,u){
  const other=c.other||users.find(x=>x.id===otherId),listing=c.listing||listings.find(x=>String(x.id)===String(listingId));
  return `<div class="conversation-head"><button class="back-to-dialogs" id="backToDialogs">← Диалоги</button><button type="button" class="conversation-profile-link" aria-label="Открыть профиль пользователя"><span class="chat-avatar large">${escapeHtml((other?.name||"П").trim().charAt(0).toUpperCase())}</span><span class="conversation-profile-copy"><b>${escapeHtml(other?.name||"Пользователь")}</b><small>Открыть профиль</small></span></button></div><div class="conversation-listing">Объявление: <b>${escapeHtml(listing?.title||"Объявление удалено")}</b></div>${c.buyerId===u.id&&thread.some(m=>m.fromId===u.id&&!m.deletedAt)?'<div class="chat-review-entry"><button type="button" class="secondary full" id="openChatReview">★ Оставить отзыв о продавце</button><p class="small-note">Можно оценить продавца после общения.</p></div>':""}<div class="chat-thread" id="chatThreadPage">${thread.length?thread.map(m=>renderChatMessage(m,u)).join(""):`<p class="messages-empty">Начни переписку — напиши первое сообщение.</p>`}</div><form id="chatFormPage" class="chat-form"><div id="chatImagePreview" class="chat-image-preview hidden"></div><div class="chat-composer"><button type="button" class="chat-attach-button" id="chatAttachButton" aria-label="Прикрепить изображение" title="Прикрепить изображение"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1 12 20.5a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input id="chatImageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><input id="chatInputPage" maxlength="1000" placeholder="Напиши сообщение…" autocomplete="off"><button class="primary" type="submit">Отправить</button><button type="button" id="chatVoiceButton" aria-label="Записать голосовое сообщение" title="Записать голосовое сообщение"><svg id="chatVoiceIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"></path></svg></button><span id="chatVoiceStatus" class="chat-voice-status" role="status" aria-live="polite" hidden>Идёт запись</span></div></form><p class="small-note">Сообщения сохраняются в защищённой базе и доступны обоим участникам.</p>`;
 }
-async function openMessages(){sessionStorage.setItem('ryadom_last_page','messages');if(!currentUser()){openAccount();return}$("notificationsPage").classList.add("hidden");activeChat=null;mobileChatList=true;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");try{await loadChatData();const requestedConversation=new URLSearchParams(location.search).get("conversationId");if(requestedConversation){const c=chatConversations.find(x=>String(x.id)===String(requestedConversation));if(c){const u=currentUser();activeChat={listingId:String(c.listing_id),otherId:c.buyer_id===u.id?c.seller_id:c.buyer_id,conversationId:c.id};mobileChatList=false;}}renderMessagesPage()}catch(e){console.error("Chat load failed:",e);$("messagesPage").innerHTML='<p class="messages-empty">Не удалось загрузить сообщения: '+escapeHtml(e.message||"ошибка подключения")+'</p>';}}
+async function openMessages(){safeSessionSet('ryadom_last_page','messages');if(!currentUser()){openAccount();return}$("notificationsPage").classList.add("hidden");activeChat=null;mobileChatList=true;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");try{await loadChatData();const requestedConversation=new URLSearchParams(location.search).get("conversationId");if(requestedConversation){const c=chatConversations.find(x=>String(x.id)===String(requestedConversation));if(c){const u=currentUser();activeChat={listingId:String(c.listing_id),otherId:c.buyer_id===u.id?c.seller_id:c.buyer_id,conversationId:c.id};mobileChatList=false;}}renderMessagesPage()}catch(e){console.error("Chat load failed:",e);$("messagesPage").innerHTML='<p class="messages-empty">Не удалось загрузить сообщения: '+escapeHtml(e.message||"ошибка подключения")+'</p>';}}
 async function openChat(listingId,otherId){
  const u=currentUser();if(!u){openAccount();return}
  if(!listingId){alert("Не удалось определить объявление.");return}
@@ -1252,7 +1303,7 @@ function openForm(item=null){
  // Нижнее меню выносим из контейнеров страниц, чтобы оно не скрывалось и не перекрывалось формой создания.
  const bottomNav=$('mobileBottomNav');
  if(bottomNav&&bottomNav.parentElement!==document.body)document.body.appendChild(bottomNav);
- sessionStorage.setItem('ryadom_last_page','create');
+ safeSessionSet('ryadom_last_page','create');
  $("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("messagesPage").classList.add("hidden");$("notificationsPage").classList.add("hidden");
  document.body.classList.remove("messages-open");
  $("wrap").classList.add("subpage-hidden");
@@ -1586,7 +1637,7 @@ async function loadProfileReviews(userId,target,ratingBox){
 
 function openAccount(){
  stopChatRenderListeners();
- sessionStorage.setItem('ryadom_last_page','profile');
+ safeSessionSet('ryadom_last_page','profile');
  $("wrap").classList.add("subpage-hidden");
  $("settingsPage").classList.add("hidden");
  $("messagesPage").classList.add("hidden");
@@ -1733,7 +1784,7 @@ function openAccount(){
    if($("goModeration"))$("goModeration").onclick=()=>{$("profilePage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
   if($("goReports"))$("goReports").onclick=()=>renderReports();
    if($("goReviewModeration"))$("goReviewModeration").onclick=()=>renderReviewModeration();
-  $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);showHomePage();render()};
+  $("logout").onclick=async()=>{await unsubscribePushForCurrentUser();const {error}=await supabaseClient.auth.signOut({scope:"local"});if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);showHomePage();render()};
   return;
  }
  $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="8+ символов, буквы и цифра"></label><div class="turnstile-wrap"><div id="turnstileWidget"></div><p class="small-note" id="turnstileNote">Подтверди проверку, чтобы продолжить.</p></div><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><button id="resendConfirmation" type="button" class="secondary full" style="display:none;margin-top:10px">Отправить письмо подтверждения ещё раз</button><button id="forgotPassword" type="button" class="small-note" style="display:none;background:none;border:0;padding:10px 0;color:#6b5b00;text-decoration:underline;cursor:pointer">Забыли пароль?</button><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
@@ -1875,7 +1926,7 @@ document.addEventListener("click",event=>{
    case "profileMenuSettings":closeProfileMenu();showSettingsPage();break;
    case "profileMenuLogout":
     closeProfileMenu();
-    (async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return;}syncAuthUser(null);showHomePage();render();})();
+    (async()=>{await unsubscribePushForCurrentUser();const {error}=await supabaseClient.auth.signOut({scope:"local"});if(error){alert("Не удалось выйти: "+error.message);return;}syncAuthUser(null);showHomePage();render();})();
     break;
   }
   return;
@@ -1936,8 +1987,8 @@ $("settingsOpenSecurity").onclick=()=>{openSettingsSection("SecurityGroup");load
 $("settingsOpenAbout").onclick=()=>openSettingsSection("AboutGroup");
 $("settingsOpenNotifications").onclick=()=>{loadNotificationPreferences();openSettingsSection("NotificationsGroup")};
 function notificationPreferencesKey(){const u=currentUser();return "ryadom_notification_preferences_v1:"+String(u?.id||"guest")}
-function getNotificationPreferences(){try{return {sound:Boolean(JSON.parse(localStorage.getItem(notificationPreferencesKey())||"{}").sound)}}catch{return {sound:false}}}
-function saveNotificationPreferences(prefs){localStorage.setItem(notificationPreferencesKey(),JSON.stringify(prefs))}
+function getNotificationPreferences(){try{return {sound:Boolean(JSON.parse(safeLocalGet(notificationPreferencesKey())||"{}").sound)}}catch{return {sound:false}}}
+function saveNotificationPreferences(prefs){safeLocalSet(notificationPreferencesKey(),JSON.stringify(prefs))}
 function loadNotificationPreferences(){$("notificationSoundEnabled").checked=getNotificationPreferences().sound;refreshPushStatus().catch(e=>console.warn("Push status:",e))}
 function playIncomingMessageSound(){
  try{
@@ -1954,8 +2005,28 @@ $("notificationSoundEnabled").onchange=()=>{
 $("testNotificationSound").onclick=()=>playIncomingMessageSound();
 const PUSH_VAPID_PUBLIC_KEY="BHETEgHsEwj0Gg7W3Vrjd-BML-96PS4nBcjUYWyXP9RGA6H-xpQ-ZgXu7y-g3FQdkHCnd0avv24iXi5HTuQhrFw";
 function pushBase64ToBytes(value){const pad="=".repeat((4-value.length%4)%4);return Uint8Array.from(atob((value+pad).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))}
-async function getPushRegistration(){if(!("serviceWorker"in navigator)||!("PushManager"in window))throw new Error("Браузер не поддерживает push.");return navigator.serviceWorker.register(new URL("sw.js",document.baseURI).href,{scope:new URL("./",document.baseURI).pathname})}
+async function getPushRegistration(){if(!("serviceWorker"in navigator)||!("PushManager"in window))throw new Error("Браузер не поддерживает push.");return navigator.serviceWorker.register(new URL("sw.js?v=notification-navigation-final-20261216",document.baseURI).href,{scope:new URL("./",document.baseURI).pathname})}
 async function pushFunctionRequest(payload){const r=await supabaseClient.functions.invoke("web-push",{body:payload});if(r.error)throw r.error;if(r.data?.error)throw new Error(r.data.error);return r.data}
+async function unsubscribeLocalPushSubscription(){
+ if(!("serviceWorker"in navigator))return;
+ try{
+  const registration=await navigator.serviceWorker.getRegistration(new URL("./",document.baseURI).pathname);
+  const subscription=await registration?.pushManager.getSubscription();
+  if(subscription)await subscription.unsubscribe();
+ }catch(error){console.warn("Local push unsubscribe failed:",error)}
+}
+async function unsubscribePushForCurrentUser(){
+ if(!authUser)return;
+ if(!("serviceWorker"in navigator)){return}
+ try{
+  const registration=await navigator.serviceWorker.getRegistration(new URL("./",document.baseURI).pathname);
+  const subscription=await registration?.pushManager.getSubscription();
+  if(!subscription)return;
+  const serverCleanup=pushFunctionRequest({action:"unsubscribe",endpoint:subscription.endpoint}).catch(error=>console.warn("Server push unsubscribe failed:",error));
+  await Promise.race([serverCleanup,new Promise(resolve=>setTimeout(resolve,1200))]);
+  await subscription.unsubscribe();
+ }catch(error){console.warn("Push unsubscribe failed:",error);await unsubscribeLocalPushSubscription()}
+}
 async function refreshPushStatus(){
  const status=$("pushNotificationStatus"),button=$("enablePushNotifications");if(!status||!button)return;
  if(!("Notification"in window)||!("serviceWorker"in navigator)||!("PushManager"in window)){status.textContent="Этот браузер не поддерживает push-уведомления.";button.disabled=true;return}
@@ -1993,6 +2064,7 @@ $("confirmAccountDeletion").onclick=async()=>{
  const button=$("confirmAccountDeletion"),deleteButton=$("settingsDeleteAccount");
  button.disabled=true;button.textContent="Оформляем…";
  try{
+  await unsubscribePushForCurrentUser();
   const {data,error}=await supabaseClient.functions.invoke("delete-account",{body:{}});
   if(error)throw error;
   if(!data?.success)throw new Error(data?.error||"Не удалось запланировать удаление.");
@@ -2000,7 +2072,9 @@ $("confirmAccountDeletion").onclick=async()=>{
   const date=new Date(data.scheduled_for).toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
   await supabaseClient.auth.signOut({scope:"local"});
   syncAuthUser(null);
-  alert("Удаление профиля запланировано на "+date+". Все данные сохраняются ещё 30 дней. Чтобы восстановить профиль, просто войдите в аккаунт до этой даты.");
+  const revokeWarning=data.sessions_revoked===false?" Не удалось завершить сеансы на других устройствах — выйдите из аккаунта на них вручную.":"";
+  const pushNotice=data.push_subscriptions_cleared===false?" Не удалось отключить push-уведомления на других устройствах.":" Push-уведомления отключены на всех устройствах.";
+  alert("Удаление профиля запланировано на "+date+". Все данные сохраняются ещё 30 дней. Чтобы восстановить профиль, просто войдите в аккаунт до этой даты."+revokeWarning+pushNotice);
   location.reload();
  }catch(err){
   console.error("Account deletion scheduling failed:",err);
@@ -2030,19 +2104,20 @@ $("settingsPersonalForm").onsubmit=async e=>{
  }catch(err){error.textContent=err.message||"Не удалось сохранить данные."}
  finally{button.disabled=false;button.textContent="Сохранить изменения"}
 };
-$("settingsLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
-addPasswordEye($("settingsNewPassword"));addPasswordEye($("settingsRepeatPassword"));
+$("settingsLogout").onclick=async()=>{await unsubscribePushForCurrentUser();const {error}=await supabaseClient.auth.signOut({scope:"local"});if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
+addPasswordEye($("settingsCurrentPassword"));addPasswordEye($("settingsNewPassword"));addPasswordEye($("settingsRepeatPassword"));
 $("settingsPasswordForm").onsubmit=async e=>{
  e.preventDefault();
  const errorBox=$("settingsPasswordError"),button=$("settingsPasswordForm").querySelector('button[type="submit"]');
- const password=$("settingsNewPassword").value,repeat=$("settingsRepeatPassword").value;
+ const currentPassword=$("settingsCurrentPassword").value,password=$("settingsNewPassword").value,repeat=$("settingsRepeatPassword").value;
  errorBox.textContent="";
  if(!currentUser()){errorBox.textContent="Сначала войдите в аккаунт.";return}
- if(password.length<8||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)){errorBox.textContent="Пароль должен содержать не менее 8 символов, строчную и заглавную латинские буквы и цифру.";return}
+ if(!currentPassword){errorBox.textContent="Введи текущий пароль.";return}
+ const policyError=passwordPolicyError(password);if(policyError){errorBox.textContent=policyError;return}
  if(password!==repeat){errorBox.textContent="Пароли не совпадают.";return}
  button.disabled=true;button.textContent="Сохраняем…";
  try{
-  const {error}=await supabaseClient.auth.updateUser({password});
+  const {error}=await supabaseClient.auth.updateUser({password,currentPassword});
   if(error)throw error;
   $("settingsPasswordForm").reset();errorBox.textContent="Пароль успешно изменён.";
  }catch(err){const msg=String(err?.message||"");errorBox.textContent=msg.toLowerCase().includes("password should contain at least one character")?"Пароль должен содержать хотя бы одну строчную латинскую букву (a–z), одну заглавную латинскую букву (A–Z) и одну цифру (0–9).":msg||"Не удалось изменить пароль. Попробуйте позже."}
@@ -2142,7 +2217,7 @@ if(listingId){
 }
 async function initializeSupabaseAuth(){
  // Сохраняем открытый раздел: мобильный браузер может перезагрузить вкладку при повороте.
- const savedPage=new URLSearchParams(location.search).get("openMessages")==="1"?"messages":(sessionStorage.getItem("ryadom_last_page")||"home");
+ const savedPage=new URLSearchParams(location.search).get("openMessages")==="1"?"messages":(safeSessionGet("ryadom_last_page")||"home");
  const isMobileDevice=window.matchMedia("(hover: none) and (pointer: coarse)").matches;
  let listingRestoredEarly=false;
  document.documentElement.classList.remove("restore-account-page");
@@ -2175,7 +2250,7 @@ async function initializeSupabaseAuth(){
    }
    if(listingRestoredEarly)document.documentElement.classList.remove("restore-listing-pending");
   }
-  sessionStorage.setItem("ryadom_view_orientation",window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait");
+  safeSessionSet("ryadom_view_orientation",window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait");
   document.documentElement.classList.remove('restore-account-page');
   // На ПК открываем сохранённый раздел сразу после проверки сессии, не ожидая фоновой загрузки данных.
   if(!isMobileDevice&&!listingId){
@@ -2190,20 +2265,23 @@ async function initializeSupabaseAuth(){
   }
   if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime();await loadNotifications();subscribeNotificationRealtime()}catch(chatError){console.warn("Chat/notification initialization:",chatError)}}
   await refreshModeratorAccess();
-  supabaseClient.auth.onAuthStateChange(async (event,sessionData)=>{
+  supabaseClient.auth.onAuthStateChange((event,sessionData)=>{
    syncAuthUser(sessionData?.user||null);
+   queueMicrotask(()=>{void (async()=>{
    if(authUser&&(event==="SIGNED_IN"||event==="INITIAL_SESSION")){
     try{
      const {data:restoreData,error:restoreError}=await supabaseClient.functions.invoke("restore-account",{body:{}});
      if(restoreError)throw restoreError;
-     if(restoreData?.restored)alert("Вы снова вошли в аккаунт. Запланированное удаление отменено, профиль восстановлен.");
-    }catch(restoreError){console.warn("Account restoration check failed:",restoreError)}
+     if(restoreData?.expired){alert(restoreData.error||"Срок восстановления истёк. Профиль будет удалён по расписанию.");await unsubscribePushForCurrentUser();await supabaseClient.auth.signOut({scope:"local"});syncAuthUser(null);showHomePage();}
+     else if(restoreData?.restored)alert("Вы снова вошли в аккаунт. Запланированное удаление отменено, профиль восстановлен. Push-уведомления на этом устройстве отключены. При необходимости включите их снова в настройках.");
+    }catch(restoreError){console.warn("Account restoration check failed:",restoreError);alert("Не удалось проверить восстановление аккаунта. Обновите страницу и попробуйте войти снова.")}
    }
    if(authUser){try{await ensureChatProfile();await loadChatData();subscribeChatRealtime();await loadNotifications();subscribeNotificationRealtime()}catch(chatError){console.warn("Chat/notification auth sync:",chatError)}}else{if(chatRealtimeChannel){supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null}if(notificationRealtimeChannel){supabaseClient.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null}chatConversations=[];messages=[];notifications=[];updateMessageCount();updateNotificationCount()}
    await refreshModeratorAccess();
    if(event==="PASSWORD_RECOVERY")showPasswordRecoveryForm();
    try{await loadListingsFromSupabase()}catch(err){console.error("Listings load failed",err)}
    render();updateMessageCount();
+   })();});
   });
  }catch(err){
   document.documentElement.classList.remove("restore-account-page");
