@@ -71,3 +71,7 @@ console.log("Edge Function, password API, and cleanup contract tests passed.");
 assert.match(restoreAccount, /expired:\s*true/);
 assert.match(restoreAccount, /Срок восстановления истёк/);
 assert.doesNotMatch(restoreAccount, /},410,origin/);
+
+const frontendApp = fs.readFileSync("app.js", "utf8");
+assert.match(frontendApp, /data\.sessions_revoked===false/);
+assert.match(frontendApp, /сеансы на других устройствах/);
