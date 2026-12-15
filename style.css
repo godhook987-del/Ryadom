@@ -3989,3 +3989,88 @@ button:focus-visible,a:focus-visible{
  .categories .category .category-icon{width:60px!important;height:60px!important;min-width:60px!important;flex-basis:60px!important;border-radius:16px!important;background-size:100% 100%,33px 60px!important}
  .categories .category .category-icon .category-art{width:42px!important;height:42px!important}
 }
+
+/* CATEGORY BUTTON REDESIGN — replace previous conflicting icon rules */
+.categories .category{
+  position:relative!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:12px!important;
+  min-height:82px!important;
+  padding:10px 16px 10px 12px!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+  border:1px solid rgba(8,125,120,.28)!important;
+  border-radius:18px!important;
+  background-color:#087D78!important;
+  background-image:linear-gradient(110deg,rgba(8,125,120,.96) 0%,rgba(5,104,99,.92) 58%,rgba(4,86,82,.9) 100%)!important;
+  color:#fff!important;
+  box-shadow:0 3px 10px rgba(5,74,70,.10)!important;
+  font-weight:650!important;
+}
+.categories .category::after{
+  content:""!important;
+  position:absolute!important;
+  z-index:0!important;
+  top:0!important;
+  right:0!important;
+  bottom:0!important;
+  width:58px!important;
+  display:block!important;
+  background-image:url("assets/category-ornament.svg?v=original-ornament-full")!important;
+  background-repeat:no-repeat!important;
+  background-position:right center!important;
+  background-size:58px 82px!important;
+  opacity:.30!important;
+  pointer-events:none!important;
+}
+.categories .category > *{
+  position:relative!important;
+  z-index:1!important;
+}
+.categories .category .category-icon{
+  position:relative!important;
+  display:flex!important;
+  flex:0 0 58px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:58px!important;
+  height:58px!important;
+  min-width:58px!important;
+  padding:0!important;
+  margin:0!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.categories .category .category-icon .category-art{
+  display:block!important;
+  flex:none!important;
+  width:58px!important;
+  height:58px!important;
+  max-width:none!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  overflow:visible!important;
+  filter:none!important;
+}
+.categories .category.active{
+  color:#fff!important;
+  border-color:#D7BD82!important;
+  background-color:#056B66!important;
+  background-image:linear-gradient(110deg,rgba(5,107,102,.98),rgba(3,78,75,.96))!important;
+  box-shadow:0 5px 14px rgba(5,74,70,.20),inset 0 0 0 1px rgba(231,210,160,.25)!important;
+}
+.categories .category.active::after{opacity:.42!important}
+.categories .category .category-chevron{color:rgba(255,255,255,.82)!important}
+@media(max-width:700px){
+ .categories .category{min-height:76px!important;padding:8px 13px 8px 10px!important;gap:10px!important;border-radius:16px!important}
+ .categories .category::after{width:52px!important;background-size:52px 76px!important;opacity:.28!important}
+ .categories .category .category-icon{flex-basis:54px!important;width:54px!important;height:54px!important;min-width:54px!important}
+ .categories .category .category-icon .category-art{width:54px!important;height:54px!important}
+}
