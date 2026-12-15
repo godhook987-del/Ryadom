@@ -519,9 +519,13 @@ function showDetails(item){
     const {data,error}=await supabaseClient.functions.invoke("delete-listing",{body:{listingId:item.id}});
     if(error)throw error;
     if(!data?.success)throw new Error(data?.error||"Не удалось удалить объявление.");
-    favorites=favorites.filter(x=>String(x)!==String(item.id));save();
-    await loadListingsFromSupabase();
+    favorites=favorites.filter(x=>String(x)!==String(item.id));
+    listings=listings.filter(x=>String(x.id)!==String(item.id));
+    save();
     closeDetailPage();currentView="mine";render();
+    try{await loadListingsFromSupabase()}catch(refreshError){console.warn("Listing was deleted, but list refresh failed:",refreshError)}
+    if(authUser){try{await loadChatData()}catch(chatRefreshError){console.warn("Chat list refresh after listing deletion failed:",chatRefreshError)}}
+    if(data.cleanupPending)alert("Объявление удалено, но часть связанных файлов не удалось очистить автоматически. Мы сохранили информацию об ошибке.");
    }catch(err){
     console.error("Listing deletion failed:",err);
     alert("Не удалось удалить объявление: "+(err.message||"ошибка"));
