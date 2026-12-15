@@ -57,8 +57,14 @@ function save(){
 }
 async function refreshModeratorAccess(){
  if(!authUser){isModerator=false;return false;}
- try{const {data,error}=await supabaseClient.rpc("is_current_user_moderator");isModerator=(!error&&data===true)||authUser.id==="300af4e6-0a23-4018-b347-916a5a802b79";}
- catch(e){isModerator=false;console.warn("Moderator access check failed:",e)}
+ try{
+  const {data,error}=await supabaseClient.rpc("is_current_user_moderator");
+  if(error)throw error;
+  isModerator=data===true;
+ }catch(e){
+  isModerator=false;
+  console.warn("Moderator access check failed:",e);
+ }
  return isModerator;
 }
 function currentUser(){
@@ -299,9 +305,17 @@ function render(){
 }
 async function setListingModerationStatus(id,status,button){
  if(!isModerator)return;
+ if(!["published","rejected"].includes(status))return;
  const original=button.textContent;button.disabled=true;button.textContent="Сохраняем…";
- try{const {error}=await supabaseClient.from("listings").update({status}).eq("id",id);if(error)throw error;await loadListingsFromSupabase();}
- catch(err){alert("Не удалось изменить статус объявления: "+(err.message||"ошибка"));button.disabled=false;button.textContent=original;}
+ try{
+  const {data,error}=await supabaseClient.from("listings").update({status}).eq("id",id).eq("status","pending_review").select("id,status").maybeSingle();
+  if(error)throw error;
+  if(!data)throw new Error("Объявление уже обработано или недоступно.");
+  await loadListingsFromSupabase();
+ }catch(err){
+  alert("Не удалось изменить статус объявления: "+(err.message||"ошибка"));
+  button.disabled=false;button.textContent=original;
+ }
 }
 function toggleFavorite(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];save();render()}
 const cityMapCenters={
