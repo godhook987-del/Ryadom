@@ -23,17 +23,18 @@ function json(data: unknown, status = 200, origin = "null") {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
+  const responseOrigin = allowedOrigins.has(origin) ? origin : "null";
   if (req.method === "OPTIONS") {
     if (!allowedOrigins.has(origin)) return new Response("Forbidden", { status: 403 });
     return new Response("ok", { headers: corsHeaders(origin) });
   }
-  if (req.method !== "POST") return json({ error: "Используйте POST" }, 405);
-  if (!allowedOrigins.has(origin)) return json({ error: "Источник запроса не разрешён" }, 403);
+  if (req.method !== "POST") return json({ error: "Используйте POST" }, 405, responseOrigin);
+  if (!allowedOrigins.has(origin)) return json({ error: "Источник запроса не разрешён" }, 403, responseOrigin);
 
   try {
     const authHeader = req.headers.get("Authorization") || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-    if (!token) return json({ error: "Требуется вход в аккаунт" }, 401);
+    if (!token) return json({ error: "Требуется вход в аккаунт" }, 401, responseOrigin);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -41,7 +42,7 @@ Deno.serve(async (req: Request) => {
     const aiSecret = Deno.env.get("RYADOM_AI_SECRET");
     if (!supabaseUrl || !anonKey || !serviceKey || !aiSecret) {
       console.error("Required server environment variable is missing");
-      return json({ error: "Серверная настройка не завершена" }, 503);
+      return json({ error: "Серверная настройка не завершена" }, 503, responseOrigin);
     }
 
     const userClient = createClient(supabaseUrl, anonKey, {
@@ -50,18 +51,18 @@ Deno.serve(async (req: Request) => {
     });
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     const user = userData?.user;
-    if (userError || !user) return json({ error: "Сессия недействительна" }, 401);
+    if (userError || !user) return json({ error: "Сессия недействительна" }, 401, responseOrigin);
 
     const body = await req.json();
     const imageUrl = typeof body?.imageUrl === "string" ? body.imageUrl : "";
     const listingId = typeof body?.listingId === "string" ? body.listingId : "";
-    if (!imageUrl || !listingId) return json({ error: "Не хватает данных фотографии" }, 400);
+    if (!imageUrl || !listingId) return json({ error: "Не хватает данных фотографии" }, 400, responseOrigin);
 
     let image: URL;
     try { image = new URL(imageUrl); }
-    catch { return json({ error: "Некорректная ссылка фотографии" }, 400); }
+    catch { return json({ error: "Некорректная ссылка фотографии" }, 400, responseOrigin); }
     if (image.protocol !== "https:" || image.hostname !== "hdxnuoogaoyzijgnbzql.supabase.co") {
-      return json({ error: "Адрес фотографии не разрешён" }, 403);
+      return json({ error: "Адрес фотографии не разрешён" }, 403, responseOrigin);
     }
 
     const admin = createClient(supabaseUrl, serviceKey, {
@@ -71,21 +72,21 @@ Deno.serve(async (req: Request) => {
       .from("listings").select("id, owner_id, photo_url, status")
       .eq("id", listingId).maybeSingle();
     if (listingError || !listing || listing.photo_url !== imageUrl) {
-      return json({ error: "Объявление или фотография не найдены" }, 404);
+      return json({ error: "Объявление или фотография не найдены" }, 404, responseOrigin);
     }
 
     const expectedPrefix = `/storage/v1/object/public/listing-photos/${listing.owner_id}/${listingId}/`;
     if (!image.pathname.startsWith(expectedPrefix)) {
-      return json({ error: "Фотография не принадлежит этому объявлению" }, 403);
+      return json({ error: "Фотография не принадлежит этому объявлению" }, 403, responseOrigin);
     }
 
     if (user.id !== listing.owner_id) {
       const { data: moderator, error: moderatorError } = await userClient.rpc("is_current_user_moderator");
       if (moderatorError || moderator !== true) {
-        return json({ error: "Повторная проверка доступна только владельцу объявления или модератору" }, 403);
+        return json({ error: "Повторная проверка доступна только владельцу объявления или модератору" }, 403, responseOrigin);
       }
       if (listing.status !== "pending_review") {
-        return json({ error: "Модератор может повторно проверять только объявления на проверке" }, 403);
+        return json({ error: "Модератор может повторно проверять только объявления на проверке" }, 403, responseOrigin);
       }
     }
 
@@ -99,11 +100,11 @@ Deno.serve(async (req: Request) => {
     try { workerData = JSON.parse(raw); } catch { workerData = { raw: raw.slice(0, 3000) }; }
     if (!workerResponse.ok) {
       console.error("AI worker failure:", workerResponse.status, JSON.stringify(workerData).slice(0, 3000));
-      return json({ error: "AI-сервер не смог проверить фотографию", details: workerData }, 502);
+      return json({ error: "AI-сервер не смог проверить фотографию", details: workerData }, 502, responseOrigin);
     }
     if (!workerData || typeof workerData !== "object" || Array.isArray(workerData)) {
       console.error("AI worker returned a non-object response");
-      return json({ error: "AI-сервер вернул некорректный результат" }, 502);
+      return json({ error: "AI-сервер вернул некорректный результат" }, 502, responseOrigin);
     }
 
     // Не сохраняем формальный успех без фактического результата анализа.
@@ -115,7 +116,7 @@ Deno.serve(async (req: Request) => {
       return json({
         error: "AI-сервер не вернул содержательный результат анализа",
         details: "Проверка не сохранена. Повторите позже или передайте фотографию на ручную модерацию."
-      }, 502);
+      }, 502, responseOrigin);
     }
 
     const { error: saveError } = await admin.from("listing_photo_ai_results").upsert({
@@ -125,12 +126,12 @@ Deno.serve(async (req: Request) => {
     }, { onConflict: "listing_id" });
     if (saveError) {
       console.error("Saving AI result failed:", saveError.message);
-      return json({ error: "Проверка выполнена, но результат не удалось сохранить" }, 500);
+      return json({ error: "Проверка выполнена, но результат не удалось сохранить" }, 500, responseOrigin);
     }
 
-    return json({ success: true, analysis: workerData });
+    return json({ success: true, analysis: workerData }, 200, responseOrigin);
   } catch (error) {
     console.error("Photo moderation failed:", error instanceof Error ? error.message : String(error));
-    return json({ error: "Ошибка проверки фотографии" }, 500);
+    return json({ error: "Ошибка проверки фотографии" }, 500, responseOrigin);
   }
 });
