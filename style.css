@@ -4470,3 +4470,10 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 @media(prefers-reduced-motion:reduce){
  .detail-page .detail-photo-thumb{scroll-behavior:auto}
 }
+
+
+/* Финальная компактная высота верхней панели на ПК */
+@media(min-width:701px){
+ body{padding-top:64px!important}
+ body>.topbar{height:64px!important;min-height:64px!important}
+}
