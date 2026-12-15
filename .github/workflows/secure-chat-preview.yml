@@ -77,6 +77,8 @@ jobs:
           grep -Fq "escapeHtml(photos[0])" app.js
           grep -Fq "parts[0]===String(expectedSenderId)" app.js
           grep -Fq "parts[2]===String(expectedConversationId)" app.js
+          grep -Fq 'rpc("delete_message_for_everyone"' app.js
+          grep -Fq 'from("messages").update({read_at:readAt})' app.js
           grep -Fq "function safeLocalGet" app.js
           grep -Fq "function safeSessionGet" app.js
           grep -Fq "function safeSessionSet" app.js
