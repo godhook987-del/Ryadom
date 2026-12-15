@@ -555,14 +555,19 @@ function parseChatMessageBody(body="",expectedSenderId="",expectedConversationId
    const parts=payload.path.split("/");
    const validFile=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|webm|ogg|m4a|mp3)$/i.test(parts[3]||"");
    if(parts.length===4&&parts[0]===String(expectedSenderId)&&parts[1]==="chat"&&parts[2]===String(expectedConversationId)&&validFile){
-    return {text:String(payload.caption||""),imageUrl:"",audioUrl:"",storagePath:payload.path,isAudio};
+    return {text:String(payload.caption||""),imageUrl:"",audioUrl:"",storagePath:payload.path,storageBucket:"chat-media",isAudio};
    }
    return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio};
   }
   const url=new URL(payload.url);
   const allowedPrefix=SUPABASE_URL+"/storage/v1/object/public/listing-photos/";
   if(!url.href.startsWith(allowedPrefix))return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio};
-  return {text:String(payload.caption||""),imageUrl:isAudio?"":url.href,audioUrl:isAudio?url.href:"",storagePath:"",isAudio};
+  const marker=new URL(allowedPrefix).pathname;
+  const legacyPath=decodeURIComponent(url.pathname.slice(marker.length));
+  const parts=legacyPath.split("/");
+  const validLegacyFile=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|webm|ogg|m4a|mp3)$/i.test(parts[3]||"");
+  const validLegacyPath=parts.length===4&&parts[0]===String(expectedSenderId)&&parts[1]==="chat"&&parts[2]===String(expectedConversationId)&&validLegacyFile;
+  return {text:String(payload.caption||""),imageUrl:isAudio?"":url.href,audioUrl:isAudio?url.href:"",storagePath:validLegacyPath?legacyPath:"",storageBucket:validLegacyPath?"listing-photos":"",isAudio};
  }catch(e){return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",isAudio}}
 }
 async function uploadChatImage(file,userId,conversationId){
@@ -586,9 +591,10 @@ async function uploadChatAudio(blob,userId,conversationId){
  if(error)throw error;
  return {path:data.path};
 }
-async function removeChatImage(path){
+async function removeChatImage(path,bucketName="chat-media"){
  if(!path)return;
- const {error}=await supabaseClient.storage.from("chat-media").remove([path]);
+ const bucket=["chat-media","listing-photos"].includes(bucketName)?bucketName:"chat-media";
+ const {error}=await supabaseClient.storage.from(bucket).remove([path]);
  if(error)console.warn("Chat image cleanup failed:",error.message);
 }
 async function loadChatData(){
@@ -630,7 +636,7 @@ async function loadChatData(){
     if(parsed.isAudio)audioUrl=data.signedUrl;else imageUrl=data.signedUrl;
    }catch(error){console.warn("Private chat media unavailable:",error.message)}
   }
-  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:parsed.text,imageUrl,audioUrl,storagePath:parsed.storagePath||"",createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),deletedAt:m.deleted_at||null,deletedBy:m.deleted_by||null,chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
+  return {id:m.id,conversationId:m.conversation_id,listingId:c?.listing_id,fromId:m.sender_id,toId:m.sender_id===c?.buyer_id?c?.seller_id:c?.buyer_id,text:parsed.text,imageUrl,audioUrl,storagePath:parsed.storagePath||"",storageBucket:parsed.storageBucket||"chat-media",createdAt:new Date(m.created_at).getTime(),readAt:m.read_at||null,read:Boolean(m.read_at)||readMessageIds.has(String(m.id)),deletedAt:m.deleted_at||null,deletedBy:m.deleted_by||null,chatKey:chatKey(c?.listing_id,c?.buyer_id,c?.seller_id)};
  }));
  if(hadLoadedChatData&&getNotificationPreferences().sound){
   const hasNewIncoming=rows.some(m=>m.sender_id!==u.id&&!previousMessageIds.has(String(m.id))&&!m.deleted_at);
@@ -944,7 +950,7 @@ function renderMessagesPage(){
   });
   page.querySelectorAll("[data-delete-message]").forEach(btn=>btn.onclick=async()=>{
    const id=btn.dataset.deleteMessage;if(!confirm("Удалить это сообщение у всех участников?"))return;btn.disabled=true;
-   try{const targetMessage=messages.find(message=>String(message.id)===String(id));const {error}=await supabaseClient.rpc("delete_message_for_everyone",{p_message_id:id});if(error)throw error;if(targetMessage?.storagePath)await removeChatImage(targetMessage.storagePath);await loadChatData();renderMessagesPage()}
+   try{const targetMessage=messages.find(message=>String(message.id)===String(id));const {error}=await supabaseClient.rpc("delete_message_for_everyone",{p_message_id:id});if(error)throw error;if(targetMessage?.storagePath)await removeChatImage(targetMessage.storagePath,targetMessage.storageBucket||"chat-media");await loadChatData();renderMessagesPage()}
    catch(error){
     console.error("Message delete failed:",{code:error?.code,message:error?.message,details:error?.details,hint:error?.hint});
     let message="Не удалось удалить сообщение у всех. Попробуй ещё раз.";
