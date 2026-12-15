@@ -226,10 +226,10 @@ function listingMatchesSubcategory(item,subcategory,category){
  const matched=groups.filter(group=>group.terms?.some(term=>(item.title+" "+(item.description||"")).toLocaleLowerCase("ru-RU").includes(term.toLocaleLowerCase("ru-RU"))));
  return matched.length===1&&matched[0].name===subcategory;
 }
+function normalizeCityName(value){return String(value||"").trim().replace(/\s+/g," ").replace(/ё/gi,"е").toLocaleLowerCase("ru-RU")}
 function selectedCityFilter(){
  const main=$("cityFilter").value;
- if(main==="__custom__")return $("customCityFilter").value.trim().toLocaleLowerCase("ru-RU");
- return main.trim().toLocaleLowerCase("ru-RU");
+ return normalizeCityName(main==="__custom__"?$("customCityFilter").value:main);
 }
 function listingTime(item){return Number(item.bumpedAt||item.createdAt||String(item.id||"").match(/(\d{10,})/)?.[1]||0)}
 function render(){
@@ -242,7 +242,7 @@ function render(){
   const subcategoryMatch=listingMatchesSubcategory(item,currentSubcategory,currentCategory);
   const price=Number(item.price)||0;
   const visibleToUser=currentView==="mine"?(user&&item.ownerId===user.id):currentView==="moderation"?(isModerator&&item.status==="pending_review"):(item.status==="published");
-  return visibleToUser&&text&&subcategoryMatch&&(currentCategory==="Все"||item.category===currentCategory)&&(!city||(item.city||"").trim().toLocaleLowerCase("ru-RU")===city)&&(minPrice===null||price>=minPrice)&&(maxPrice===null||price<=maxPrice)&&(currentView!=="favorites"||favorites.includes(item.id));
+  return visibleToUser&&text&&subcategoryMatch&&(currentCategory==="Все"||item.category===currentCategory)&&(!city||normalizeCityName(item.city)===city)&&(minPrice===null||price>=minPrice)&&(maxPrice===null||price<=maxPrice)&&(currentView!=="favorites"||favorites.includes(item.id));
  });
  const sort=$("sortSelect").value;
  if(sort==="cheap")shown.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
@@ -1748,7 +1748,7 @@ document.addEventListener("click",event=>{
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeProfileMenu();});
 $("closeAccount").onclick=showHomePage;$("openFormTop").onclick=()=>{leaveCreatePageForNavigation();openForm()};$("emptyAction").onclick=()=>openForm();$("closeForm").onclick=closeForm;$("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
 $("homeLink").onclick=e=>{e.preventDefault();leaveCreatePageForNavigation();showHomePage()};$("searchInput").oninput=render;
-["cityFilter","priceMin","priceMax","sortSelect"].forEach(id=>$(id).addEventListener("input",render));
+["priceMin","priceMax"].forEach(id=>$(id).addEventListener("input",render));
 ["cityFilter","sortSelect"].forEach(id=>$(id).addEventListener("change",render));
 $("resetFilters").onclick=()=>{$("searchInput").value="";$("cityFilter").value="";$("customCityFilter").value="";$("customCityFilter").classList.add("hidden");$("categoryFilter").value="Все";currentCategory="Все";currentSubcategory="";populateSubcategoryFilter();$("priceMin").value="";$("priceMax").value="";$("sortSelect").value="new";$("electronicsSubcategories").classList.add("hidden");document.querySelectorAll(".category").forEach(b=>b.classList.toggle("active",b.dataset.category==="Все"));render()};
 document.querySelectorAll(".tab").forEach(tab=>tab.onclick=()=>{if(tab.dataset.view==="mine"&&!currentUser()){openAccount();return}currentView=tab.dataset.view;render()});
