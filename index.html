@@ -211,10 +211,10 @@
       <h2>Что продаёшь или предлагаешь?</h2>
       <form id="listingForm">
         <label>Название
-          <input id="titleInput" maxlength="70" required placeholder="Например, велосипед">
+          <input id="titleInput" minlength="3" maxlength="70" required autocomplete="off" placeholder="Например, велосипед">
         </label>
         <label>Цена, ₽
-          <input id="priceInput" type="number" min="0" required placeholder="Например, 5000">
+          <input id="priceInput" type="number" min="0" step="1" inputmode="numeric" required placeholder="Например, 5000">
         </label>
         <label>Город, село или деревня
           <select id="citySelect" required>
@@ -296,6 +296,6 @@
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=listing-detail-gallery-seller-20261215"></script>
+  <script src="app.js?v=ryadom-90-ready-20261215"></script>
 </body>
 </html>

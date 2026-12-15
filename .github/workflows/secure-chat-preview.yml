@@ -26,10 +26,13 @@ jobs:
 
       - name: Verify static site files
         run: |
-          test -f index.html
-          test -f app.js
-          test -f style.css
-          test -f sw.js
+          test -s index.html
+          test -s app.js
+          test -s style.css
+          test -s sw.js
+
+      - name: Check JavaScript syntax
+        run: node --check app.js
 
       - name: Prepare preview files
         run: |

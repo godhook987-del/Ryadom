@@ -124,7 +124,12 @@ async function uploadListingPhoto(file, userId, listingId){
  const path=`${userId}/${listingId}/${crypto.randomUUID()}.jpg`;
  const {data,error}=await supabaseClient.storage.from("listing-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
  if(error) throw error;
- return {path:data.path};
+ const {data:publicData}=supabaseClient.storage.from("listing-photos").getPublicUrl(data.path);
+ if(!publicData?.publicUrl){
+  await supabaseClient.storage.from("listing-photos").remove([data.path]);
+  throw new Error("Не удалось получить ссылку на загруженную фотографию.");
+ }
+ return {path:data.path,url:publicData.publicUrl};
 }
 // Запускает защищённую серверную проверку загруженной фотографии.
 async function requestPhotoModeration(imageUrl, listingId){
@@ -1918,7 +1923,15 @@ $("listingForm").onsubmit=async e=>{
  e.preventDefault();$("formError").textContent="";
  const user=currentUser();if(!user){$("formError").textContent="Сначала войди в аккаунт.";return}
  const selectedFiles=[...formSelectedFiles];
- const payload={owner_id:user.id,title:$("titleInput").value.trim(),price:Number($("priceInput").value),category:$("categoryInput").value,subcategory:$("subcategoryInput")?.value||"",city:$("citySelect").value==="__custom__"?$("cityOtherInput").value.trim():$("citySelect").value,description:$("descriptionInput").value.trim()};
+ const title=$("titleInput").value.trim();
+ const price=Number($("priceInput").value);
+ const city=$("citySelect").value==="__custom__"?$("cityOtherInput").value.trim():$("citySelect").value.trim();
+ if(title.length<3){$("formError").textContent="Название должно содержать не менее 3 символов.";$("titleInput").focus();return;}
+ if(!Number.isFinite(price)||price<0){$("formError").textContent="Укажи корректную цену — ноль или больше.";$("priceInput").focus();return;}
+ if(!city){$("formError").textContent="Выбери город или впиши название населённого пункта.";$("citySelect").focus();return;}
+ const invalidPhoto=selectedFiles.find(file=>!file.type?.startsWith("image/")||file.size>50*1024*1024);
+ if(invalidPhoto){$("formError").textContent=invalidPhoto.size>50*1024*1024?"Размер одной фотографии не должен превышать 50 МБ.":"Можно загружать только фотографии.";return;}
+ const payload={owner_id:user.id,title,price,category:$("categoryInput").value,subcategory:$("subcategoryInput")?.value||"",city,description:$("descriptionInput").value.trim()};
  const submit=$("listingForm").querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Сохраняем…";
  let uploadedPhotos=[];
  let databaseSaved=false;
