@@ -86,3 +86,6 @@ assert.match(deleteAccount, /from\("push_subscriptions"\)\.delete\(\)\.eq\("user
 assert.match(deleteAccount, /push_subscriptions_cleared:\!pushCleanupError/);
 
 assert.match(frontendApp, /Push-уведомления отключены на всех устройствах/);
+
+assert.match(frontendApp, /data\.push_subscriptions_cleared===false/);
+assert.match(deleteAccount, /admin\.auth\.admin\.signOut\(token\)/);
