@@ -2065,7 +2065,7 @@ $("settingsPasswordForm").onsubmit=async e=>{
  if(password!==repeat){errorBox.textContent="Пароли не совпадают.";return}
  button.disabled=true;button.textContent="Сохраняем…";
  try{
-  const {error}=await supabaseClient.auth.updateUser({password,current_password:currentPassword});
+  const {error}=await supabaseClient.auth.updateUser({password,currentPassword});
   if(error)throw error;
   $("settingsPasswordForm").reset();errorBox.textContent="Пароль успешно изменён.";
  }catch(err){const msg=String(err?.message||"");errorBox.textContent=msg.toLowerCase().includes("password should contain at least one character")?"Пароль должен содержать хотя бы одну строчную латинскую букву (a–z), одну заглавную латинскую букву (A–Z) и одну цифру (0–9).":msg||"Не удалось изменить пароль. Попробуйте позже."}
