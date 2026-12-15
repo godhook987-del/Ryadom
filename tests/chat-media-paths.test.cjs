@@ -4,7 +4,6 @@ const vm = require("node:vm");
 
 const app = fs.readFileSync("app.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
-const html = fs.readFileSync("index.html", "utf8");
 assert.ok(/id="photoInput"[^>]*accept="image\/jpeg,image\/png,image\/webp"/.test(html), "Listing photo picker must only offer supported image formats");
 assert.ok(app.includes('["image/jpeg","image/png","image/webp"].includes(file.type)'), "Photo upload must enforce the storage MIME allowlist");
 assert.ok(app.includes('if(!file || !["image/jpeg","image/png","image/webp"].includes(file.type))'), "Chat photo upload helper must enforce the storage MIME allowlist too");
