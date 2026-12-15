@@ -2088,4 +2088,14 @@ async function initializeSupabaseAuth(){
  document.documentElement.classList.remove("restore-subpage-pending","restore-desktop-subpage-pending","restore-desktop-listing-pending","restore-listing-pending");
 }
 // Не меняем открытый раздел при восстановлении вкладки или повороте экрана.
+// Кнопка на изображении шапки: переводит пользователя к строке поиска.
+const heroSearchLink=document.getElementById("heroSearchLink");
+heroSearchLink?.addEventListener("click",event=>{
+ event.preventDefault();
+ const searchInput=document.getElementById("searchInput");
+ if(!searchInput)return;
+ searchInput.scrollIntoView({behavior:"smooth",block:"center"});
+ window.setTimeout(()=>searchInput.focus({preventScroll:true}),220);
+});
+
 initializeSupabaseAuth();
