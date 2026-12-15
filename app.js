@@ -83,6 +83,7 @@ function syncAuthUser(user){
  if(!authUser&&nextAuthUser){listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));}
  const previousUserId=authUser?.id||session||"";
  if(previousUserId&&previousUserId!==nextAuthUser?.id){
+  void unsubscribeLocalPushSubscription();
   messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;
   safeLocalRemove("ryadom_read_messages_v1");safeSessionSet("ryadom_last_page","home");
   users=users.map(u=>({id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""}));
@@ -1783,7 +1784,7 @@ function openAccount(){
    if($("goModeration"))$("goModeration").onclick=()=>{$("profilePage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");currentView="moderation";currentCategory="Все";currentSubcategory="";render()};
   if($("goReports"))$("goReports").onclick=()=>renderReports();
    if($("goReviewModeration"))$("goReviewModeration").onclick=()=>renderReviewModeration();
-  $("logout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);showHomePage();render()};
+  $("logout").onclick=async()=>{await unsubscribePushForCurrentUser();const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);showHomePage();render()};
   return;
  }
  $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2 id="authTitle">Создать аккаунт</h2><div class="auth-switch"><button class="auth-choice active" id="showRegister" type="button">Регистрация</button><button class="auth-choice" id="showLogin" type="button">Вход</button></div><form id="authForm"><label id="nameLabel">Имя<input id="authName" maxlength="30" required placeholder="Как тебя зовут?"></label><label>Электронная почта<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="8+ символов, буквы и цифра"></label><div class="turnstile-wrap"><div id="turnstileWidget"></div><p class="small-note" id="turnstileNote">Подтверди проверку, чтобы продолжить.</p></div><p class="form-error" id="authError"></p><button class="primary full" type="submit">Зарегистрироваться</button></form><button id="resendConfirmation" type="button" class="secondary full" style="display:none;margin-top:10px">Отправить письмо подтверждения ещё раз</button><button id="forgotPassword" type="button" class="small-note" style="display:none;background:none;border:0;padding:10px 0;color:#6b5b00;text-decoration:underline;cursor:pointer">Забыли пароль?</button><p class="small-note">Аккаунт защищён Supabase. Пароль не сохраняется в браузере сайта.</p>`;
@@ -1925,7 +1926,7 @@ document.addEventListener("click",event=>{
    case "profileMenuSettings":closeProfileMenu();showSettingsPage();break;
    case "profileMenuLogout":
     closeProfileMenu();
-    (async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return;}syncAuthUser(null);showHomePage();render();})();
+    (async()=>{await unsubscribePushForCurrentUser();const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return;}syncAuthUser(null);showHomePage();render();})();
     break;
   }
   return;
@@ -2006,6 +2007,26 @@ const PUSH_VAPID_PUBLIC_KEY="BHETEgHsEwj0Gg7W3Vrjd-BML-96PS4nBcjUYWyXP9RGA6H-xpQ
 function pushBase64ToBytes(value){const pad="=".repeat((4-value.length%4)%4);return Uint8Array.from(atob((value+pad).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))}
 async function getPushRegistration(){if(!("serviceWorker"in navigator)||!("PushManager"in window))throw new Error("Браузер не поддерживает push.");return navigator.serviceWorker.register(new URL("sw.js?v=notification-navigation-final-20261216",document.baseURI).href,{scope:new URL("./",document.baseURI).pathname})}
 async function pushFunctionRequest(payload){const r=await supabaseClient.functions.invoke("web-push",{body:payload});if(r.error)throw r.error;if(r.data?.error)throw new Error(r.data.error);return r.data}
+async function unsubscribeLocalPushSubscription(){
+ if(!("serviceWorker"in navigator))return;
+ try{
+  const registration=await navigator.serviceWorker.getRegistration(new URL("./",document.baseURI).pathname);
+  const subscription=await registration?.pushManager.getSubscription();
+  if(subscription)await subscription.unsubscribe();
+ }catch(error){console.warn("Local push unsubscribe failed:",error)}
+}
+async function unsubscribePushForCurrentUser(){
+ if(!authUser)return;
+ if(!("serviceWorker"in navigator)){return}
+ try{
+  const registration=await navigator.serviceWorker.getRegistration(new URL("./",document.baseURI).pathname);
+  const subscription=await registration?.pushManager.getSubscription();
+  if(!subscription)return;
+  try{await pushFunctionRequest({action:"unsubscribe",endpoint:subscription.endpoint})}
+  catch(error){console.warn("Server push unsubscribe failed:",error)}
+  await subscription.unsubscribe();
+ }catch(error){console.warn("Push unsubscribe failed:",error);await unsubscribeLocalPushSubscription()}
+}
 async function refreshPushStatus(){
  const status=$("pushNotificationStatus"),button=$("enablePushNotifications");if(!status||!button)return;
  if(!("Notification"in window)||!("serviceWorker"in navigator)||!("PushManager"in window)){status.textContent="Этот браузер не поддерживает push-уведомления.";button.disabled=true;return}
@@ -2043,6 +2064,7 @@ $("confirmAccountDeletion").onclick=async()=>{
  const button=$("confirmAccountDeletion"),deleteButton=$("settingsDeleteAccount");
  button.disabled=true;button.textContent="Оформляем…";
  try{
+  await unsubscribePushForCurrentUser();
   const {data,error}=await supabaseClient.functions.invoke("delete-account",{body:{}});
   if(error)throw error;
   if(!data?.success)throw new Error(data?.error||"Не удалось запланировать удаление.");
@@ -2081,7 +2103,7 @@ $("settingsPersonalForm").onsubmit=async e=>{
  }catch(err){error.textContent=err.message||"Не удалось сохранить данные."}
  finally{button.disabled=false;button.textContent="Сохранить изменения"}
 };
-$("settingsLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
+$("settingsLogout").onclick=async()=>{await unsubscribePushForCurrentUser();const {error}=await supabaseClient.auth.signOut();if(error){alert("Не удалось выйти: "+error.message);return}syncAuthUser(null);$("settingsPage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");showHomePage();render()};
 addPasswordEye($("settingsCurrentPassword"));addPasswordEye($("settingsNewPassword"));addPasswordEye($("settingsRepeatPassword"));
 $("settingsPasswordForm").onsubmit=async e=>{
  e.preventDefault();
@@ -2249,7 +2271,7 @@ async function initializeSupabaseAuth(){
     try{
      const {data:restoreData,error:restoreError}=await supabaseClient.functions.invoke("restore-account",{body:{}});
      if(restoreError)throw restoreError;
-     if(restoreData?.expired){alert(restoreData.error||"Срок восстановления истёк. Профиль будет удалён по расписанию.");await supabaseClient.auth.signOut({scope:"local"});syncAuthUser(null);showHomePage();}
+     if(restoreData?.expired){alert(restoreData.error||"Срок восстановления истёк. Профиль будет удалён по расписанию.");await unsubscribePushForCurrentUser();await supabaseClient.auth.signOut({scope:"local"});syncAuthUser(null);showHomePage();}
      else if(restoreData?.restored)alert("Вы снова вошли в аккаунт. Запланированное удаление отменено, профиль восстановлен.");
     }catch(restoreError){console.warn("Account restoration check failed:",restoreError);alert("Не удалось проверить восстановление аккаунта. Обновите страницу и попробуйте войти снова.")}
    }
