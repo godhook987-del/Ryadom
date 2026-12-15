@@ -27,9 +27,9 @@ let formExistingPhotos=[],formSelectedFiles=[],formMainPhotoKey="",formPreviewUr
 let closeActivePhotoViewer=null;
 function normalizeListing(item){if(typeof item.views!=="number")item.views=0;item.photoUrls=Array.isArray(item.photoUrls)&&item.photoUrls.length?item.photoUrls:(item.photo?[item.photo]:[]);item.photo=item.photoUrls[0]||item.photo||"";return item}
 function getListingPhotos(item){const photos=Array.isArray(item?.photoUrls)?item.photoUrls:[];return [...new Set([...photos,...(item?.photo?[item.photo]:[])])].filter(Boolean).slice(0,10)}
-function listingFromRow(row){const photoUrls=Array.isArray(row.photo_urls)?row.photo_urls.filter(Boolean):(row.photo_url?[row.photo_url]:[]);return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,moderationFlags:Array.isArray(row.moderation_flags)?row.moderation_flags:[],moderationLevel:row.moderation_level||"clear",moderationCheckedAt:row.moderation_checked_at||null,photoReviewStatus:row.photo_review_status||"not_uploaded",photoModerationResult:null,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:photoUrls[0]||row.photo_url||"",photoUrls,views:0})}
+function listingFromRow(row){const photoUrls=Array.isArray(row.photo_urls)?row.photo_urls.filter(Boolean):(row.photo_url?[row.photo_url]:[]);return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,moderationFlags:Array.isArray(row.moderation_flags)?row.moderation_flags:[],moderationLevel:row.moderation_level||"clear",moderationCheckedAt:row.moderation_checked_at||null,photoReviewStatus:row.photo_review_status||"not_uploaded",photoModerationResult:null,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:photoUrls[0]||row.photo_url||"",photoUrls,views:0,bumpedAt:row.bumped_at?new Date(row.bumped_at).getTime():0})}
 async function loadListingsFromSupabase(){
- const {data,error}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,photo_url,photo_urls,moderation_flags,moderation_level,moderation_checked_at,photo_review_status").order("created_at",{ascending:false});
+ const {data,error}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls,moderation_flags,moderation_level,moderation_checked_at,photo_review_status").order("created_at",{ascending:false});
  if(error)throw error;
  listings=(data||[]).map(listingFromRow);
  if(isModerator&&listings.length){
@@ -343,7 +343,7 @@ function showDetails(item){
     <button class="primary full" id="detailFavorite">${favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"}</button>
     ${!mine?`<button class="secondary full" id="reportListing" type="button">Пожаловаться на объявление</button>`:""}
    </div>
-   ${(mine||isModerator)?`<div class="seller-card owner-card"><p class="eyebrow">УПРАВЛЕНИЕ</p>${mine?`<button class="secondary full" id="editListing">Редактировать</button><button class="secondary full" id="toggleStatus">${item.status==="paused"?"Вернуть в публикацию":"Снять с публикации"}</button><button class="primary full" id="bumpListing">Поднять объявление</button>${item.status==="pending_review"?'<button class="danger full" id="withdrawListing">Отменить объявление</button>':''}`:""}<button class="danger full" id="deleteListing">Удалить объявление</button></div>`:""}
+   ${(mine||isModerator)?`<div class="seller-card owner-card"><p class="eyebrow">УПРАВЛЕНИЕ</p>${mine?`<button class="secondary full" id="editListing">Редактировать</button><button class="secondary full" id="toggleStatus">${item.status==="paused"?"Вернуть в публикацию":"Снять с публикации"}</button>${item.status==="published"?'<button class="primary full" id="bumpListing">Поднять объявление</button>':""}${item.status==="pending_review"?'<button class="danger full" id="withdrawListing">Отменить объявление</button>':''}`:""}<button class="danger full" id="deleteListing">Удалить объявление</button></div>`:""}
   </aside>
  </div>`;
  document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState").forEach(el=>el.classList.add("hidden"));
@@ -428,8 +428,26 @@ function showDetails(item){
  if(revealPhone&&revealedPhone)revealPhone.onclick=()=>{revealedPhone.classList.remove("hidden");revealPhone.setAttribute("aria-expanded","true");revealPhone.querySelector("b").textContent="Номер телефона";revealPhone.disabled=true};
  if(!mine){$("contactSeller").onclick=()=>{if(!currentUser()){openAccount();return}openChat(item.id,item.ownerId||null)}}
  if(mine){
-  $("toggleStatus").onclick=()=>{item.status=item.status==="paused"?"active":"paused";save();closeDetailPage();render()};
-  $("bumpListing").onclick=()=>{item.bumpedAt=Date.now();listings=listings.filter(x=>x.id!==item.id);listings.unshift(item);save();closeDetailPage();render();};
+  $("toggleStatus").onclick=async()=>{
+   const button=$("toggleStatus"),nextStatus=item.status==="paused"?"published":"paused";
+   button.disabled=true;button.textContent="Сохраняем…";
+   try{
+    const {data,error}=await supabaseClient.from("listings").update({status:nextStatus}).eq("id",item.id).eq("owner_id",user.id).eq("status",item.status).select("id,status").single();
+    if(error)throw error;
+    if(!data)throw new Error("Статус объявления уже изменился. Обнови страницу.");
+    await loadListingsFromSupabase();closeDetailPage();currentView="mine";render();
+   }catch(err){alert("Не удалось изменить статус: "+(err.message||"ошибка"));button.disabled=false;button.textContent=item.status==="paused"?"Вернуть в публикацию":"Снять с публикации";}
+  };
+  const bumpButton=$("bumpListing");
+  if(bumpButton)bumpButton.onclick=async()=>{
+   bumpButton.disabled=true;bumpButton.textContent="Поднимаем…";
+   try{
+    const {data,error}=await supabaseClient.from("listings").update({bumped_at:new Date().toISOString()}).eq("id",item.id).eq("owner_id",user.id).eq("status","published").select("id,bumped_at").single();
+    if(error)throw error;
+    if(!data)throw new Error("Объявление больше не опубликовано.");
+    await loadListingsFromSupabase();closeDetailPage();currentView="mine";render();
+   }catch(err){alert("Не удалось поднять объявление: "+(err.message||"ошибка"));bumpButton.disabled=false;bumpButton.textContent="Поднять объявление";}
+  };
   $("editListing").onclick=()=>{closeDetailPage();openForm(item)};
   const withdrawButton=$("withdrawListing");
   if(withdrawButton)withdrawButton.onclick=async()=>{
