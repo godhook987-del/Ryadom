@@ -6,6 +6,8 @@ const MESSAGES_KEY = "ryadom_messages_v1";
 function safeLocalGet(key){try{return localStorage.getItem(key)}catch(error){console.warn("Local storage read unavailable:",error);return null}}
 function safeLocalSet(key,value){try{localStorage.setItem(key,value);return true}catch(error){console.warn("Local storage write unavailable:",error);return false}}
 function safeLocalRemove(key){try{localStorage.removeItem(key);return true}catch(error){console.warn("Local storage removal unavailable:",error);return false}}
+function safeSessionGet(key){try{return sessionStorage.getItem(key)}catch(error){console.warn("Session storage read unavailable:",error);return null}}
+function safeSessionSet(key,value){try{return sessionStorage.setItem(key,value),true}catch(error){console.warn("Session storage write unavailable:",error);return false}}
 // Supabase Auth: public project URL and publishable browser key.
 const SUPABASE_URL = "https://hdxnuoogaoyzijgnbzql.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qFQEQxydh75UkFyy_ae0Gg_rwq2FKEO";
@@ -651,7 +653,7 @@ function setMobileNavActive(name){
  const active=$(map[name]);if(active)active.classList.add("active");
 }
 function showNotificationsPage(){
- sessionStorage.setItem('ryadom_last_page','notifications');
+ safeSessionSet('ryadom_last_page','notifications');
  const u=currentUser();if(!u){openAccount();return}
  $("wrap").classList.add("subpage-hidden");
  $("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("messagesPage").classList.add("hidden");
@@ -737,7 +739,7 @@ $("settingsEmailChangeForm").onsubmit=async e=>{
  }
 };
 function showSettingsPage(){
- sessionStorage.setItem('ryadom_last_page','settings');
+ safeSessionSet('ryadom_last_page','settings');
  if(!currentUser()){
   $("settingsPage").classList.add("hidden");
   openAccount();
@@ -758,7 +760,7 @@ function showSettingsPage(){
  setMobileNavActive("settings");
  window.scrollTo({top:0,behavior:"instant"});
 }function showHomePage(){
- sessionStorage.setItem('ryadom_last_page','home');
+ safeSessionSet('ryadom_last_page','home');
  $("wrap").classList.remove("subpage-hidden");
  $("wrap").classList.remove("subpage-hidden");
  $("settingsPage").classList.add("hidden");
@@ -1159,7 +1161,7 @@ function renderConversation(c,u){
  const other=c.other||users.find(x=>x.id===otherId),listing=c.listing||listings.find(x=>String(x.id)===String(listingId));
  return `<div class="conversation-head"><button class="back-to-dialogs" id="backToDialogs">← Диалоги</button><button type="button" class="conversation-profile-link" aria-label="Открыть профиль пользователя"><span class="chat-avatar large">${escapeHtml((other?.name||"П").trim().charAt(0).toUpperCase())}</span><span class="conversation-profile-copy"><b>${escapeHtml(other?.name||"Пользователь")}</b><small>Открыть профиль</small></span></button></div><div class="conversation-listing">Объявление: <b>${escapeHtml(listing?.title||"Объявление удалено")}</b></div>${c.buyerId===u.id?'<div class="chat-review-entry"><button type="button" class="secondary full" id="openChatReview">★ Оставить отзыв о продавце</button><p class="small-note">Можно оценить продавца после общения.</p></div>':""}<div class="chat-thread" id="chatThreadPage">${thread.length?thread.map(m=>renderChatMessage(m,u)).join(""):`<p class="messages-empty">Начни переписку — напиши первое сообщение.</p>`}</div><form id="chatFormPage" class="chat-form"><div id="chatImagePreview" class="chat-image-preview hidden"></div><div class="chat-composer"><button type="button" class="chat-attach-button" id="chatAttachButton" aria-label="Прикрепить изображение" title="Прикрепить изображение"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1 12 20.5a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input id="chatImageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><input id="chatInputPage" maxlength="1000" placeholder="Напиши сообщение…" autocomplete="off"><button class="primary" type="submit">Отправить</button><button type="button" id="chatVoiceButton" aria-label="Записать голосовое сообщение" title="Записать голосовое сообщение"><svg id="chatVoiceIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"></path></svg></button><span id="chatVoiceStatus" class="chat-voice-status" role="status" aria-live="polite" hidden>Идёт запись</span></div></form><p class="small-note">Сообщения сохраняются в защищённой базе и доступны обоим участникам.</p>`;
 }
-async function openMessages(){sessionStorage.setItem('ryadom_last_page','messages');if(!currentUser()){openAccount();return}$("notificationsPage").classList.add("hidden");activeChat=null;mobileChatList=true;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");try{await loadChatData();const requestedConversation=new URLSearchParams(location.search).get("conversationId");if(requestedConversation){const c=chatConversations.find(x=>String(x.id)===String(requestedConversation));if(c){const u=currentUser();activeChat={listingId:String(c.listing_id),otherId:c.buyer_id===u.id?c.seller_id:c.buyer_id,conversationId:c.id};mobileChatList=false;}}renderMessagesPage()}catch(e){console.error("Chat load failed:",e);$("messagesPage").innerHTML='<p class="messages-empty">Не удалось загрузить сообщения: '+escapeHtml(e.message||"ошибка подключения")+'</p>';}}
+async function openMessages(){safeSessionSet('ryadom_last_page','messages');if(!currentUser()){openAccount();return}$("notificationsPage").classList.add("hidden");activeChat=null;mobileChatList=true;document.body.classList.add("messages-open");$("messagesPage").classList.remove("hidden");try{await loadChatData();const requestedConversation=new URLSearchParams(location.search).get("conversationId");if(requestedConversation){const c=chatConversations.find(x=>String(x.id)===String(requestedConversation));if(c){const u=currentUser();activeChat={listingId:String(c.listing_id),otherId:c.buyer_id===u.id?c.seller_id:c.buyer_id,conversationId:c.id};mobileChatList=false;}}renderMessagesPage()}catch(e){console.error("Chat load failed:",e);$("messagesPage").innerHTML='<p class="messages-empty">Не удалось загрузить сообщения: '+escapeHtml(e.message||"ошибка подключения")+'</p>';}}
 async function openChat(listingId,otherId){
  const u=currentUser();if(!u){openAccount();return}
  if(!listingId){alert("Не удалось определить объявление.");return}
@@ -1212,7 +1214,7 @@ function openForm(item=null){
  // Нижнее меню выносим из контейнеров страниц, чтобы оно не скрывалось и не перекрывалось формой создания.
  const bottomNav=$('mobileBottomNav');
  if(bottomNav&&bottomNav.parentElement!==document.body)document.body.appendChild(bottomNav);
- sessionStorage.setItem('ryadom_last_page','create');
+ safeSessionSet('ryadom_last_page','create');
  $("profilePage").classList.add("hidden");$("settingsPage").classList.add("hidden");$("messagesPage").classList.add("hidden");$("notificationsPage").classList.add("hidden");
  document.body.classList.remove("messages-open");
  $("wrap").classList.add("subpage-hidden");
@@ -1534,7 +1536,7 @@ async function loadProfileReviews(userId,target,ratingBox){
 }
 
 function openAccount(){
- sessionStorage.setItem('ryadom_last_page','profile');
+ safeSessionSet('ryadom_last_page','profile');
  $("wrap").classList.add("subpage-hidden");
  $("settingsPage").classList.add("hidden");
  $("messagesPage").classList.add("hidden");
@@ -2070,7 +2072,7 @@ if(listingId){
 }
 async function initializeSupabaseAuth(){
  // Сохраняем открытый раздел: мобильный браузер может перезагрузить вкладку при повороте.
- const savedPage=new URLSearchParams(location.search).get("openMessages")==="1"?"messages":(sessionStorage.getItem("ryadom_last_page")||"home");
+ const savedPage=new URLSearchParams(location.search).get("openMessages")==="1"?"messages":(safeSessionGet("ryadom_last_page")||"home");
  const isMobileDevice=window.matchMedia("(hover: none) and (pointer: coarse)").matches;
  let listingRestoredEarly=false;
  document.documentElement.classList.remove("restore-account-page");
@@ -2103,7 +2105,7 @@ async function initializeSupabaseAuth(){
    }
    if(listingRestoredEarly)document.documentElement.classList.remove("restore-listing-pending");
   }
-  sessionStorage.setItem("ryadom_view_orientation",window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait");
+  safeSessionSet("ryadom_view_orientation",window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait");
   document.documentElement.classList.remove('restore-account-page');
   // На ПК открываем сохранённый раздел сразу после проверки сессии, не ожидая фоновой загрузки данных.
   if(!isMobileDevice&&!listingId){
