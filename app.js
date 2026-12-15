@@ -80,7 +80,8 @@ function currentUser(){
 }
 function syncAuthUser(user){
  const nextAuthUser=user||null;
- if(authUser?.id&&authUser.id!==nextAuthUser?.id){
+ const previousUserId=authUser?.id||session||"";
+ if(previousUserId&&previousUserId!==nextAuthUser?.id){
   messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;
   safeLocalRemove("ryadom_read_messages_v1");safeSessionSet("ryadom_last_page","home");
   users=users.map(u=>({id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""}));
