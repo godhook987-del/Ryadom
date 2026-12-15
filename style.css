@@ -4370,3 +4370,23 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 .categories .category::after{content:none!important;display:none!important;background:none!important;background-image:none!important}
 .categories .category::before{content:none!important;display:none!important}
 .categories .category .category-icon{background-image:none!important}
+
+
+/* Desktop polish: compact header, remove left turquoise edge accent */
+@media (min-width: 701px){
+  body{border-left:0!important}
+  body::before,body::after,html::before,html::after{display:none!important;content:none!important}
+  body>.topbar{
+    height:62px!important;min-height:62px!important;
+    padding:0 clamp(20px,3vw,48px)!important;
+    gap:14px!important;box-sizing:border-box!important;
+  }
+  body{padding-top:62px!important}
+  body>.topbar .brand{
+    width:174px!important;height:48px!important;flex:0 0 174px!important;
+  }
+  body>.topbar .brand img{max-height:46px!important;max-width:100%!important;object-fit:contain!important}
+  body>.topbar .top-actions{gap:8px!important}
+  body>.topbar .post-top{min-height:38px!important;height:38px!important;padding:0 14px!important}
+}
+.hero-cta{cursor:pointer!important;pointer-events:auto!important;position:relative;z-index:2}
