@@ -67,3 +67,7 @@ assert.match(sellerPhone, /metadata\.phone_public !== true/);
 assert.match(sellerPhone, /Cache-Control.*no-store/s);
 
 console.log("Edge Function, password API, and cleanup contract tests passed.");
+
+assert.match(restoreAccount, /expired:\s*true/);
+assert.match(restoreAccount, /Срок восстановления истёк/);
+assert.doesNotMatch(restoreAccount, /},410,origin/);
