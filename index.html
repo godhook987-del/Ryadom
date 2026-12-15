@@ -156,6 +156,7 @@
         <div class="settings-group">
           <h2>Изменить пароль</h2>
           <form id="settingsPasswordForm" class="settings-password-form">
+            <label>Текущий пароль<input id="settingsCurrentPassword" type="password" autocomplete="current-password" placeholder="Введите текущий пароль" required></label>
             <label>Новый пароль<input id="settingsNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Не менее 8 символов" required></label>
             <label>Повторите новый пароль<input id="settingsRepeatPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Повторите пароль" required></label>
             <p class="form-error" id="settingsPasswordError" role="status"></p>
