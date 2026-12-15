@@ -3419,3 +3419,27 @@ footer a:hover{text-decoration:underline}
 .category-icon svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 .category.active .category-icon{color:var(--brand-teal,#2F7772)}
 @media(max-width:700px){.category-icon{flex-basis:25px;width:25px;height:25px}.category-icon svg{width:19px;height:19px}}
+
+
+/* Категорийные пиктограммы: современная графика с мотивами чувашской вышивки */
+.category-icon{
+  display:grid!important;place-items:center;flex:0 0 34px!important;
+  width:34px!important;height:34px!important;border-radius:10px!important;
+  background:#edf4f1!important;color:#2F7772!important;
+}
+.category-icon svg{
+  display:block;width:25px!important;height:25px!important;
+  fill:none;stroke:currentColor;stroke-width:1.65;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.category-icon svg .ornament-accent{
+  stroke:#B28A45;stroke-width:1.5;fill:#B28A45;fill-opacity:.12;
+}
+.category.active .category-icon{
+  background:#dcebe5!important;color:#245f5a!important;
+}
+.category.active .category-icon svg .ornament-accent{stroke:#9b7537;fill:#9b7537;fill-opacity:.16}
+@media(max-width:700px){
+  .category-icon{flex-basis:30px!important;width:30px!important;height:30px!important;border-radius:9px!important}
+  .category-icon svg{width:23px!important;height:23px!important}
+}
