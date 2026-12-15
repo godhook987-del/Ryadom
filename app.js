@@ -533,6 +533,16 @@ async function removeChatImage(path){
  const {error}=await supabaseClient.storage.from("chat-media").remove([path]);
  if(error)console.warn("Chat image cleanup failed:",error.message);
 }
+function getLocallyReadMessageIds(){
+ try{
+  const parsed=JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]");
+  return new Set((Array.isArray(parsed)?parsed:[]).filter(id=>typeof id==="string"||typeof id==="number").map(String).slice(-2000));
+ }catch(error){console.warn("Local read receipts could not be restored:",error);return new Set()}
+}
+function saveLocallyReadMessageIds(ids){
+ try{localStorage.setItem("ryadom_read_messages_v1",JSON.stringify([...ids].slice(-2000)))}
+ catch(error){console.warn("Local read receipts could not be saved:",error)}
+}
 async function loadChatData(){
  const u=currentUser();if(!u)return;
  const previousMessageIds=new Set(messages.map(m=>String(m.id)));
@@ -561,7 +571,7 @@ async function loadChatData(){
   if(error)console.warn("Chat profiles load failed:",error.message);else profileRows=data||[];
  }
  profileRows.forEach(p=>{let local=users.find(x=>x.id===p.id);if(local)local.name=p.display_name||local.name;else users.push({id:p.id,name:p.display_name||"Пользователь",email:"",phone:"",avatar:""})});
- const readMessageIds=new Set(JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]"));
+ const readMessageIds=getLocallyReadMessageIds();
  messages=await Promise.all(rows.map(async m=>{
   const c=chatConversations.find(x=>x.id===m.conversation_id),deleted=Boolean(m.deleted_at),parsed=deleted?{text:"",imageUrl:"",audioUrl:"",storagePath:"",isAudio:false}:parseChatMessageBody(m.body);
   let imageUrl=parsed.imageUrl,audioUrl=parsed.audioUrl;
@@ -730,9 +740,9 @@ function markConversationMessagesRead(conversationId){
  const pending=messages.filter(m=>m.conversationId===conversationId&&m.toId===u.id&&!m.readAt);
  if(!pending.length)return;
  const ids=pending.map(m=>String(m.id)),readAt=new Date().toISOString();
- const stored=new Set(JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]"));
+ const stored=getLocallyReadMessageIds();
  ids.forEach(id=>stored.add(id));
- localStorage.setItem("ryadom_read_messages_v1",JSON.stringify([...stored]));
+ saveLocallyReadMessageIds(stored);
  messages.forEach(m=>{if(ids.includes(String(m.id))){m.read=true;m.readAt=readAt}});
  updateMessageCount();
  supabaseClient.from("messages").update({read_at:readAt}).in("id",ids).is("read_at",null).then(({error})=>{
