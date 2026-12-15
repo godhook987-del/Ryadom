@@ -16,11 +16,16 @@ self.addEventListener("notificationclick",event=>{
   const candidate=new URL(event.notification.data?.url||fallback,scopeUrl);
   if(candidate.origin===scopeUrl.origin&&candidate.pathname.startsWith(scopeUrl.pathname))target=candidate.href;
  }catch(_){}
- event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{
+ event.waitUntil((async()=>{
+  const list=await clients.matchAll({type:"window",includeUncontrolled:true});
   for(const client of list){
-   if(!client.url.startsWith(self.registration.scope))continue;
-   if("focus"in client)return client.navigate(target).then(c=>c?.focus());
+   if(!client.url.startsWith(self.registration.scope)||!("focus"in client))continue;
+   try{
+    const navigated=await client.navigate(target);
+    await (navigated||client).focus();
+    return;
+   }catch(_){}
   }
-  return clients.openWindow?clients.openWindow(target):undefined;
- }));
+  if(clients.openWindow)return clients.openWindow(target);
+ })());
 });
