@@ -7,7 +7,7 @@ assert.match(app, /async function unsubscribeLocalPushSubscription\([\s\S]*?subs
 assert.match(app, /void unsubscribeLocalPushSubscription\(\)/, "Account switches and auth loss must clean up the local push subscription.");
 
 const protectedSignOuts = [
-  /await unsubscribePushForCurrentUser\(\);const \{error\}=await supabaseClient\.auth\.signOut\(\)/g,
+  /await unsubscribePushForCurrentUser\(\);const \{error\}=await supabaseClient\.auth\.signOut\(\{scope:"local"\}\)/g,
   /await unsubscribePushForCurrentUser\(\);await supabaseClient\.auth\.signOut\(\{scope:"local"\}\)/g
 ];
 const matches = protectedSignOuts.reduce((sum, pattern) => sum + [...app.matchAll(pattern)].length, 0);
