@@ -4178,3 +4178,28 @@ button:focus-visible,a:focus-visible{
 .categories .category>span:not(.category-icon):not(.category-chevron){flex:1 1 auto!important;min-width:0!important;line-height:1.22!important;text-align:left!important;white-space:normal!important;overflow-wrap:normal!important}
 .categories .category .category-chevron{flex:0 0 auto!important;margin-left:auto!important;color:rgba(255,255,255,.82)!important}
 @media(max-width:700px){.categories .category{min-height:82px!important;padding:8px 10px 8px 9px!important;gap:8px!important;border-radius:16px!important}.categories .category::after{width:54px!important;background-size:54px 100%!important;opacity:.27!important}.categories .category .category-icon,.categories .category.active .category-icon{flex-basis:48px!important;width:48px!important;min-width:48px!important;height:54px!important}.categories .category .category-icon .category-art{width:46px!important;height:46px!important}.categories .category[data-category="Услуги"] .category-icon{flex-basis:45px!important;width:45px!important;min-width:45px!important;transform:translateX(-5px)!important}.categories .category[data-category="Услуги"] .category-icon .category-art{width:44px!important;height:44px!important}}
+
+/* 2026-12-15 services icon spacing fix */
+.categories .category[data-category="Услуги"]{gap:7px!important}
+.categories .category[data-category="Услуги"] .category-icon{
+  flex:0 0 40px!important;width:40px!important;min-width:40px!important;
+  margin-left:-5px!important;margin-right:0!important;
+  transform:translateX(-5px)!important;
+}
+.categories .category[data-category="Услуги"] .category-icon .category-art{
+  width:38px!important;height:38px!important;object-fit:contain!important;
+}
+.categories .category[data-category="Услуги"]>span:not(.category-icon):not(.category-chevron){
+  margin-left:2px!important;
+}
+@media(max-width:700px){
+ .categories .category[data-category="Услуги"]{gap:7px!important}
+ .categories .category[data-category="Услуги"] .category-icon{
+  flex:0 0 38px!important;width:38px!important;min-width:38px!important;
+  margin-left:-5px!important;transform:translateX(-5px)!important;
+ }
+ .categories .category[data-category="Услуги"] .category-icon .category-art{
+  width:36px!important;height:36px!important;
+ }
+ .categories .category[data-category="Услуги"]>span:not(.category-icon):not(.category-chevron){margin-left:3px!important}
+}
