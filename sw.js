@@ -9,9 +9,18 @@ self.addEventListener("push",event=>{
 });
 self.addEventListener("notificationclick",event=>{
  event.notification.close();
- const target=new URL(event.notification.data?.url||"./?openMessages=1",self.location.href).href;
+ const scopeUrl=new URL(self.registration.scope);
+ const fallback=new URL("./?openMessages=1",scopeUrl).href;
+ let target=fallback;
+ try{
+  const candidate=new URL(event.notification.data?.url||fallback,scopeUrl);
+  if(candidate.origin===scopeUrl.origin&&candidate.pathname.startsWith(scopeUrl.pathname))target=candidate.href;
+ }catch(_){}
  event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{
-  for(const client of list){if("focus"in client)return client.navigate(target).then(c=>c?.focus())}
+  for(const client of list){
+   if(!client.url.startsWith(self.registration.scope))continue;
+   if("focus"in client)return client.navigate(target).then(c=>c?.focus());
+  }
   return clients.openWindow?clients.openWindow(target):undefined;
  }));
 });
