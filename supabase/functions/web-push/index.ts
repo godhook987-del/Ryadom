@@ -24,7 +24,7 @@ Deno.serve(async(req:Request)=>{
    const payload=JSON.stringify({title:record.title||"Рядом",body:record.body||"У вас новое сообщение",url:targetUrl,tag:"ryadom-"+record.id});
    const results=await Promise.allSettled(subs.map(async row=>{
     try{await webpush.sendNotification(row.subscription,payload,{TTL:120,urgency:"high"});return true}
-    catch(e){if(e?.statusCode===404||e?.statusCode===410)await db.from("push_subscriptions").delete().eq("id",row.id);throw e}
+    catch(e){const statusCode=typeof e==="object"&&e!==null&&"statusCode" in e?Number(e.statusCode):0;if(statusCode===404||statusCode===410)await db.from("push_subscriptions").delete().eq("id",row.id);throw e}
    }));
    const sent=results.filter(x=>x.status==="fulfilled").length,failed=results.filter(x=>x.status==="rejected").length;
    console.log("Push delivery complete",{user_id:record.user_id,sent,failed});
@@ -50,5 +50,5 @@ Deno.serve(async(req:Request)=>{
    return reply({success:true},200,origin);
   }
   return reply({error:"Unknown action"},400,origin);
- }catch(e){console.error("web-push:",e);return reply({error:e?.message||"Push error"},500,origin)}
+ }catch(e){console.error("web-push:",e);return reply({error:e instanceof Error?e.message:"Push error"},500,origin)}
 });
