@@ -37,6 +37,8 @@ jobs:
         run: |
           node --check app.js
           node --check sw.js
+          grep -q "function getStoredReadMessageIds" app.js
+          grep -q "bumped_at" app.js
 
       - name: Prepare preview files
         run: |
