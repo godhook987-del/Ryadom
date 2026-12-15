@@ -407,8 +407,6 @@ function showDetails(item){
  if(mapToggle&&mapPanel){
   const setMapOpen=open=>{mapPanel.classList.toggle("hidden",!open);mapToggle.setAttribute("aria-expanded",String(open));mapToggle.querySelector("span").textContent=open?"⌃":"⌄";};
   mapToggle.addEventListener("click",()=>setMapOpen(mapPanel.classList.contains("hidden")));
-  const locationCard=mapToggle.closest(".listing-location-card");
-  if(locationCard&&window.matchMedia&&window.matchMedia("(hover: hover) and (pointer: fine)").matches){locationCard.addEventListener("mouseenter",()=>setMapOpen(true));locationCard.addEventListener("mouseleave",()=>setMapOpen(false));}
  }
  $("detailFavorite").onclick=()=>{toggleFavorite(item.id);$("detailFavorite").textContent=favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"};
  const sellerProfileButton=$("openSellerProfile");
