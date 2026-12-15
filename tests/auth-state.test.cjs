@@ -20,3 +20,5 @@ assert.match(app, /if\(authUser\)users=users\.map\(u=>u\.id===authUser\.id\?u:\{
 assert.match(app, /const previousUserId=authUser\?\.id\|\|session\|\|"";\s*if\(previousUserId&&previousUserId!==nextAuthUser\?\.id\)/, "A session restored from local storage must be compared before private cached listings are reused.");
 
 assert.match(app, /if\(session\)safeLocalSet\(SESSION_KEY,session\);else safeLocalRemove\(SESSION_KEY\)/, "The active account ID must persist so a later initial session can clear another account’s private cache.");
+
+assert.match(app, /if\(!authUser&&nextAuthUser\)\{listings=listings\.filter\(item=>item\.status==="published"\);safeLocalSet\(STORAGE_KEY,JSON\.stringify\(listings\)\);\}/, "Cached unpublished listings must be reloaded from Supabase, not shown to a newly initialized session.");
