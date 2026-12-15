@@ -372,7 +372,7 @@ footer{padding:24px clamp(22px,3vw,54px);text-align:left}
 .location-pin{flex:0 0 30px!important;width:30px!important;height:30px!important;border-radius:9px!important;background:#f2f4f5!important;color:#56616a!important;font-size:18px!important}
 .listing-location-heading div{gap:2px!important}
 .listing-location-heading b{font-size:11px!important;font-weight:600!important;color:#9099a1!important;letter-spacing:.02em!important}
-.location-city-toggle{display:inline-flex!important;align-items:center!important;gap:7px!important;padding:2px 0!important;border:0!important;background:transparent!important;color:#252c32!important;font:600 14px/1.4 Arial,Helvetica,sans-serif!important;text-align:left!important;cursor:pointer!important}
+.location-city-toggle{display:inline-flex!important;align-items:center!important;gap:7px!important;padding:2px 0!important;border:0!important;background:transparent!important;color:#252c32!important;font:600 14px/1.4 'Golos Text',sans-serif!important;text-align:left!important;cursor:pointer!important}
 .location-city-toggle span{color:#8b949b!important;font-size:16px!important;transition:transform .15s ease!important}
 .location-city-toggle:hover{color:#8b6900!important;text-decoration:underline!important;text-underline-offset:3px!important}
 .listing-map-popover{margin-top:12px!important;padding:8px!important;border:1px solid #e8ecef!important;border-radius:12px!important;background:#fff!important;box-shadow:0 8px 26px rgba(20,30,40,.08)!important}
@@ -4247,7 +4247,7 @@ button:focus-visible,a:focus-visible{
 }
 
 
-/* Типографика сообщений и настроек — Manrope */
+/* Единая типографика сообщений и настроек — Golos Text */
 #messagesPage,
 #messagesPage button,
 #messagesPage input,
