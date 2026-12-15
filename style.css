@@ -3963,3 +3963,29 @@ button:focus-visible,a:focus-visible{
  }
  .categories .category{min-height:84px!important}
 }
+
+/* Original asset icons + original Chuvash ornament as tile texture */
+.categories .category .category-icon{
+  position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 62px!important;width:62px!important;height:62px!important;min-width:62px!important;padding:0!important;
+  overflow:hidden!important;isolation:isolate!important;border-radius:17px!important;
+  background-color:#087D78!important;
+  background-image:linear-gradient(135deg,rgba(8,125,120,.72),rgba(4,91,87,.82)),url("assets/category-ornament.svg?v=original-ornament-1")!important;
+  background-repeat:no-repeat,no-repeat!important;background-size:100% 100%,34px 62px!important;
+  background-position:center,right center!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 8px rgba(5,74,70,.15)!important;
+}
+.categories .category .category-icon .category-art{
+  position:relative!important;z-index:2!important;display:block!important;flex:none!important;
+  width:43px!important;height:43px!important;max-width:none!important;max-height:none!important;margin:0!important;
+  object-fit:contain!important;object-position:center!important;overflow:visible!important;color:#fff!important;filter:none!important;
+}
+.categories .category .category-icon::before,.categories .category .category-icon::after{content:none!important;display:none!important}
+.categories .category.active .category-icon{
+  background-color:#087D78!important;
+  background-image:linear-gradient(135deg,rgba(8,125,120,.62),rgba(4,91,87,.72)),url("assets/category-ornament.svg?v=original-ornament-1")!important;
+}
+@media(max-width:700px){
+ .categories .category .category-icon{width:60px!important;height:60px!important;min-width:60px!important;flex-basis:60px!important;border-radius:16px!important;background-size:100% 100%,33px 60px!important}
+ .categories .category .category-icon .category-art{width:42px!important;height:42px!important}
+}
