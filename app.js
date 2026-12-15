@@ -72,7 +72,7 @@ function currentUser(){
 }
 function syncAuthUser(user){
  const nextAuthUser=user||null;
- if(authUser?.id&&authUser.id!==nextAuthUser?.id){messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;}
+ if(authUser?.id&&authUser.id!==nextAuthUser?.id){messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;users=users.map(u=>({id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""}));listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));}
  authUser=nextAuthUser;
  session=authUser?.id||"";
  const notificationAction=$("openNotifications");
@@ -93,7 +93,8 @@ function syncAuthUser(user){
  }else{
   // Private account data must not remain in a shared browser after logout.
   messages=[];chatConversations=[];notifications=[];activeChat=null;hiddenConversationIds=new Set();chatDataLoaded=false;
-  users=users.map(u=>({id:u.id,name:u.name||"Пользователь"}));
+  users=users.map(u=>({id:u.id,name:u.name||"Пользователь",avatar:u.avatar||""}));
+  listings=listings.filter(item=>item.status==="published");safeLocalSet(STORAGE_KEY,JSON.stringify(listings));
   safeLocalRemove(SESSION_KEY);
   updateMessageCount();updateNotificationCount();
  }
