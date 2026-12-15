@@ -3,6 +3,8 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const source = fs.readFileSync("sw.js", "utf8");
+const appSource = fs.readFileSync("app.js", "utf8");
+assert.match(appSource, /sw\.js\?v=notification-scope-20261216/, "The service worker update must bypass stale cached script URLs.");
 const scope = "https://godhook987-del.github.io/Ryadom/";
 const handlers = {};
 const opened = [];
