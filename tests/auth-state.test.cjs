@@ -11,3 +11,6 @@ assert.ok(app.includes('supabaseClient.auth.signInWithPassword({email,password,o
 assert.ok(app.includes('resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname,captchaToken})'), "Password reset must send its Turnstile token to Supabase Auth");
 assert.ok(app.includes('options:{emailRedirectTo:window.location.origin+window.location.pathname,captchaToken}'), "Confirmation resend must send its Turnstile token to Supabase Auth");
 console.log("Auth state callback tests passed");
+
+assert.ok(app.includes("restoreData?.expired"), "An expired deletion must be handled explicitly.");
+assert.ok(app.includes('await supabaseClient.auth.signOut({scope:"local"})'), "An expired account must be signed out locally.");
