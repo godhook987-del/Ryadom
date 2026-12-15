@@ -22,5 +22,5 @@ Deno.serve(async(req:Request)=>{
   const {error:cancelError}=await admin.from("account_deletions").delete().eq("user_id",user.id);
   if(cancelError)throw cancelError;
   return reply({success:true,restored:true,message:"Удаление отменено. Профиль восстановлен."},200,origin);
- }catch(e){console.error("Restore account:",e);return reply({error:e?.message||"Не удалось восстановить профиль."},500,origin)}
+ }catch(e){console.error("Restore account:",e);return reply({error:e instanceof Error?e.message:"Не удалось восстановить профиль."},500,origin)}
 });
