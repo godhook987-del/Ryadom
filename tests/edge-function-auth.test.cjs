@@ -1,0 +1,27 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+
+const config = fs.readFileSync("supabase/config.toml", "utf8");
+const push = fs.readFileSync("supabase/functions/web-push/index.ts", "utf8");
+const finalize = fs.readFileSync("supabase/functions/finalize-account-deletions/index.ts", "utf8");
+
+assert.match(config, /\[functions\.web-push\]\s*verify_jwt\s*=\s*false/);
+assert.match(config, /\[functions\.finalize-account-deletions\]\s*verify_jwt\s*=\s*false/);
+
+// The webhook path must compare its private header against the stored secret.
+assert.match(push, /body\.action\s*===\s*"notification_webhook"/);
+assert.match(push, /x-webhook-secret/);
+assert.match(push, /cfg\.webhook_secret/);
+
+// User-facing push subscription actions must independently validate a real user token.
+assert.match(push, /Bearer\s/);
+assert.match(push, /auth\.getUser\(token\)/);
+assert.match(push, /body\.action\s*===\s*"subscribe"/);
+assert.match(push, /body\.action\s*===\s*"unsubscribe"/);
+
+// The scheduled deletion endpoint must reject requests without the private cron secret.
+assert.match(finalize, /x-cron-secret/);
+assert.match(finalize, /verify_account_deletion_cron/);
+assert.match(finalize, /valid\s*!==\s*true/);
+
+console.log("Edge Function authentication contract tests passed.");
