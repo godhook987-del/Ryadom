@@ -42,3 +42,7 @@ vm.runInNewContext(helper + "\nthis.refreshChatFromRealtime = refreshChatFromRea
   console.error(error);
   process.exitCode = 1;
 });
+
+const appSource = fs.readFileSync("app.js", "utf8");
+assert.match(appSource, /event:"DELETE",schema:"public",table:"conversations"/, "Conversation deletion must refresh the chat list on both participants' devices.");
+assert.match(appSource, /event:"DELETE",schema:"public",table:"messages"[\s\S]*?void refreshChatFromRealtime\(\)/, "Hard message deletion must reconcile the full chat state.");
