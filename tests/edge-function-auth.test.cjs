@@ -6,6 +6,7 @@ const push = fs.readFileSync("supabase/functions/web-push/index.ts", "utf8");
 const finalize = fs.readFileSync("supabase/functions/finalize-account-deletions/index.ts", "utf8");
 const deleteListing = fs.readFileSync("supabase/functions/delete-listing/index.ts", "utf8");
 const photoModeration = fs.readFileSync("supabase/functions/moderate-listing-photo/index.ts", "utf8");
+const app = fs.readFileSync("app.js", "utf8");
 
 assert.match(config, /\[functions\.web-push\]\s*verify_jwt\s*=\s*false/);
 assert.match(config, /\[functions\.finalize-account-deletions\]\s*verify_jwt\s*=\s*false/);
@@ -39,4 +40,6 @@ assert.match(deleteListing, /cleanupPending: cleanupErrors\.length > 0/);
 assert.match(photoModeration, /const responseOrigin = allowedOrigins\.has\(origin\) \? origin : "null"/);
 assert.match(photoModeration, /responseOrigin/);
 
-console.log("Edge Function authentication and cleanup contract tests passed.");
+assert.match(app, /updateUser\(\{password,\s*currentPassword\}\)/);
+
+console.log("Edge Function, password API, and cleanup contract tests passed.");
