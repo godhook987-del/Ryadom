@@ -1986,7 +1986,7 @@ $("listingForm").onsubmit=async e=>{
  if(!Number.isFinite(price)||price<0){$("formError").textContent="Укажи корректную цену — ноль или больше.";$("priceInput").focus();return;}
  if(!city){$("formError").textContent="Выбери город или впиши название населённого пункта.";$("citySelect").focus();return;}
  const allowedPhotoTypes=new Set(["image/jpeg","image/png","image/webp"]);const invalidPhoto=selectedFiles.find(file=>!allowedPhotoTypes.has(file.type)||file.size>50*1024*1024);
- if(invalidPhoto){$("formError").textContent=invalidPhoto.size>50*1024*1024?"Размер одной фотографии не должен превышать 50 МБ.":"Можно загружать только фотографии.";return;}
+ if(invalidPhoto){$("formError").textContent=invalidPhoto.size>50*1024*1024?"Размер одной фотографии не должен превышать 50 МБ.":"Можно загружать только JPG, PNG или WebP.";return;}
  const payload={owner_id:user.id,title,price,category:$("categoryInput").value,subcategory:$("subcategoryInput")?.value||"",city,description:$("descriptionInput").value.trim()};
  const submit=$("listingForm").querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Сохраняем…";
  let uploadedPhotos=[];
