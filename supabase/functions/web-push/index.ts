@@ -2,7 +2,7 @@ import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins=new Set(["https://godhook987-del.github.io","https://ryadom-site.godhook987.workers.dev","https://ryadom.deploya.ru"]);
 const cors=(origin:string)=>({"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Vary":"Origin"});
-const reply=(data:unknown,status=200,origin="null")=>new Response(JSON.stringify(data),{status,headers:{...cors(origin),"Content-Type":"application/json"}});
+const reply=(data:unknown,status=200,origin="null")=>new Response(JSON.stringify(data),{status,headers:{...cors(origin),"Content-Type":"application/json","Cache-Control":"no-store, max-age=0"}});
 const admin=()=>createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")||"";
