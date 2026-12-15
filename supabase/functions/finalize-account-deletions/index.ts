@@ -81,7 +81,7 @@ Deno.serve(async(req:Request)=>{
     const authUserAlreadyMissing=Boolean(authError)&&(
      (authError as any).status===404||
      (authError as any).code==="user_not_found"||
-     /user not found|user does not exist/i.test(authError.message||"")
+     /user not found|user does not exist/i.test(authError?.message||"")
     );
     if(authError&&!authUserAlreadyMissing)throw authError;
     const {error:requestError}=await admin.from("account_deletions").delete().eq("user_id",userId);if(requestError)throw requestError;
