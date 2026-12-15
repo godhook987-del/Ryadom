@@ -1922,7 +1922,13 @@ $("listingForm").onsubmit=async e=>{
  e.preventDefault();$("formError").textContent="";
  const user=currentUser();if(!user){$("formError").textContent="Сначала войди в аккаунт.";return}
  const selectedFiles=[...formSelectedFiles];
- const payload={owner_id:user.id,title:$("titleInput").value.trim(),price:Number($("priceInput").value),category:$("categoryInput").value,subcategory:$("subcategoryInput")?.value||"",city:$("citySelect").value==="__custom__"?$("cityOtherInput").value.trim():$("citySelect").value,description:$("descriptionInput").value.trim()};
+ const title=$("titleInput").value.trim();
+ const city=$("citySelect").value==="__custom__"?$("cityOtherInput").value.trim():$("citySelect").value;
+ const priceValue=$("priceInput").value.trim(),price=Number(priceValue);
+ if(!title){$("formError").textContent="Укажи название объявления.";return}
+ if(!city){$("formError").textContent="Выбери город или впиши название населённого пункта.";return}
+ if(!priceValue||!Number.isFinite(price)||price<0){$("formError").textContent="Укажи корректную цену — ноль тоже можно.";return}
+ const payload={owner_id:user.id,title,price,category:$("categoryInput").value,subcategory:$("subcategoryInput")?.value||"",city,description:$("descriptionInput").value.trim()};
  const submit=$("listingForm").querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Сохраняем…";
  let uploadedPhotos=[];
  let databaseSaved=false;
