@@ -1,0 +1,70 @@
+name: Validate static site
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "app.js"
+      - "style.css"
+      - "sw.js"
+      - ".github/workflows/validate-static-site.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "app.js"
+      - "style.css"
+      - "sw.js"
+      - ".github/workflows/validate-static-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check sw.js
+
+      - name: Check HTML IDs and CSS structure
+        run: |
+          python - <<'PY'
+          from collections import Counter
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class IdChecker(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+
+              def handle_starttag(self, tag, attrs):
+                  for key, value in attrs:
+                      if key == "id" and value:
+                          self.ids.append(value)
+
+          parser = IdChecker()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          duplicates = [name for name, count in Counter(parser.ids).items() if count > 1]
+          if duplicates:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
+
+          css = Path("style.css").read_text(encoding="utf-8")
+          if css.count("{") != css.count("}"):
+              raise SystemExit("CSS braces are unbalanced")
+
+          print(f"HTML IDs checked: {len(parser.ids)}; no duplicates. CSS braces balanced.")
+          PY
