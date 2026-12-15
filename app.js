@@ -1582,7 +1582,7 @@ function openAccount(){
    <div class="profile-head profile-view-head">
     <div class="profile-avatar-wrap">${u.avatar?`<img class="avatar" id="profileAvatarPreview" src="${escapeHtml(u.avatar)}" alt="Фото профиля">`:`<div class="avatar avatar-empty" id="profileAvatarPreview">${escapeHtml((u.name||"Р").slice(0,1).toUpperCase())}</div>`}
      <button class="avatar-edit-button" id="changeAvatarButton" type="button" aria-label="Изменить фотографию профиля" title="Изменить фото">✏️</button>
-     <input id="avatarInput" class="avatar-file-input" type="file" accept="image/*">
+     <input id="avatarInput" class="avatar-file-input" type="file" accept="image/jpeg,image/png,image/webp">
     </div>
     <div class="profile-view-title"><h2>${escapeHtml(u.name||"Пользователь")}</h2><small>На Рядом с ${registered}</small></div>
    </div>
