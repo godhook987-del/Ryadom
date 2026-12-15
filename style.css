@@ -4496,3 +4496,10 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
  margin:1px 0 0;
  accent-color:#f5c400;
 }
+
+
+.public-profile-about p{
+ white-space:pre-line;
+ overflow-wrap:anywhere;
+ line-height:1.65;
+}
