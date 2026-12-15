@@ -40,6 +40,7 @@ jobs:
         run: |
           mkdir -p preview
           cp index.html app.js style.css sw.js preview/
+          cp -R assets preview/assets
 
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4
