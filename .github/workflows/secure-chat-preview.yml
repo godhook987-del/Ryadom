@@ -61,6 +61,7 @@ jobs:
           grep -q "bumped_at" app.js
           grep -q "escapeHtml(item.photo)" app.js
           grep -q "allowedPhotoTypes" app.js
+          grep -q "Можно загружать только JPG, PNG или WebP" app.js
           grep -q "get-seller-phone" app.js
           grep -q "phone_public" app.js
           grep -Fq 'accept="image/jpeg,image/png,image/webp"' index.html
