@@ -30,6 +30,8 @@ jobs:
           test -s app.js
           test -s style.css
           test -s sw.js
+          test -f assets/ryadom-brand.png
+          test -f assets/GolosText-wght.ttf
 
       - name: Check JavaScript syntax
         run: node --check app.js
