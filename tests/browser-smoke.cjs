@@ -75,7 +75,7 @@ async function main() {
 
     await page.locator("#searchInput").fill("ryadom-browser-smoke-no-match-84721");
     await page.locator("#heroSearchLink").click();
-    await page.waitForFunction(() => document.querySelector("#resultCount")?.textContent.trim().startsWith("0"), { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelector("#resultCount")?.textContent.trim().startsWith("0"), null, { timeout: 10000 });
     await page.locator("#searchInput").fill("");
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -92,7 +92,7 @@ async function main() {
     const firstListing = page.locator("#listings .listing").first();
     if (await firstListing.count()) {
       await firstListing.click();
-      await page.waitForFunction(() => !document.querySelector("#detailPage")?.classList.contains("hidden"), { timeout: 10000 });
+      await page.waitForFunction(() => !document.querySelector("#detailPage")?.classList.contains("hidden"), null, { timeout: 10000 });
       const mapToggle = page.locator("#toggleListingMap");
       if (await mapToggle.count()) {
         assert.ok(await page.locator("#listingMapPanel").evaluate(el => el.classList.contains("hidden")), "Listing map must be hidden until the city is clicked");
