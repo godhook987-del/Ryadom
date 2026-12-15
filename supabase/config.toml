@@ -1,0 +1,26 @@
+project_id = "hdxnuoogaoyzijgnbzql"
+
+# JWT verification is explicit so local and hosted deployments stay aligned.
+[functions.migrate-legacy-chat-media]
+verify_jwt = true
+
+[functions.get-seller-phone]
+verify_jwt = true
+
+[functions.moderate-listing-photo]
+verify_jwt = true
+
+[functions.delete-listing]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.restore-account]
+verify_jwt = true
+
+[functions.web-push]
+verify_jwt = false
+
+[functions.finalize-account-deletions]
+verify_jwt = false
