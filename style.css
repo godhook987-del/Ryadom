@@ -4364,3 +4364,9 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 
 /* Убираем стрелку-скобку у плиток категорий; орнамент справа сохраняем без изменений */
 .categories .category .category-chevron{display:none!important}
+
+
+/* 2026-12-15: remove the right-side bracket/ornament from category tiles */
+.categories .category::after{content:none!important;display:none!important;background:none!important;background-image:none!important}
+.categories .category::before{content:none!important;display:none!important}
+.categories .category .category-icon{background-image:none!important}
