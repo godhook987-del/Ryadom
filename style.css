@@ -3362,7 +3362,7 @@ footer a:hover{text-decoration:underline}
   overflow: hidden !important;
   border-radius: 18px !important;
   color: transparent !important;
-  background: #b8dced url("assets/ryadom-hero-rodina-mat.jpg?v=1") center / 100% auto no-repeat !important;
+  background: #b8dced url("assets/ryadom-header.png?v=1") center / 100% auto no-repeat !important;
 }
 .hero .hero-copy {
   position: absolute !important;
@@ -3403,4 +3403,12 @@ footer a:hover{text-decoration:underline}
     width: 20.5% !important;
     height: 17% !important;
   }
+}
+
+
+/* Brand assets from repository root, now stored in /assets */
+.brand { width: 190px !important; height: 58px !important; flex: 0 0 190px !important; }
+.brand img { width: 100% !important; height: 100% !important; object-fit: contain !important; object-position: left center !important; }
+@media (max-width: 700px) {
+  .brand { width: 142px !important; height: 44px !important; flex-basis: 142px !important; }
 }
