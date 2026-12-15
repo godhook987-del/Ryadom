@@ -43,7 +43,7 @@ async function loadListingsFromSupabase(){
    listings.forEach(item=>{const row=aiMap.get(String(item.id));if(row)item.photoModerationResult={result:row.result,checkedAt:row.checked_at};});
   }
  }
- try{localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));}catch(e){}
+ safeLocalSet(STORAGE_KEY,JSON.stringify(listings));
  render();
 }
 
@@ -90,7 +90,7 @@ function syncAuthUser(user){
   messages=[];
   chatConversations=[];
   users=users.map(u=>({id:u.id,name:u.name||"Пользователь"}));
-  try{localStorage.removeItem(SESSION_KEY)}catch(e){}
+  safeLocalRemove(SESSION_KEY);
  }
  // Remove passwords left by the former local-only demo login.
  users.forEach(u=>{if(Object.prototype.hasOwnProperty.call(u,"password"))delete u.password;});
