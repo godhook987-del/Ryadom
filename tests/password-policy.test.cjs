@@ -7,7 +7,7 @@ const match = app.match(/function passwordPolicyError\(value\)\{[^}]*\}/);
 assert.ok(match, "passwordPolicyError must exist in app.js");
 const passwordUpdates = [...app.matchAll(/auth\.updateUser\(\{password([^}]*)\}\)/g)].map(match => match[1]);
 assert.deepEqual(passwordUpdates, ["", ",current_password:currentPassword"], "Password reset must not require the current password; settings changes must");
-assert.match(app, /authPassword\.minLength=m==="register"\?8:0/, "Existing passwords must remain enterable in login mode");
+assert.match(app, /\$\("authPassword"\)\.minLength=m==="register"\?8:0/, "Existing passwords must remain enterable in login mode");
 assert.match(app, /authPasswordHint.*Не менее 8 символов/s, "Registration must explain the password requirements");
 
 const check = vm.runInNewContext(`(${match[0]})`);
