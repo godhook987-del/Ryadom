@@ -24,6 +24,7 @@ let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hidde
 let chatDataLoaded=false;
 let notifications=[], notificationRealtimeChannel=null;
 let formExistingPhotos=[],formSelectedFiles=[],formMainPhotoKey="",formPreviewUrls=[];
+let closeActivePhotoViewer=null;
 function normalizeListing(item){if(typeof item.views!=="number")item.views=0;item.photoUrls=Array.isArray(item.photoUrls)&&item.photoUrls.length?item.photoUrls:(item.photo?[item.photo]:[]);item.photo=item.photoUrls[0]||item.photo||"";return item}
 function getListingPhotos(item){const photos=Array.isArray(item?.photoUrls)?item.photoUrls:[];return [...new Set([...photos,...(item?.photo?[item.photo]:[])])].filter(Boolean).slice(0,10)}
 function listingFromRow(row){const photoUrls=Array.isArray(row.photo_urls)?row.photo_urls.filter(Boolean):(row.photo_url?[row.photo_url]:[]);return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,moderationFlags:Array.isArray(row.moderation_flags)?row.moderation_flags:[],moderationLevel:row.moderation_level||"clear",moderationCheckedAt:row.moderation_checked_at||null,photoReviewStatus:row.photo_review_status||"not_uploaded",photoModerationResult:null,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:photoUrls[0]||row.photo_url||"",photoUrls,views:0})}
@@ -347,8 +348,8 @@ function showDetails(item){
  if(viewer&&viewer.parentElement!==document.body)document.body.appendChild(viewer);
  const applyViewerScale=()=>{viewerImage.style.transform=`scale(${viewerScale})`;};
  const showViewerPhoto=index=>{viewerIndex=(index+photos.length)%photos.length;selectedPhotoIndex=viewerIndex;viewerImage.src=photos[viewerIndex];viewerScale=1;applyViewerScale();viewerCounter.textContent=`${viewerIndex+1} из ${photos.length}`;$("photoViewerPrev").hidden=photos.length<2;$("photoViewerNext").hidden=photos.length<2;};
- const openViewer=index=>{if(!photos.length)return;showViewerPhoto(index);viewer.classList.remove("hidden");document.body.classList.add("photo-viewer-open");};
- const closeViewer=()=>{viewer.classList.add("hidden");document.body.classList.remove("photo-viewer-open");viewerScale=1;applyViewerScale();};
+ const openViewer=index=>{if(!photos.length)return;showViewerPhoto(index);viewer.classList.remove("hidden");document.body.classList.add("photo-viewer-open");document.addEventListener("keydown",viewerKeys);};
+ const closeViewer=()=>{viewer.classList.add("hidden");document.body.classList.remove("photo-viewer-open");document.removeEventListener("keydown",viewerKeys);viewerScale=1;applyViewerScale();};
  $("openPhotoViewer")?.addEventListener("click",()=>openViewer(selectedPhotoIndex));
  page.querySelectorAll(".detail-photo-thumb").forEach(btn=>btn.addEventListener("click",()=>{const index=Number(btn.dataset.photoIndex)||0;selectedPhotoIndex=index;$("detailMainPhoto").src=photos[index];page.querySelectorAll(".detail-photo-thumb").forEach(x=>x.classList.toggle("active",x===btn));}));
  $("photoViewerClose").onclick=closeViewer;$("photoViewerPrev").onclick=()=>showViewerPhoto(viewerIndex-1);$("photoViewerNext").onclick=()=>showViewerPhoto(viewerIndex+1);
@@ -359,7 +360,7 @@ function showDetails(item){
  viewerImage.addEventListener("touchend",e=>{if(e.touches.length<2)pinchStartDistance=0;});
  viewer.addEventListener("click",e=>{const closeButton=e.target.closest?.("#photoViewerClose");if(closeButton){e.preventDefault();e.stopPropagation();closeViewer();return;}if(e.target===viewer)closeViewer();},true);
  const viewerKeys=e=>{if(viewer.classList.contains("hidden"))return;if(e.key==="Escape")closeViewer();if(e.key==="ArrowLeft")showViewerPhoto(viewerIndex-1);if(e.key==="ArrowRight")showViewerPhoto(viewerIndex+1);};
- document.addEventListener("keydown",viewerKeys);
+ closeActivePhotoViewer=()=>{closeViewer();viewer.remove();closeActivePhotoViewer=null;};
  $("categoryCrumb").onclick=()=>{
   const savedState=detailReturnState||{view:"all",category:"Все",subcategory:"",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"};
   // Если список был открыт из «Все категории» или без выбранного подраздела,
@@ -468,6 +469,7 @@ function showDetails(item){
  window.scrollTo({top:0,behavior:"instant"});
 }
 function closeDetailPage(){
+ if(closeActivePhotoViewer)closeActivePhotoViewer();
  if(location.hash.startsWith("#listing=" ) || location.hash.startsWith("#listing&")) history.replaceState(null,"",location.pathname+location.search);
  $("detailPage").classList.add("hidden");
  document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState").forEach(el=>el.classList.remove("hidden"));
