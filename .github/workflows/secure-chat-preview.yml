@@ -66,6 +66,7 @@ jobs:
           node tests/auth-state.test.cjs
           node tests/photo-viewer.test.cjs
           node tests/chat-media-paths.test.cjs
+          node tests/chat-realtime-refresh.test.cjs
           node tests/edge-function-auth.test.cjs
           grep -q "function getLocallyReadMessageIds" app.js
           grep -q "bumped_at" app.js
