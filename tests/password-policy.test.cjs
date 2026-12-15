@@ -5,6 +5,8 @@ const vm = require("node:vm");
 const app = fs.readFileSync("app.js", "utf8");
 const match = app.match(/function passwordPolicyError\(value\)\{[^}]*\}/);
 assert.ok(match, "passwordPolicyError must exist in app.js");
+const passwordUpdates = [...app.matchAll(/auth\\.updateUser\\(\\{password([^}]*)\\}\\)/g)].map(match => match[1]);
+assert.deepEqual(passwordUpdates, ["", ",current_password:currentPassword"], "Password reset must not require the current password; settings changes must");
 
 const check = vm.runInNewContext(`(${match[0]})`);
 const cases = [
