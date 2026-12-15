@@ -1658,7 +1658,7 @@ function openAccount(){
   $("avatarInput").onchange=()=>{
    const file=$("avatarInput").files?.[0];if(!file)return;
    const errorBox=$("profileError");
-   if(!file.type.startsWith("image/")){errorBox.textContent="Выбери фотографию в формате изображения.";return}
+   if(!["image/jpeg","image/png","image/webp"].includes(file.type)){errorBox.textContent="Поддерживаются фотографии JPG, PNG и WebP."; $("avatarInput").value="";return}
    if(file.size>50*1024*1024){errorBox.textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}
    if(pendingAvatarUrl)URL.revokeObjectURL(pendingAvatarUrl);
    pendingAvatarFile=file;pendingAvatarUrl=URL.createObjectURL(file);
