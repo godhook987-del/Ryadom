@@ -73,6 +73,25 @@ async function main() {
     assert.ok(desktop.headerHeight >= 60 && desktop.headerHeight <= 68, "Desktop header must stay compact");
     assert.ok(desktop.scrollWidth <= desktop.width + 1, "Desktop layout must not overflow horizontally");
 
+    // Every primary category must expose its own selectable subcategories.
+    for (const category of ["Электроника", "Для дома", "Одежда", "Транспорт", "Услуги", "Другое"]) {
+      await page.locator(`.category[data-category="${category}"]`).click();
+      const panel = page.locator("#electronicsSubcategories");
+      assert.ok(!(await panel.evaluate(el => el.classList.contains("hidden"))), `Subcategories must open for ${category}`);
+      assert.ok(await panel.locator(".subcategory-chip").count() > 1, `${category} must have selectable subcategories`);
+    }
+    await page.locator('.category[data-category="Все"]').click();
+
+    // The filter panel must support a custom village/settlement name.
+    await page.locator("#toggleFilters").click();
+    assert.ok(!(await page.locator(".filters-panel").evaluate(el => el.classList.contains("filters-collapsed"))), "Filters must open");
+    await page.locator("#cityFilter").selectOption("__custom__");
+    assert.ok(!(await page.locator("#customCityFilter").evaluate(el => el.classList.contains("hidden"))), "Custom settlement input must appear");
+    await page.locator("#customCityFilter").fill("Тестовая деревня");
+    await page.locator("#resetFilters").click();
+    assert.equal(await page.locator("#cityFilter").inputValue(), "", "Reset must clear the city filter");
+    assert.ok(await page.locator("#customCityFilter").evaluate(el => el.classList.contains("hidden")), "Reset must hide the custom settlement input");
+
     const firstListingTitle = (await page.locator("#listings .listing-title").first().textContent().catch(() => ""))?.trim();
     if (firstListingTitle) {
       await page.locator("#searchInput").fill(firstListingTitle);
