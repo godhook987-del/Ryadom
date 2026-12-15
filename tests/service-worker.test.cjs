@@ -51,6 +51,16 @@ async function click(url) {
 
   clientsList = [{
     url: scope,
+    async navigate() { throw new Error("navigation failed"); },
+    async focus() { throw new Error("must not focus failed navigation"); }
+  }];
+  const openedBeforeFailure = opened.length;
+  await click("./?openMessages=1");
+  assert.equal(opened.length, openedBeforeFailure + 1, "Failed navigation must fall back to opening a new app window");
+  assert.equal(opened.at(-1), scope + "?openMessages=1");
+
+  clientsList = [{
+    url: scope,
     async navigate(url) { navigated = url; return this; },
     async focus() { focused = true; }
   }];
