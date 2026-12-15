@@ -12,12 +12,9 @@ let turnstileWidgetId = null, turnstileToken = "", turnstileLoading = null;
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let authUser = null;
 let isModerator = false;
-const starterListings = [
-  {id:"demo1",title:"Смартфон в хорошем состоянии",price:12500,category:"Электроника",description:"Телефон полностью исправен. Всё работает, можно проверить при встрече.",phone:"",photo:"",date:"Сегодня"},
-  {id:"demo2",title:"Уютное кресло для дома",price:4500,category:"Для дома",description:"Удобное кресло, аккуратное состояние.",phone:"",photo:"",date:"Сегодня"},
-  {id:"demo3",title:"Велосипед взрослый",price:8000,category:"Транспорт",description:"Хороший вариант для прогулок. Подробности при общении.",phone:"",photo:"",date:"Вчера"}
-];
-let listings=loadJSON(STORAGE_KEY,starterListings), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
+// Не показываем вымышленные примеры как реальные объявления, если база недоступна.
+const starterListings = [];
+let listings=loadJSON(STORAGE_KEY,starterListings).filter(item=>!/^demo[123]$/.test(String(item?.id||""))), favorites=loadJSON(FAVORITES_KEY,[]), users=loadJSON(USERS_KEY,[]), messages=loadJSON(MESSAGES_KEY,[]);
 let session=localStorage.getItem(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null, messageSearchQuery="", messageReadFilter="all";
 let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
