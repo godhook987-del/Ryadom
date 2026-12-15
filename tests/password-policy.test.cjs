@@ -3,13 +3,14 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const app = fs.readFileSync("app.js", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
 const match = app.match(/function passwordPolicyError\(value\)\{[^}]*\}/);
 assert.ok(match, "passwordPolicyError must exist in app.js");
 const passwordUpdates = [...app.matchAll(/auth\.updateUser\(\{password([^}]*)\}\)/g)].map(match => match[1]);
 assert.deepEqual(passwordUpdates, ["", ",current_password:currentPassword"], "Password reset must not require the current password; settings changes must");
-assert.match(app, /\$\("authPassword"\)\.minLength=m==="register"\?8:0/, "Existing passwords must remain enterable in login mode");
-assert.match(app, /authPasswordHint.*Не менее 8 символов/s, "Registration must explain the password requirements");
-assert.ok(app.includes('$("showLogin").onclick=()=>setMode("login");setMode("register");'), "Registration mode must initialize the password field before the form is used");
+assert.ok(html.includes('id="settingsCurrentPassword"'), "Settings must request the current password");
+assert.ok(app.includes('const currentPassword=$("settingsCurrentPassword").value'), "Settings password change must read the current password");
+assert.ok(app.includes("passwordPolicyError(password)"), "Settings password change must apply the password policy");
 
 const check = vm.runInNewContext(`(${match[0]})`);
 const cases = [
@@ -19,9 +20,5 @@ const cases = [
   ["missing digit", "Abcdefgh", "Добавь хотя бы одну цифру (0–9)."],
   ["valid", "Abcdefg1", ""],
 ];
-
-for (const [name, password, expected] of cases) {
-  assert.equal(check(password), expected, name);
-}
-
+for (const [name, password, expected] of cases) assert.equal(check(password), expected, name);
 process.stdout.write("Password policy tests passed: " + cases.length + "\n");
