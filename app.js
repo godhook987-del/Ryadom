@@ -2056,6 +2056,7 @@ $("listingForm").onsubmit=async e=>{
   photoEntries.sort((a,b)=>(a.key===formMainPhotoKey?-1:0)-(b.key===formMainPhotoKey?-1:0));
   const photoUrls=photoEntries.map(p=>p.url);
   const photoUrl=photoUrls[0]||null;
+  const photoSetChanged=!wasEditing||JSON.stringify(getListingPhotos(old||{}))!==JSON.stringify(photoUrls);
   const dbPayload={...payload,photo_url:photoUrl,photo_urls:photoUrls};
   submit.textContent="Сохраняем объявление…";
   let result;
@@ -2070,7 +2071,7 @@ $("listingForm").onsubmit=async e=>{
   const removedPhotoUrls=getListingPhotos(old||{}).filter(url=>!keptPhotoSet.has(url));
   await Promise.all(removedPhotoUrls.map(url=>removeListingPhoto(listingPhotoStoragePath(url))));
   let photoModerationStarted=false;
-  if(uploadedPhotos.length){
+  if(photoSetChanged&&photoUrl){
    submit.textContent="Проверяем фотографию…";
    try{
     await requestPhotoModeration(photoUrl,listingId);
