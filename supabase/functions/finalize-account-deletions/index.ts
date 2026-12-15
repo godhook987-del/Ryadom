@@ -27,7 +27,7 @@ Deno.serve(async(req:Request)=>{
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:valid,error:verifyError}=await admin.rpc("verify_account_deletion_cron",{provided_secret:secret});
   if(verifyError||valid!==true)return new Response("Unauthorized",{status:401});
-  const {data:rows,error}=await admin.from("account_deletions").select("user_id").lte("scheduled_for",new Date().toISOString()).limit(50);
+  const {data:rows,error}=await admin.from("account_deletions").select("user_id").lte("scheduled_for",new Date().toISOString()).order("scheduled_for",{ascending:true}).limit(50);
   if(error)throw error;
   const results=[];
   for(const row of rows||[]){
@@ -74,7 +74,16 @@ Deno.serve(async(req:Request)=>{
     r=await admin.from("moderators").delete().eq("user_id",userId);if(r.error)throw r.error;
     r=await admin.rpc("clear_review_moderator_reference",{p_user_id:userId});if(r.error)throw r.error;
     r=await admin.from("profiles").delete().eq("id",userId);if(r.error)throw r.error;
-    const {error:authError}=await admin.auth.admin.deleteUser(userId);if(authError)throw authError;
+    const {error:authError}=await admin.auth.admin.deleteUser(userId);
+    // A previous attempt may have deleted the Auth user but failed before removing
+    // the scheduling row. Treat only a confirmed missing-user response as success
+    // so the remaining cleanup can finish on the next cron run.
+    const authUserAlreadyMissing=Boolean(authError)&&(
+     (authError as any).status===404||
+     (authError as any).code==="user_not_found"||
+     /user not found|user does not exist/i.test(authError.message||"")
+    );
+    if(authError&&!authUserAlreadyMissing)throw authError;
     const {error:requestError}=await admin.from("account_deletions").delete().eq("user_id",userId);if(requestError)throw requestError;
     results.push({user_id:userId,deleted:true});
    }catch(e){console.error("Final deletion failed for",userId,e);results.push({user_id:userId,deleted:false,error:e instanceof Error?e.message:String(e)})}
