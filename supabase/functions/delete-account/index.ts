@@ -23,5 +23,5 @@ Deno.serve(async(req:Request)=>{
   const {error:revokeError}=await admin.auth.admin.signOut(token);
   if(revokeError)console.error("Global session revocation failed after deletion scheduling:",revokeError.message);
   return reply({success:true,scheduled_for:data.scheduled_for,sessions_revoked:!revokeError,message:"Удаление запланировано через 30 дней."},200,origin);
- }catch(e){console.error("Schedule account deletion:",e);return reply({error:e?.message||"Не удалось запланировать удаление."},500,origin)}
+ }catch(e){const message=e instanceof Error?e.message:"Не удалось запланировать удаление.";console.error("Schedule account deletion:",e);return reply({error:message},500,origin)}
 });
