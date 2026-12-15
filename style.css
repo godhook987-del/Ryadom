@@ -4390,28 +4390,3 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
   body>.topbar .post-top{min-height:38px!important;height:38px!important;padding:0 14px!important}
 }
 .hero-cta{cursor:pointer!important;pointer-events:auto!important;position:relative;z-index:2}
-
-
-/* Uploaded hero banner: preserve source artwork exactly on every layout */
-.hero.hero-image-banner{
-  position:relative!important;display:block!important;
-  width:100%!important;min-height:0!important;height:auto!important;
-  aspect-ratio:4/1!important;padding:0!important;margin:0 0 18px!important;
-  overflow:hidden!important;border:0!important;border-radius:18px!important;
-  background:none!important;box-shadow:none!important;
-}
-.hero.hero-image-banner .hero-banner-image{
-  display:block!important;width:100%!important;height:100%!important;
-  object-fit:fill!important;max-width:none!important;border:0!important;
-}
-.hero.hero-image-banner .hero-banner-find{
-  position:absolute!important;left:3.8%!important;top:82.2%!important;
-  width:20.6%!important;height:17.8%!important;display:block!important;
-  z-index:5!important;border:0!important;border-radius:40px!important;
-  background:transparent!important;cursor:pointer!important;
-  pointer-events:auto!important;
-}
-@media(max-width:700px){
-  .hero.hero-image-banner{aspect-ratio:4/1!important;border-radius:12px!important;margin-bottom:12px!important}
-  .hero.hero-image-banner .hero-banner-find{left:3.8%!important;top:82.2%!important;width:20.6%!important;height:17.8%!important}
-}
