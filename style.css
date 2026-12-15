@@ -3816,3 +3816,36 @@ button:focus-visible,a:focus-visible{
   filter:none;
 }
 .categories .category.active .category-icon{background:#066B67!important;}
+
+
+/* Category icons — remove the detached vertical ornament strip.
+   Keep the Chuvash motif as a small detail inside the icon tile. */
+.categories .category .category-icon{
+  position:relative!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+}
+.categories .category .category-icon::after{
+  content:""!important;
+  position:absolute!important;
+  z-index:2!important;
+  top:auto!important;
+  right:4px!important;
+  bottom:4px!important;
+  width:13px!important;
+  height:20px!important;
+  transform:none!important;
+  background:url("assets/category-ornament.svg") center / contain no-repeat!important;
+  opacity:.28!important;
+  pointer-events:none!important;
+}
+.categories .category .category-icon .category-art{
+  position:relative!important;
+  z-index:1!important;
+  display:block!important;
+  width:36px!important;
+  height:36px!important;
+  object-fit:contain!important;
+  filter:none!important;
+}
+.categories .category.active .category-icon::after{opacity:.34!important;}
