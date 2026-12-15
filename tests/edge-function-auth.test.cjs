@@ -84,3 +84,5 @@ assert.match(webPush, /Cache-Control.*no-store/s);
 
 assert.match(deleteAccount, /from\("push_subscriptions"\)\.delete\(\)\.eq\("user_id",user\.id\)/);
 assert.match(deleteAccount, /push_subscriptions_cleared:\!pushCleanupError/);
+
+assert.match(frontendApp, /Push-уведомления отключены на всех устройствах/);
