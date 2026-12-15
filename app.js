@@ -1315,7 +1315,7 @@ function resetTurnstile(){
 }
 function showPasswordRecoveryForm(){
  $("profilePage").classList.remove("hidden");
- $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2>Новый пароль</h2><p class="small-note">Придумай новый пароль длиной не менее 8 символов.</p><form id="passwordRecoveryForm"><label>Новый пароль<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Не менее 8 символов"></label><label>Повтори пароль<input id="repeatPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Повтори новый пароль"></label><p class="form-error" id="passwordRecoveryError"></p><button class="primary full" type="submit">Сохранить новый пароль</button></form>`;
+ $("accountContent").innerHTML=`<p class="eyebrow">АККАУНТ РЯДОМ</p><h2>Новый пароль</h2><p class="small-note">Придумай пароль от 8 символов: со строчной и заглавной латинскими буквами и цифрой.</p><form id="passwordRecoveryForm"><label>Новый пароль<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="8+ символов, буквы и цифра"></label><label>Повтори пароль<input id="repeatPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Повтори новый пароль"></label><p class="form-error" id="passwordRecoveryError"></p><button class="primary full" type="submit">Сохранить новый пароль</button></form>`;
  $("passwordRecoveryForm").onsubmit=async e=>{
   e.preventDefault();
   const errorBox=$("passwordRecoveryError"),button=$("passwordRecoveryForm").querySelector('button[type="submit"]');
