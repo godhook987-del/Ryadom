@@ -7,6 +7,7 @@ const finalize = fs.readFileSync("supabase/functions/finalize-account-deletions/
 const deleteListing = fs.readFileSync("supabase/functions/delete-listing/index.ts", "utf8");
 const photoModeration = fs.readFileSync("supabase/functions/moderate-listing-photo/index.ts", "utf8");
 const app = fs.readFileSync("app.js", "utf8");
+const sellerPhone = fs.readFileSync("supabase/functions/get-seller-phone/index.ts", "utf8");
 
 assert.match(config, /\[functions\.web-push\]\s*verify_jwt\s*=\s*false/);
 assert.match(config, /\[functions\.finalize-account-deletions\]\s*verify_jwt\s*=\s*false/);
@@ -43,5 +44,14 @@ assert.match(photoModeration, /const responseOrigin = allowedOrigins\.has\(origi
 assert.match(photoModeration, /responseOrigin/);
 
 assert.match(app, /updateUser\(\{password,\s*currentPassword\}\)/);
+
+// Seller phone is revealed only to an authenticated non-owner for a published listing,
+// after a server-side rate-limit check and explicit public-phone opt-in.
+assert.match(sellerPhone, /userClient\.auth\.getUser\(token\)/);
+assert.match(sellerPhone, /listing\.status !== "published"/);
+assert.match(sellerPhone, /listing\.owner_id === requester\.id/);
+assert.match(sellerPhone, /consume_phone_reveal_limit/);
+assert.match(sellerPhone, /metadata\.phone_public !== true/);
+assert.match(sellerPhone, /Cache-Control.*no-store/s);
 
 console.log("Edge Function, password API, and cleanup contract tests passed.");
