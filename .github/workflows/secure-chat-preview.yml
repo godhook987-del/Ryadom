@@ -62,6 +62,7 @@ jobs:
           node --check sw.js
           node tests/password-policy.test.cjs
           node tests/auth-state.test.cjs
+          node tests/photo-viewer.test.cjs
           node tests/chat-media-paths.test.cjs
           grep -q "function getStoredReadMessageIds" app.js
           grep -q "bumped_at" app.js
