@@ -48,7 +48,7 @@ listings=listings.map(normalizeListing);
 const $=id=>document.getElementById(id), listingsEl=$("listings");
 function loadJSON(key,fallback){try{const x=JSON.parse(localStorage.getItem(key));return Array.isArray(x)?x:fallback}catch(e){return fallback}}
 function getStoredReadMessageIds(){try{const value=JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]");return new Set(Array.isArray(value)?value.map(String):[])}catch(e){return new Set()}}
-function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites));localStorage.setItem(USERS_KEY,JSON.stringify(users));localStorage.setItem(MESSAGES_KEY,JSON.stringify(messages));}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(listings));localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites));localStorage.setItem(USERS_KEY,JSON.stringify(users.map(user=>({id:user.id,name:user.name||"Пользователь"}))));localStorage.setItem(MESSAGES_KEY,JSON.stringify(messages));}
 async function refreshModeratorAccess(){
  if(!authUser){isModerator=false;return false;}
  try{const {data,error}=await supabaseClient.rpc("is_current_user_moderator");isModerator=!error&&data===true;}
