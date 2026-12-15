@@ -3,6 +3,8 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const app = fs.readFileSync("app.js", "utf8");
+assert.ok(app.includes('accept="image/jpeg,image/png,image/webp" data-photo-replace='), "Photo replacement picker must only offer supported image formats");
+assert.ok(app.includes('["image/jpeg","image/png","image/webp"].includes(file.type)'), "Photo replacement must enforce the storage MIME allowlist");
 const start = app.indexOf("function parseChatMessageBody(");
 const end = app.indexOf("\nasync function uploadChatImage(", start);
 assert.ok(start >= 0 && end > start, "parseChatMessageBody must exist");
