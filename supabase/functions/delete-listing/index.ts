@@ -31,7 +31,7 @@ function isUuid(value: unknown): value is string {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
-async function removePrefix(admin: any, bucketName: string, prefix: string) {
+async function removePrefix(admin: ReturnType<typeof createClient>, bucketName: string, prefix: string) {
   const bucket = admin.storage.from(bucketName);
   const paths: string[] = [];
 
@@ -127,14 +127,8 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    let removedChatFiles = 0;
-    let removedLegacyChatPhotos = 0;
-    for (const prefix of chatPrefixes) {
-      removedChatFiles += await removePrefix(admin, "chat-media", prefix);
-      removedLegacyChatPhotos += await removePrefix(admin, "listing-photos", prefix);
-    }
-    const removedListingPhotos = await removePrefix(admin, "listing-photos", listing.owner_id + "/" + listingId);
-
+    // Delete the database record first. Cascades remove conversations/messages;
+    // storage cleanup must never destroy media while a listing still exists.
     const { data: deleted, error: deleteError } = await admin
       .from("listings")
       .delete()
@@ -144,12 +138,38 @@ Deno.serve(async (req: Request) => {
     if (deleteError) throw deleteError;
     if (!deleted) return reply({ error: "Объявление уже удалено." }, 404, origin);
 
+    let removedChatFiles = 0;
+    let removedLegacyChatPhotos = 0;
+    let removedListingPhotos = 0;
+    const cleanupErrors: string[] = [];
+    for (const prefix of chatPrefixes) {
+      try {
+        removedChatFiles += await removePrefix(admin, "chat-media", prefix);
+      } catch (error) {
+        cleanupErrors.push(String(error instanceof Error ? error.message : error));
+      }
+      try {
+        removedLegacyChatPhotos += await removePrefix(admin, "listing-photos", prefix);
+      } catch (error) {
+        cleanupErrors.push(String(error instanceof Error ? error.message : error));
+      }
+    }
+    try {
+      removedListingPhotos = await removePrefix(admin, "listing-photos", listing.owner_id + "/" + listingId);
+    } catch (error) {
+      cleanupErrors.push(String(error instanceof Error ? error.message : error));
+    }
+    if (cleanupErrors.length) {
+      console.error("Listing deleted, but some media cleanup failed:", cleanupErrors);
+    }
+
     return reply({
       success: true,
       deletedConversationCount: (conversations || []).length,
       removedChatFiles,
       removedLegacyChatPhotos,
-      removedListingPhotos
+      removedListingPhotos,
+      cleanupPending: cleanupErrors.length > 0
     }, 200, origin);
   } catch (error) {
     console.error("Delete listing failed:", error);
