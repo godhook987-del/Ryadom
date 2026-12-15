@@ -46,3 +46,6 @@ vm.runInNewContext(helper + "\nthis.refreshChatFromRealtime = refreshChatFromRea
 const appSource = fs.readFileSync("app.js", "utf8");
 assert.match(appSource, /event:"DELETE",schema:"public",table:"conversations"/, "Conversation deletion must refresh the chat list on both participants' devices.");
 assert.match(appSource, /event:"DELETE",schema:"public",table:"messages"[\s\S]*?void refreshChatFromRealtime\(\)/, "Hard message deletion must reconcile the full chat state.");
+
+assert.match(appSource, /window\.addEventListener\("focus",refreshOpenChatOnReturn\)/, "Returning to the tab must refresh the open chat.");
+assert.match(appSource, /document\.addEventListener\("visibilitychange",refreshOpenChatOnReturn\)/, "Resuming a mobile tab must refresh the open chat.");
