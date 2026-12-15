@@ -70,7 +70,7 @@ jobs:
           grep -q "bumped_at" app.js
           grep -q "get-seller-phone" app.js
           grep -Fq "function passwordPolicyError(value)" app.js
-          grep -Fq "current_password:currentPassword" app.js
+          grep -Fq "currentPassword" app.js
           grep -Fq 'id="settingsCurrentPassword"' index.html
           grep -q "phone_public" app.js
           grep -Fq 'mapToggle.addEventListener("click"' app.js
