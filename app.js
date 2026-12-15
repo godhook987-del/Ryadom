@@ -433,8 +433,8 @@ function showDetails(item){
    const {data,error}=await supabaseClient.functions.invoke("get-seller-phone",{body:{listingId:String(item.id)}});
    if(error)throw error;
    if(data?.available&&typeof data.phone==="string"){
-    const phone=data.phone.replace(/[^+\\d]/g,"");
-    if(!/^\\+?\\d{7,15}$/.test(phone))throw new Error("Сервер вернул некорректный номер.");
+    const phone=data.phone.replace(/[^+\d]/g,"");
+    if(!/^\+?\d{7,15}$/.test(phone))throw new Error("Сервер вернул некорректный номер.");
     revealedPhone.innerHTML='<a href="tel:'+escapeHtml(phone)+'">'+escapeHtml(phone)+'</a>';
     revealedPhone.classList.remove("hidden");
     revealPhone.setAttribute("aria-expanded","true");
