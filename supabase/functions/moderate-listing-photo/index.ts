@@ -130,7 +130,7 @@ Deno.serve(async (req: Request) => {
 
     return json({ success: true, analysis: workerData });
   } catch (error) {
-    console.error("Photo moderation failed:", String(error?.message || error));
+    console.error("Photo moderation failed:", error instanceof Error ? error.message : String(error));
     return json({ error: "Ошибка проверки фотографии" }, 500);
   }
 });
