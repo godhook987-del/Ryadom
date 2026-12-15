@@ -433,7 +433,7 @@ function showDetails(item){
     revealedPhone.classList.remove("hidden");revealPhone.remove();return;
    }
    const phone=String(data.phone),link=document.createElement("a");
-   link.href="tel:"+phone.replace(/[^+\\d]/g,"");link.textContent=phone;
+   link.href="tel:"+phone.replace(/[^+\d]/g,"");link.textContent=phone;
    revealedPhone.append(link);revealedPhone.classList.remove("hidden");
    revealPhone.setAttribute("aria-expanded","true");revealPhone.querySelector("b").textContent="Номер телефона";
   }catch(error){
@@ -1911,7 +1911,7 @@ $("settingsPersonalForm").onsubmit=async e=>{
  if(!u||!authUser){error.textContent="Сначала войдите в аккаунт.";return}
  const name=$("settingsDisplayName").value.trim(),phone=$("settingsPhone").value.trim(),about=$("settingsAbout").value.trim(),phonePublic=$("settingsPhonePublic").checked;
  if(!name){error.textContent="Укажите имя.";return}
- if(phonePublic&&phone.replace(/\\D/g,"").length<7){error.textContent="Укажи корректный номер телефона или отключи его показ.";return}
+ if(phonePublic&&phone.replace(/\D/g,"").length<7){error.textContent="Укажи корректный номер телефона или отключи его показ.";return}
  button.disabled=true;button.textContent="Сохраняем…";error.textContent="";
  try{
   const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser.user_metadata||{}),display_name:name,phone,about,phone_public:phonePublic}});
