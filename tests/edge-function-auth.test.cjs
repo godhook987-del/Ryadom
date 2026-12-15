@@ -5,6 +5,7 @@ const config = fs.readFileSync("supabase/config.toml", "utf8");
 const push = fs.readFileSync("supabase/functions/web-push/index.ts", "utf8");
 const finalize = fs.readFileSync("supabase/functions/finalize-account-deletions/index.ts", "utf8");
 const deleteAccount = fs.readFileSync("supabase/functions/delete-account/index.ts", "utf8");
+const restoreAccount = fs.readFileSync("supabase/functions/restore-account/index.ts", "utf8");
 const deleteListing = fs.readFileSync("supabase/functions/delete-listing/index.ts", "utf8");
 const photoModeration = fs.readFileSync("supabase/functions/moderate-listing-photo/index.ts", "utf8");
 const app = fs.readFileSync("app.js", "utf8");
@@ -39,6 +40,7 @@ assert.match(finalize, /code\s*===\s*"user_not_found"/);
 assert.match(deleteAccount, /Cache-Control.*no-store/s);
 assert.match(deleteAccount, /Не удалось запланировать удаление\. Попробуйте позже\./);
 assert.doesNotMatch(deleteAccount, /return reply\(\{error:message\}/);
+assert.match(restoreAccount, /Cache-Control.*no-store/s);
 
 // Listing deletion must commit the database deletion before best-effort media cleanup.
 const listingDeleteIndex = deleteListing.indexOf('.from("listings")');
