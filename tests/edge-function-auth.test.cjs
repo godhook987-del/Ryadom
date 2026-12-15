@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const config = fs.readFileSync("supabase/config.toml", "utf8");
 const push = fs.readFileSync("supabase/functions/web-push/index.ts", "utf8");
 const finalize = fs.readFileSync("supabase/functions/finalize-account-deletions/index.ts", "utf8");
+const deleteListing = fs.readFileSync("supabase/functions/delete-listing/index.ts", "utf8");
 
 assert.match(config, /\[functions\.web-push\]\s*verify_jwt\s*=\s*false/);
 assert.match(config, /\[functions\.finalize-account-deletions\]\s*verify_jwt\s*=\s*false/);
@@ -24,4 +25,13 @@ assert.match(finalize, /x-cron-secret/);
 assert.match(finalize, /verify_account_deletion_cron/);
 assert.match(finalize, /valid\s*!==\s*true/);
 
-console.log("Edge Function authentication contract tests passed.");
+// Listing deletion must commit the database deletion before best-effort media cleanup.
+const listingDeleteIndex = deleteListing.indexOf('.from("listings")');
+const databaseDeleteIndex = deleteListing.indexOf('.delete()', listingDeleteIndex);
+const mediaCleanupIndex = deleteListing.indexOf('removePrefix(admin, "chat-media"');
+assert.ok(listingDeleteIndex >= 0 && databaseDeleteIndex > listingDeleteIndex);
+assert.ok(mediaCleanupIndex > databaseDeleteIndex, "Media must not be removed before the listing record is deleted.");
+assert.match(deleteListing, /cleanupErrors/);
+assert.match(deleteListing, /cleanupPending: cleanupErrors\.length > 0/);
+
+console.log("Edge Function authentication and cleanup contract tests passed.");
