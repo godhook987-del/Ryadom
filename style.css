@@ -3412,3 +3412,10 @@ footer a:hover{text-decoration:underline}
 @media (max-width: 700px) {
   .brand { width: 142px !important; height: 44px !important; flex-basis: 142px !important; }
 }
+
+
+/* Авторские орнаментальные знаки категорий: геометрия по мотивам чувашской вышивки */
+.category-icon{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;color:var(--brand-teal,#2F7772)}
+.category-icon svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.category.active .category-icon{color:var(--brand-teal,#2F7772)}
+@media(max-width:700px){.category-icon{flex-basis:25px;width:25px;height:25px}.category-icon svg{width:19px;height:19px}}
