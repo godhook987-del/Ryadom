@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const config = fs.readFileSync("supabase/config.toml", "utf8");
 const push = fs.readFileSync("supabase/functions/web-push/index.ts", "utf8");
 const finalize = fs.readFileSync("supabase/functions/finalize-account-deletions/index.ts", "utf8");
+const deleteAccount = fs.readFileSync("supabase/functions/delete-account/index.ts", "utf8");
 const deleteListing = fs.readFileSync("supabase/functions/delete-listing/index.ts", "utf8");
 const photoModeration = fs.readFileSync("supabase/functions/moderate-listing-photo/index.ts", "utf8");
 const app = fs.readFileSync("app.js", "utf8");
@@ -33,6 +34,11 @@ assert.match(finalize, /order\("scheduled_for",\s*\{ascending:\s*true\}\)/, "Del
 assert.match(finalize, /authUserAlreadyMissing/, "A retry must finish if the Auth user was deleted before a previous run failed to clear its queue row.");
 assert.match(finalize, /status\s*===\s*404/);
 assert.match(finalize, /code\s*===\s*"user_not_found"/);
+
+// Account-deletion endpoints must not cache private responses or expose raw backend errors.
+assert.match(deleteAccount, /Cache-Control.*no-store/s);
+assert.match(deleteAccount, /Не удалось запланировать удаление\. Попробуйте позже\./);
+assert.doesNotMatch(deleteAccount, /return reply\(\{error:message\}/);
 
 // Listing deletion must commit the database deletion before best-effort media cleanup.
 const listingDeleteIndex = deleteListing.indexOf('.from("listings")');
