@@ -4372,27 +4372,13 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 .categories .category .category-icon{background-image:none!important}
 
 
-/* Desktop polish: compact header, remove left turquoise edge accent */
+/* Убираем левый декоративный акцент, не меняя размеры шапки ПК */
 @media (min-width: 701px){
   body{border-left:0!important}
   body::before,body::after,html::before,html::after{display:none!important;content:none!important}
-  body>.topbar{
-    height:62px!important;min-height:62px!important;
-    padding:0 clamp(20px,3vw,48px)!important;
-    gap:14px!important;box-sizing:border-box!important;
-  }
-  body{padding-top:62px!important}
-  body>.topbar .brand{
-    width:174px!important;height:48px!important;flex:0 0 174px!important;
-  }
-  body>.topbar .brand img{max-height:46px!important;max-width:100%!important;object-fit:contain!important}
-  body>.topbar .top-actions{gap:8px!important}
-  body>.topbar .post-top{min-height:38px!important;height:38px!important;padding:0 14px!important}
 }
 .hero-cta{cursor:pointer!important;pointer-events:auto!important;position:relative;z-index:2}
 
-
-/* 2026-12-15: рабочая область кнопки поиска в баннере + компактная верхняя панель ПК */
 .hero .hero-cta{
   position:absolute!important;
   z-index:5!important;
@@ -4407,31 +4393,4 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
   visibility:visible!important;
   pointer-events:auto!important;
   cursor:pointer!important;
-}
-@media (min-width:701px){
-  body{padding-top:54px!important}
-  body>.topbar{
-    height:54px!important;
-    min-height:54px!important;
-    padding:0 clamp(18px,2.6vw,40px)!important;
-    gap:10px!important;
-  }
-  body>.topbar .brand{
-    width:150px!important;
-    height:42px!important;
-    flex:0 0 150px!important;
-  }
-  body>.topbar .brand img{max-height:40px!important}
-  body>.topbar .top-actions{gap:6px!important}
-  body>.topbar .post-top,
-  body>.topbar .account-top{
-    min-height:34px!important;
-    height:34px!important;
-    padding:0 11px!important;
-    font-size:12px!important;
-  }
-  body>.topbar .desktop-round-action{
-    width:34px!important;
-    height:34px!important;
-  }
 }
