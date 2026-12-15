@@ -118,7 +118,7 @@ async function compressImage(file, maxSide=1600, targetBytes=650*1024){
 
 // Загружает сжатую фотографию в публичный bucket listing-photos.
 async function uploadListingPhoto(file, userId, listingId){
- if(!file || !file.type || !file.type.startsWith("image/")) throw new Error("Выбери файл изображения.");
+ if(!file || !["image/jpeg","image/png","image/webp"].includes(file.type)) throw new Error("Поддерживаются фотографии JPG, PNG и WebP.");
  if(file.size>50*1024*1024) throw new Error("Одна фотография больше 50 МБ.");
  const dataUrl=await compressImage(file,2000,700*1024);
  const blob=await fetch(dataUrl).then(response=>response.blob());
