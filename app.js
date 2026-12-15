@@ -460,7 +460,8 @@ function showDetails(item){
      toggleStatusButton.disabled=false;toggleStatusButton.textContent=item.status==="paused"?"Вернуть в публикацию":"Снять с публикации";
     }
    };
-  $("bumpListing").onclick=()=>{item.bumpedAt=Date.now();listings=listings.filter(x=>x.id!==item.id);listings.unshift(item);save();closeDetailPage();render();};
+  const bumpButton=$("bumpListing");
+   if(bumpButton)bumpButton.onclick=()=>{item.bumpedAt=Date.now();listings=listings.filter(x=>x.id!==item.id);listings.unshift(item);save();closeDetailPage();render();};
   $("editListing").onclick=()=>{closeDetailPage();openForm(item)};
   const withdrawButton=$("withdrawListing");
   if(withdrawButton)withdrawButton.onclick=async()=>{
