@@ -1268,7 +1268,7 @@ function showPasswordRecoveryForm(){
   const errorBox=$("passwordRecoveryError"),button=$("passwordRecoveryForm").querySelector('button[type="submit"]');
   const password=$("newPassword").value,repeat=$("repeatPassword").value;
   errorBox.textContent="";
-  if(password.length<8){errorBox.textContent="Пароль должен содержать не менее 8 символов.";return;}
+  if(password.length<8||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)){errorBox.textContent="Пароль должен содержать не менее 8 символов, строчную и заглавную латинские буквы и цифру.";return;}
   if(password!==repeat){errorBox.textContent="Пароли не совпадают.";return;}
   button.disabled=true;button.textContent="Сохраняем…";
   try{
@@ -1920,7 +1920,7 @@ $("settingsPasswordForm").onsubmit=async e=>{
  const password=$("settingsNewPassword").value,repeat=$("settingsRepeatPassword").value;
  errorBox.textContent="";
  if(!currentUser()){errorBox.textContent="Сначала войдите в аккаунт.";return}
- if(password.length<8){errorBox.textContent="Пароль должен содержать не менее 8 символов.";return}
+ if(password.length<8||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)){errorBox.textContent="Пароль должен содержать не менее 8 символов, строчную и заглавную латинские буквы и цифру.";return}
  if(password!==repeat){errorBox.textContent="Пароли не совпадают.";return}
  button.disabled=true;button.textContent="Сохраняем…";
  try{
