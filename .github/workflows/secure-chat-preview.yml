@@ -71,6 +71,8 @@ jobs:
           grep -Fq "parts[0]===String(expectedSenderId)" app.js
           grep -Fq "parts[2]===String(expectedConversationId)" app.js
           grep -Fq "function safeLocalGet" app.js
+          grep -Fq "function safeSessionGet" app.js
+          grep -Fq "function safeSessionSet" app.js
           grep -Fq "safeLocalSet(STORAGE_KEY" app.js
           grep -Fq "messages=[];" app.js
           ! grep -Fq "safeLocalSet(MESSAGES_KEY" app.js
