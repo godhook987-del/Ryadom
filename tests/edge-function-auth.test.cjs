@@ -5,6 +5,7 @@ const config = fs.readFileSync("supabase/config.toml", "utf8");
 const push = fs.readFileSync("supabase/functions/web-push/index.ts", "utf8");
 const finalize = fs.readFileSync("supabase/functions/finalize-account-deletions/index.ts", "utf8");
 const deleteListing = fs.readFileSync("supabase/functions/delete-listing/index.ts", "utf8");
+const photoModeration = fs.readFileSync("supabase/functions/moderate-listing-photo/index.ts", "utf8");
 
 assert.match(config, /\[functions\.web-push\]\s*verify_jwt\s*=\s*false/);
 assert.match(config, /\[functions\.finalize-account-deletions\]\s*verify_jwt\s*=\s*false/);
@@ -33,5 +34,9 @@ assert.ok(listingDeleteIndex >= 0 && databaseDeleteIndex > listingDeleteIndex);
 assert.ok(mediaCleanupIndex > databaseDeleteIndex, "Media must not be removed before the listing record is deleted.");
 assert.match(deleteListing, /cleanupErrors/);
 assert.match(deleteListing, /cleanupPending: cleanupErrors\.length > 0/);
+
+// Allowed browser origins must be reflected on moderation errors as well as successes.
+assert.match(photoModeration, /const responseOrigin = allowedOrigins\.has\(origin\) \? origin : "null"/);
+assert.match(photoModeration, /responseOrigin/);
 
 console.log("Edge Function authentication and cleanup contract tests passed.");
