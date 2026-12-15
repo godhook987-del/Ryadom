@@ -812,7 +812,7 @@ function markConversationMessagesRead(conversationId){
  saveLocallyReadMessageIds(stored);
  messages.forEach(m=>{if(ids.includes(String(m.id))){m.read=true;m.readAt=readAt}});
  updateMessageCount();
- supabaseClient.from("messages").update({read_at:readAt}).eq("conversation_id",conversationId).in("id",ids).is("read_at",null).then(({error})=>{
+ supabaseClient.from("messages").update({read_at:readAt}).eq("conversation_id",conversationId).neq("sender_id",u.id).in("id",ids).is("read_at",null).then(({error})=>{
   if(error){
    console.error("Message read receipt failed:",error);
    const storedNow=getLocallyReadMessageIds();
