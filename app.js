@@ -550,7 +550,7 @@ function parseChatMessageBody(body="",expectedSenderId="",expectedConversationId
   const payload=JSON.parse(value.slice(prefix.length));
   if(typeof payload.path==="string"&&payload.path.length<600){
    const parts=payload.path.split("/");
-   const validFile=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|webm|ogg|m4a|mp3)$/i.test(parts[3]||"");
+   const validFile=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|webm|ogg|m4a|mp3)$/i.test(parts[3]||"");
    if(parts.length===4&&parts[0]===String(expectedSenderId)&&parts[1]==="chat"&&parts[2]===String(expectedConversationId)&&validFile){
     return {text:String(payload.caption||""),imageUrl:"",audioUrl:"",storagePath:payload.path,isAudio};
    }
