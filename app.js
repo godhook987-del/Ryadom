@@ -2022,8 +2022,8 @@ async function unsubscribePushForCurrentUser(){
   const registration=await navigator.serviceWorker.getRegistration(new URL("./",document.baseURI).pathname);
   const subscription=await registration?.pushManager.getSubscription();
   if(!subscription)return;
-  try{await pushFunctionRequest({action:"unsubscribe",endpoint:subscription.endpoint})}
-  catch(error){console.warn("Server push unsubscribe failed:",error)}
+  const serverCleanup=pushFunctionRequest({action:"unsubscribe",endpoint:subscription.endpoint}).catch(error=>console.warn("Server push unsubscribe failed:",error));
+  await Promise.race([serverCleanup,new Promise(resolve=>setTimeout(resolve,1200))]);
   await subscription.unsubscribe();
  }catch(error){console.warn("Push unsubscribe failed:",error);await unsubscribeLocalPushSubscription()}
 }
