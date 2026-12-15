@@ -3783,3 +3783,36 @@ button:focus-visible,a:focus-visible{
 .categories .category.active .category-icon svg .ornament-accent{
   stroke:#F0DDB3!important;
 }
+
+
+/* Category artwork: transparent white symbols with the original Chuvash ornament */
+.categories .category .category-icon{
+  position:relative!important;
+  overflow:hidden!important;
+  isolation:isolate;
+  background:#087D78!important;
+  color:#fff!important;
+}
+.categories .category .category-icon::after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  top:50%;
+  right:-1px;
+  width:24px;
+  height:52px;
+  transform:translateY(-50%);
+  background:url("assets/category-ornament.svg") center right / 100% 100% no-repeat;
+  opacity:.46;
+  pointer-events:none;
+}
+.categories .category .category-icon .category-art{
+  position:relative;
+  z-index:1;
+  display:block;
+  width:34px;
+  height:34px;
+  object-fit:contain;
+  filter:none;
+}
+.categories .category.active .category-icon{background:#066B67!important;}
