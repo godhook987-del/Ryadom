@@ -1,3 +1,4 @@
+@font-face{font-family:'Golos Text';src:url('./assets/GolosText[wght].ttf') format('truetype');font-style:normal;font-weight:400 900;font-display:swap}
 *{box-sizing:border-box}
 :root{--yellow:#2F7772;--ink:#171717;--muted:#777;--line:#e9e9e9;--paper:#fff}
 body{margin:0;background:#f7f7f5;color:var(--ink);font-family:'Golos Text',sans-serif}
