@@ -266,7 +266,7 @@ function render(){
  listingsEl.innerHTML="";
  shown.forEach(item=>{
   const card=document.createElement("article");card.className="listing listing-redesign";card.tabIndex=0;card.setAttribute("aria-label","Объявление: "+item.title+". Нажмите Enter, чтобы открыть.");if(currentView==="moderation"&&isModerator)card.classList.add("moderation-card");const saved=favorites.includes(item.id);
-  card.innerHTML=`${item.status==="pending_review"?`<span class="status-pill">На проверке</span>`:item.status==="rejected"?`<span class="status-pill paused">Отклонено</span>`:item.status==="withdrawn"?`<span class="status-pill paused">Отменено</span>`:""}<div class="listing-photo-wrap">${item.photo?`<img class="listing-photo" src="${item.photo}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async">`:`<div class="listing-photo listing-photo-empty"><span>＋</span></div>`}<button class="favorite listing-favorite ${saved?"saved":""}" aria-label="${saved?"Убрать из избранного":"В избранное"}">${saved?"♥":"♡"}</button></div><div class="listing-info"><div class="listing-category">${escapeHtml(item.category||"Другое")}${item.subcategory?` <span>· ${escapeHtml(item.subcategory)}</span>`:""}</div><div class="listing-price">${money(item.price)}</div><div class="listing-title">${escapeHtml(item.title)}</div><div class="listing-footer"><span class="listing-city">${escapeHtml(item.city||"Местоположение не указано")}</span><span class="listing-date">${escapeHtml(item.date||"Недавно")}</span></div>${currentView==="moderation"&&isModerator?`${item.moderationFlags?.length?`<div class="moderation-flags"><b>Автопроверка текста: нужна проверка</b><ul>${item.moderationFlags.map(flag=>`<li>${escapeHtml(flag)}</li>`).join("")}</ul></div>`:`<div class="moderation-flags clear">Автопроверка текста: совпадений по фильтру не найдено</div>`}<div class="moderation-flags">${item.photo?`Фото: ${item.photoReviewStatus==="approved"?"проверено":item.photoReviewStatus==="rejected"?"отклонено":"нужно визуально проверить"}`:"Фото не приложено"}</div>${item.photoModerationResult?`<div class="moderation-flags"><b>Результат AI-проверки (не заменяет решение модератора):</b><pre class="moderation-ai-result">${escapeHtml(JSON.stringify(item.photoModerationResult.result,null,2).slice(0,1400))}</pre><small>Проверено: ${escapeHtml(new Date(item.photoModerationResult.checkedAt).toLocaleString("ru-RU"))}</small></div>`:item.photo?`<div class="moderation-flags">Результат AI-проверки пока не сохранён.</div>`:""}<div class="moderation-actions"><button type="button" class="secondary moderation-recheck" ${item.photo?"":"disabled"}>Проверить фото ещё раз</button><button type="button" class="primary moderation-approve">Одобрить</button><button type="button" class="danger moderation-reject">Отклонить</button></div>`:""}</div>`;
+  card.innerHTML=`${item.status==="pending_review"?`<span class="status-pill">На проверке</span>`:item.status==="paused"?`<span class="status-pill paused">Снято с публикации</span>`:item.status==="rejected"?`<span class="status-pill paused">Отклонено</span>`:item.status==="withdrawn"?`<span class="status-pill paused">Отменено</span>`:""}<div class="listing-photo-wrap">${item.photo?`<img class="listing-photo" src="${item.photo}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async">`:`<div class="listing-photo listing-photo-empty"><span>＋</span></div>`}<button class="favorite listing-favorite ${saved?"saved":""}" aria-label="${saved?"Убрать из избранного":"В избранное"}">${saved?"♥":"♡"}</button></div><div class="listing-info"><div class="listing-category">${escapeHtml(item.category||"Другое")}${item.subcategory?` <span>· ${escapeHtml(item.subcategory)}</span>`:""}</div><div class="listing-price">${money(item.price)}</div><div class="listing-title">${escapeHtml(item.title)}</div><div class="listing-footer"><span class="listing-city">${escapeHtml(item.city||"Местоположение не указано")}</span><span class="listing-date">${escapeHtml(item.date||"Недавно")}</span></div>${currentView==="moderation"&&isModerator?`${item.moderationFlags?.length?`<div class="moderation-flags"><b>Автопроверка текста: нужна проверка</b><ul>${item.moderationFlags.map(flag=>`<li>${escapeHtml(flag)}</li>`).join("")}</ul></div>`:`<div class="moderation-flags clear">Автопроверка текста: совпадений по фильтру не найдено</div>`}<div class="moderation-flags">${item.photo?`Фото: ${item.photoReviewStatus==="approved"?"проверено":item.photoReviewStatus==="rejected"?"отклонено":"нужно визуально проверить"}`:"Фото не приложено"}</div>${item.photoModerationResult?`<div class="moderation-flags"><b>Результат AI-проверки (не заменяет решение модератора):</b><pre class="moderation-ai-result">${escapeHtml(JSON.stringify(item.photoModerationResult.result,null,2).slice(0,1400))}</pre><small>Проверено: ${escapeHtml(new Date(item.photoModerationResult.checkedAt).toLocaleString("ru-RU"))}</small></div>`:item.photo?`<div class="moderation-flags">Результат AI-проверки пока не сохранён.</div>`:""}<div class="moderation-actions"><button type="button" class="secondary moderation-recheck" ${item.photo?"":"disabled"}>Проверить фото ещё раз</button><button type="button" class="primary moderation-approve">Одобрить</button><button type="button" class="danger moderation-reject">Отклонить</button></div>`:""}</div>`;
   card.querySelector(".favorite").addEventListener("click",e=>{e.stopPropagation();toggleFavorite(item.id)});
   const approve=card.querySelector(".moderation-approve"),reject=card.querySelector(".moderation-reject");
   if(approve)approve.onclick=async e=>{e.stopPropagation();await setListingModerationStatus(item.id,"published",approve)};
@@ -339,7 +339,7 @@ function showDetails(item){
     <button class="primary full" id="detailFavorite">${favorites.includes(item.id)?"♥ Убрать из избранного":"♡ В избранное"}</button>
     ${!mine?`<button class="secondary full" id="reportListing" type="button">Пожаловаться на объявление</button>`:""}
    </div>
-   ${(mine||isModerator)?`<div class="seller-card owner-card"><p class="eyebrow">УПРАВЛЕНИЕ</p>${mine?`<button class="secondary full" id="editListing">Редактировать</button><button class="secondary full" id="toggleStatus">${item.status==="paused"?"Вернуть в публикацию":"Снять с публикации"}</button><button class="primary full" id="bumpListing">Поднять объявление</button>${item.status==="pending_review"?'<button class="danger full" id="withdrawListing">Отменить объявление</button>':''}`:""}<button class="danger full" id="deleteListing">Удалить объявление</button></div>`:""}
+   ${(mine||isModerator)?`<div class="seller-card owner-card"><p class="eyebrow">УПРАВЛЕНИЕ</p>${mine?`<button class="secondary full" id="editListing">Редактировать</button>${["published","paused"].includes(item.status)?`<button class="secondary full" id="toggleStatus">${item.status==="paused"?"Вернуть в публикацию":"Снять с публикации"}</button>`:""}${item.status==="published"?`<button class="primary full" id="bumpListing">Поднять объявление</button>`:""}${item.status==="pending_review"?'<button class="danger full" id="withdrawListing">Отменить объявление</button>':''}`:""}<button class="danger full" id="deleteListing">Удалить объявление</button></div>`:""}
   </aside>
  </div>`;
  document.querySelectorAll(".hero,.city-strip,.search-line,.filters-panel,.tabs,.category-panel,.section-heading,#listings,#emptyState").forEach(el=>el.classList.add("hidden"));
@@ -445,7 +445,21 @@ function showDetails(item){
  };
  if(!mine){$("contactSeller").onclick=()=>{if(!currentUser()){openAccount();return}openChat(item.id,item.ownerId||null)}}
  if(mine){
-  $("toggleStatus").onclick=()=>{item.status=item.status==="paused"?"active":"paused";save();closeDetailPage();render()};
+  const toggleStatusButton=$("toggleStatus");
+   if(toggleStatusButton)toggleStatusButton.onclick=async()=>{
+    const nextStatus=item.status==="paused"?"published":"paused";
+    toggleStatusButton.disabled=true;toggleStatusButton.textContent="Сохраняем…";
+    try{
+     const {data,error}=await supabaseClient.from("listings").update({status:nextStatus}).eq("id",item.id).eq("owner_id",user.id).select("id,status").single();
+     if(error)throw error;
+     if(!data)throw new Error("Объявление не найдено или уже изменено.");
+     await loadListingsFromSupabase();closeDetailPage();currentView="mine";render();
+    }catch(err){
+     console.error("Listing visibility update failed:",err);
+     alert("Не удалось изменить публикацию: "+(err.message||"ошибка"));
+     toggleStatusButton.disabled=false;toggleStatusButton.textContent=item.status==="paused"?"Вернуть в публикацию":"Снять с публикации";
+    }
+   };
   $("bumpListing").onclick=()=>{item.bumpedAt=Date.now();listings=listings.filter(x=>x.id!==item.id);listings.unshift(item);save();closeDetailPage();render();};
   $("editListing").onclick=()=>{closeDetailPage();openForm(item)};
   const withdrawButton=$("withdrawListing");
@@ -1976,7 +1990,7 @@ $("listingForm").onsubmit=async e=>{
   photoEntries.sort((a,b)=>(a.key===formMainPhotoKey?-1:0)-(b.key===formMainPhotoKey?-1:0));
   const photoUrls=photoEntries.map(p=>p.url);
   const photoUrl=photoUrls[0]||null;
-  const dbPayload={...payload,photo_url:photoUrl,photo_urls:photoUrls};
+  const dbPayload={...payload,...(wasEditing&&["rejected","withdrawn"].includes(old?.status)?{status:"pending_review"}:{}),photo_url:photoUrl,photo_urls:photoUrls};
   submit.textContent="Сохраняем объявление…";
   let result;
   if(wasEditing){
