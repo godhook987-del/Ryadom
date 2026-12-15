@@ -18,10 +18,13 @@ Deno.serve(async(req:Request)=>{
   const scheduledFor=new Date(Date.now()+30*24*60*60*1000).toISOString();
   const {data,error}=await admin.from("account_deletions").upsert({user_id:user.id,requested_at:new Date().toISOString(),scheduled_for:scheduledFor},{onConflict:"user_id"}).select("scheduled_for").single();
   if(error)throw error;
+  // Remove push endpoints on every device before revoking all sessions.
+  const {error:pushCleanupError}=await admin.from("push_subscriptions").delete().eq("user_id",user.id);
+  if(pushCleanupError)console.error("Could not clear account push subscriptions:",pushCleanupError.message);
   // Revoke refresh tokens on every device after the deletion request is safely stored.
   // Existing access JWTs remain valid until expiry, as documented by Supabase.
   const {error:revokeError}=await admin.auth.admin.signOut(token);
   if(revokeError)console.error("Global session revocation failed after deletion scheduling:",revokeError.message);
-  return reply({success:true,scheduled_for:data.scheduled_for,sessions_revoked:!revokeError,message:"Удаление запланировано через 30 дней."},200,origin);
+  return reply({success:true,scheduled_for:data.scheduled_for,sessions_revoked:!revokeError,push_subscriptions_cleared:!pushCleanupError,message:"Удаление запланировано через 30 дней."},200,origin);
  }catch(e){console.error("Schedule account deletion:",e);return reply({error:"Не удалось запланировать удаление. Попробуйте позже."},500,origin)}
 });
