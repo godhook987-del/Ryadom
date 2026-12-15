@@ -2073,8 +2073,8 @@ $("confirmAccountDeletion").onclick=async()=>{
   await supabaseClient.auth.signOut({scope:"local"});
   syncAuthUser(null);
   const revokeWarning=data.sessions_revoked===false?" Не удалось завершить сеансы на других устройствах — выйдите из аккаунта на них вручную.":"";
-  const pushWarning=data.push_subscriptions_cleared===false?" Не удалось отключить push-уведомления на других устройствах.":"";
-  alert("Удаление профиля запланировано на "+date+". Все данные сохраняются ещё 30 дней. Чтобы восстановить профиль, просто войдите в аккаунт до этой даты."+revokeWarning+pushWarning);
+  const pushNotice=data.push_subscriptions_cleared===false?" Не удалось отключить push-уведомления на других устройствах.":" Push-уведомления отключены на всех устройствах.";
+  alert("Удаление профиля запланировано на "+date+". Все данные сохраняются ещё 30 дней. Чтобы восстановить профиль, просто войдите в аккаунт до этой даты."+revokeWarning+pushNotice);
   location.reload();
  }catch(err){
   console.error("Account deletion scheduling failed:",err);
