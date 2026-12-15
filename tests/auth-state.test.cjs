@@ -16,3 +16,5 @@ assert.ok(app.includes("restoreData?.expired"), "An expired deletion must be han
 assert.ok(app.includes('await supabaseClient.auth.signOut({scope:"local"})'), "An expired account must be signed out locally.");
 
 assert.match(app, /if\(authUser\)users=users\.map\(u=>u\.id===authUser\.id\?u:\{id:u\.id,name:u\.name\|\|"Пользователь",avatar:u\.avatar\|\|""\}\)/, "Only the active account may keep private profile data in local storage.");
+
+assert.match(app, /const previousUserId=authUser\?\.id\|\|session\|\|"";\s*if\(previousUserId&&previousUserId!==nextAuthUser\?\.id\)/, "A session restored from local storage must be compared before private cached listings are reused.");
