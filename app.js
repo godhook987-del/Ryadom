@@ -780,9 +780,9 @@ function markConversationMessagesRead(conversationId){
  const pending=messages.filter(m=>m.conversationId===conversationId&&m.toId===u.id&&!m.readAt);
  if(!pending.length)return;
  const ids=pending.map(m=>String(m.id)),readAt=new Date().toISOString();
- const stored=new Set(JSON.parse(localStorage.getItem("ryadom_read_messages_v1")||"[]"));
+ const stored=getStoredReadMessageIds();
  ids.forEach(id=>stored.add(id));
- localStorage.setItem("ryadom_read_messages_v1",JSON.stringify([...stored]));
+ try{localStorage.setItem("ryadom_read_messages_v1",JSON.stringify([...stored]))}catch(error){console.warn("Could not cache local read receipts:",error)}
  messages.forEach(m=>{if(ids.includes(String(m.id))){m.read=true;m.readAt=readAt}});
  updateMessageCount();
  supabaseClient.from("messages").update({read_at:readAt}).in("id",ids).is("read_at",null).then(({error})=>{
