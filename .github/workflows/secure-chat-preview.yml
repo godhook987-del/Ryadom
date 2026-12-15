@@ -34,7 +34,9 @@ jobs:
           test -f assets/GolosText-wght.ttf
 
       - name: Check JavaScript syntax
-        run: node --check app.js
+        run: |
+          node --check app.js
+          node --check sw.js
 
       - name: Prepare preview files
         run: |
