@@ -473,15 +473,9 @@ function showDetails(item){
    if(!confirm("Удалить объявление без возможности восстановления? Связанные переписки по нему также будут удалены."))return;
    deleteButton.disabled=true;deleteButton.textContent="Удаляем…";
    try{
-    let deletionQuery=supabaseClient.from("listings").delete().eq("id",item.id);
-    if(!isModerator)deletionQuery=deletionQuery.eq("owner_id",user.id);
-    const {data,error}=await deletionQuery.select("id").single();
+    const {data,error}=await supabaseClient.functions.invoke("delete-listing",{body:{listingId:item.id}});
     if(error)throw error;
-    if(!data)throw new Error("Объявление не найдено или у вас нет прав на его удаление.");
-    for(const photoUrl of getListingPhotos(item)){
-     const storagePath=listingPhotoStoragePath(photoUrl);
-     if(storagePath)await removeListingPhoto(storagePath);
-    }
+    if(!data?.success)throw new Error(data?.error||"Не удалось удалить объявление.");
     favorites=favorites.filter(x=>String(x)!==String(item.id));save();
     await loadListingsFromSupabase();
     closeDetailPage();currentView="mine";render();
