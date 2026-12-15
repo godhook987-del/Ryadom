@@ -1741,7 +1741,6 @@ document.addEventListener("click",event=>{
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeProfileMenu();});
 $("closeAccount").onclick=showHomePage;$("openFormTop").onclick=()=>{leaveCreatePageForNavigation();openForm()};$("emptyAction").onclick=()=>openForm();$("closeForm").onclick=closeForm;$("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
 $("homeLink").onclick=e=>{e.preventDefault();leaveCreatePageForNavigation();showHomePage()};$("searchInput").oninput=render;
-$("heroSearchLink")?.addEventListener("click",e=>{e.preventDefault();const search=$("searchInput");if(!search)return;render();const results=$("listTitle")||$("listings");requestAnimationFrame(()=>{results?.scrollIntoView({behavior:"smooth",block:"start"});});});
 ["cityFilter","priceMin","priceMax","sortSelect"].forEach(id=>$(id).addEventListener("input",render));
 ["cityFilter","sortSelect"].forEach(id=>$(id).addEventListener("change",render));
 $("resetFilters").onclick=()=>{$("searchInput").value="";$("cityFilter").value="";$("customCityFilter").value="";$("customCityFilter").classList.add("hidden");$("categoryFilter").value="Все";currentCategory="Все";currentSubcategory="";populateSubcategoryFilter();$("priceMin").value="";$("priceMax").value="";$("sortSelect").value="new";$("electronicsSubcategories").classList.add("hidden");document.querySelectorAll(".category").forEach(b=>b.classList.toggle("active",b.dataset.category==="Все"));render()};
