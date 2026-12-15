@@ -23,7 +23,7 @@ let listings=loadJSON(STORAGE_KEY,starterListings).filter(item=>!/^demo[123]$/.t
 safeLocalRemove(MESSAGES_KEY);
 let session=safeLocalGet(SESSION_KEY)||"", currentView="all", currentCategory="Все", currentSubcategory="";
 let editingId="", activeChat=null, mobileChatList=false, detailReturnState=null, messageSearchQuery="", messageReadFilter="all";
-let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
+let chatConversations=[], chatRealtimeChannel=null, chatRefreshBusy=false, chatRefreshPending=false, hiddenConversationIds=new Set(), pendingDeleteConversation=null;
 let chatDataLoaded=false, chatRenderAbortController=null;
 function stopChatRenderListeners(){if(chatRenderAbortController){chatRenderAbortController.abort();chatRenderAbortController=null}}
 let notifications=[], notificationRealtimeChannel=null;
@@ -678,12 +678,28 @@ async function loadChatData(){
  chatDataLoaded=true;
  updateMessageCount();
 }
+async function refreshChatFromRealtime(){
+ if(chatRefreshBusy){chatRefreshPending=true;return}
+ chatRefreshBusy=true;
+ try{
+  do{
+   chatRefreshPending=false;
+   await loadChatData();
+   if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage();
+  }while(chatRefreshPending);
+ }catch(e){console.error("Chat realtime refresh failed:",e)}
+ finally{
+  chatRefreshBusy=false;
+  if(chatRefreshPending)void refreshChatFromRealtime();
+ }
+}
 function subscribeChatRealtime(){
  if(chatRealtimeChannel){supabaseClient.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null}
  if(!authUser)return;
+ chatRefreshPending=false;
  chatRealtimeChannel=supabaseClient.channel("ryadom-chat-"+authUser.id)
-  .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async()=>{if(chatRefreshBusy)return;chatRefreshBusy=true;try{await loadChatData();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}catch(e){console.error("Chat refresh failed:",e)}finally{chatRefreshBusy=false}})
-  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},async()=>{if(chatRefreshBusy)return;chatRefreshBusy=true;try{await loadChatData();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()}catch(e){console.error("Chat update refresh failed:",e)}finally{chatRefreshBusy=false}})
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},()=>{void refreshChatFromRealtime()})
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},()=>{void refreshChatFromRealtime()})
   .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},payload=>{const id=payload.old?.id;if(!id)return;messages=messages.filter(m=>String(m.id)!==String(id));updateMessageCount();if(!$("messagesPage").classList.contains("hidden"))renderMessagesPage()})
   .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Chat realtime channel error")});
 }
