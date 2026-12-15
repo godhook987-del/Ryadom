@@ -4136,3 +4136,31 @@ button:focus-visible,a:focus-visible{
 
 /* Hide the bracket-like left edge of the ornament crop; keep its motif at the far right */
 .categories .category::after{clip-path:inset(0 0 0 42%)!important}
+
+
+/* Final correction: ornament belongs to the tile edge, never behind the icon */
+.categories .category .category-icon{
+  background:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+}
+.categories .category .category-icon::before,
+.categories .category .category-icon::after{content:none!important;display:none!important}
+.categories .category::after{
+  width:38px!important;
+  right:0!important;
+  background-size:auto 76px!important;
+  background-position:right center!important;
+  clip-path:inset(0 0 0 72%)!important;
+  opacity:.22!important;
+}
+@media(max-width:700px){
+  .categories .category::after{
+    width:36px!important;
+    right:0!important;
+    background-size:auto 76px!important;
+    clip-path:inset(0 0 0 72%)!important;
+    opacity:.20!important;
+  }
+}
