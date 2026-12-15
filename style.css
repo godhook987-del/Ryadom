@@ -4245,3 +4245,68 @@ button:focus-visible,a:focus-visible{
  }
  .categories .category[data-category="Услуги"] .category-icon .category-art{width:46px!important;height:46px!important}
 }
+
+
+/* Типографика сообщений и настроек — Manrope */
+#messagesPage,
+#messagesPage button,
+#messagesPage input,
+#messagesPage textarea,
+#messagesPage select,
+.messages-page,
+.messages-page button,
+.messages-page input,
+.messages-page textarea,
+.messages-page select,
+.settings-page,
+.settings-page button,
+.settings-page input,
+.settings-page textarea,
+.settings-page select{
+  font-family:'Manrope',sans-serif!important;
+}
+#messagesPage .chat-bubble,
+.messages-page .chat-bubble,
+#messagesPage .chat-thread,
+.messages-page .chat-thread{
+  font-weight:400;
+  line-height:1.55;
+}
+#messagesPage .chat-preview-main b,
+.messages-page .chat-preview-main b,
+#messagesPage .messages-heading,
+.messages-page .messages-heading{
+  font-weight:600;
+}
+#messagesPage .chat-preview-main small,
+#messagesPage .chat-preview-side small,
+.messages-page .chat-preview-main small,
+.messages-page .chat-preview-side small,
+#messagesPage .chat-bubble small,
+.messages-page .chat-bubble small{
+  font-weight:500;
+}
+#messagesPage .chat-form button,
+.messages-page .chat-form button,
+#messagesPage button,
+.messages-page button{
+  font-weight:600;
+}
+.settings-page .settings-heading h1,
+.settings-page h1{
+  font-weight:700;
+}
+.settings-page .settings-group h2,
+.settings-page .settings-row b,
+.settings-page .settings-danger-zone h2{
+  font-weight:600;
+}
+.settings-page .settings-row small,
+.settings-page .settings-heading>p:last-child,
+.settings-page .muted{
+  font-weight:400;
+  line-height:1.5;
+}
+.settings-page button{
+  font-weight:600;
+}
