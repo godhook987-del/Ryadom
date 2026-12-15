@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const vm = require("node:vm");
 
 const app = fs.readFileSync("app.js", "utf8");
 assert.ok(!app.includes("onAuthStateChange(async"), "Auth state callback must not be async");
@@ -22,3 +23,39 @@ assert.match(app, /const previousUserId=authUser\?\.id\|\|session\|\|"";\s*if\(p
 assert.match(app, /if\(session\)safeLocalSet\(SESSION_KEY,session\);else safeLocalRemove\(SESSION_KEY\)/, "The active account ID must persist so a later initial session can clear another account’s private cache.");
 
 assert.match(app, /if\(!authUser&&nextAuthUser\)\{listings=listings\.filter\(item=>item\.status==="published"\);safeLocalSet\(STORAGE_KEY,JSON\.stringify\(listings\)\);\}/, "Cached unpublished listings must be reloaded from Supabase, not shown to a newly initialized session.");
+
+const syncStart = app.indexOf("function syncAuthUser(user){");
+const syncEnd = app.indexOf("\n}\n\n// Уменьшает фотографию", syncStart) + 2;
+assert.ok(syncStart >= 0 && syncEnd > syncStart, "syncAuthUser must remain extractable for privacy regression tests");
+const syncSource = app.slice(syncStart, syncEnd);
+const stored = new Map();
+const context = {
+  authUser: null,
+  session: "previous-account",
+  users: [{id:"previous-account",name:"Old user",email:"private@example.test",phone:"+70000000000",about:"private bio",avatar:"old.jpg"}],
+  listings: [{id:"pending-old",ownerId:"previous-account",status:"pending_review"},{id:"public-one",ownerId:"previous-account",status:"published"}],
+  messages: [{id:"private-message"}],
+  chatConversations: [{id:"private-chat"}],
+  notifications: [{id:"private-notification"}],
+  activeChat: {id:"private-chat"},
+  hiddenConversationIds: new Set(["private-chat"]),
+  chatDataLoaded: true,
+  STORAGE_KEY: "listings",
+  SESSION_KEY: "session",
+  $: () => null,
+  safeLocalSet: (key,value) => stored.set(key,value),
+  safeLocalRemove: key => stored.delete(key),
+  safeSessionSet: () => {},
+  save: () => {}
+};
+vm.runInNewContext(syncSource + '\nsyncAuthUser({id:"new-account",email:"new@example.test",user_metadata:{display_name:"New user",phone:"+79990000000",about:"new bio"}});', context);
+assert.deepEqual(context.listings.map(item=>item.id), ["public-one"], "Unpublished listings from the previous account must be cleared.");
+assert.equal(context.messages.length, 0, "Private messages must be cleared when accounts change.");
+assert.equal(context.chatConversations.length, 0, "Private conversations must be cleared when accounts change.");
+const oldProfile = context.users.find(user=>user.id==="previous-account");
+assert.equal(oldProfile.email, undefined, "Previous account email must not remain in local storage.");
+assert.equal(oldProfile.phone, undefined, "Previous account phone must not remain in local storage.");
+assert.equal(oldProfile.about, undefined, "Previous account private profile cache must be cleared.");
+assert.equal(context.session, "new-account");
+assert.equal(stored.get("session"), "new-account", "The active account id must be persisted for next-load cache isolation.");
+console.log("Auth cache isolation tests passed");
