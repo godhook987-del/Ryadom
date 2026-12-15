@@ -4470,3 +4470,9 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 @media(prefers-reduced-motion:reduce){
  .detail-page .detail-photo-thumb{scroll-behavior:auto}
 }
+
+.settings-phone-public{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line,#e5e7eb);border-radius:12px;background:var(--surface,#fff);cursor:pointer}
+.settings-phone-public input{width:18px;height:18px;flex:0 0 18px;margin:2px 0 0;accent-color:var(--accent,#f5c400)}
+.settings-phone-public span{display:grid;gap:4px}
+.settings-phone-public b{font-size:14px;font-weight:600}
+.settings-phone-public small{font-size:12px;line-height:1.45;color:var(--muted,#667085)}
