@@ -30,7 +30,7 @@ function listingFromRow(row){const photoUrls=Array.isArray(row.photo_urls)?row.p
 async function loadListingsFromSupabase(){
  const {data,error}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,photo_url,photo_urls,moderation_flags,moderation_level,moderation_checked_at,photo_review_status,bumped_at").order("created_at",{ascending:false});
  if(error)throw error;
- listings=(data||[]).map(listingFromRow);
+ listings=(data||[]).map(listingFromRow).sort((a,b)=>{const aTime=a.bumpedAt||a.createdAt||0,bTime=b.bumpedAt||b.createdAt||0;return bTime-aTime});
  if(isModerator&&listings.length){
   const ids=listings.map(item=>item.id);
   const {data:aiRows,error:aiError}=await supabaseClient.from("listing_photo_ai_results").select("listing_id,result,checked_at").in("listing_id",ids);
