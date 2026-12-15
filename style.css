@@ -4417,3 +4417,20 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 .messages-page .message-filters button{
   font-family:'RyadomGolos',sans-serif!important;
 }
+
+
+/* Карточки объявлений: hover только на устройствах с мышью, без залипания на сенсорных экранах */
+@media (hover: hover) and (pointer: fine){
+  .listing-redesign:hover{border-color:#d6d9d4;box-shadow:0 9px 24px rgba(20,25,30,.09);transform:translateY(-3px)}
+  .listing-redesign:hover .listing-photo{transform:scale(1.025)}
+}
+@media (hover: none), (pointer: coarse){
+  .listing-redesign:hover{border-color:#e8e9e6;box-shadow:0 3px 12px rgba(20,25,30,.045);transform:none}
+  .listing-redesign:hover .listing-photo{transform:none}
+  .listing-redesign:active{transform:scale(.985);box-shadow:0 1px 5px rgba(20,25,30,.08)}
+}
+@media(max-width:360px){
+  .listing-redesign .listing-title{font-size:12px;line-height:1.35;min-height:33px}
+  .listing-city{font-size:10px}
+  .listing-date{font-size:9.5px}
+}
