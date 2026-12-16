@@ -4781,3 +4781,19 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 .avatar-preview-panel .avatar-preview-actions>div{display:flex;gap:10px;flex-wrap:wrap}
 .avatar-preview-panel .avatar-preview-actions button{flex:1;min-width:120px}
 @media(max-width:520px){.avatar-preview-panel:not(.hidden){padding:12px}.avatar-preview-panel .avatar-crop-window{width:min(270px,76vw);height:min(270px,76vw)}}
+
+
+/* Аккуратная форма «О себе» в личном профиле */
+.profile-about-editor{padding:22px!important}
+.profile-about-editor .profile-about-heading{margin-bottom:20px}
+.profile-about-editor .profile-about-heading h3{margin:0 0 7px;font-size:21px;color:#183b39}
+.profile-about-editor .profile-about-heading .muted{margin:0;color:#778783;font-size:14px;line-height:1.55}
+.profile-about-editor .profile-about-label{display:block;margin:0 0 8px;font-size:14px;font-weight:700;color:#344b48}
+.profile-about-editor #profileAboutText{display:block;width:100%;min-height:150px;box-sizing:border-box;padding:14px 15px;border:1px solid #d5e0dc;border-radius:12px;background:#fbfdfc;color:#203a37;font:inherit;font-size:15px;line-height:1.55;resize:vertical;outline:none}
+.profile-about-editor #profileAboutText:focus{border-color:#16877f;box-shadow:0 0 0 3px rgba(22,135,127,.10)}
+.profile-about-editor #profileAboutText::placeholder{color:#9aa8a4}
+.profile-about-editor .profile-about-footer{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:8px 0 18px;color:#82908c;font-size:12px;line-height:1.4}
+.profile-about-editor #profileAboutCount{flex:none;color:#54736e;font-variant-numeric:tabular-nums}
+.profile-about-editor #saveProfileAbout{min-height:48px;border-radius:12px;font-size:15px}
+.profile-about-editor .form-error{margin:10px 0 0}
+@media(max-width:700px){.profile-about-editor{padding:17px!important}.profile-about-editor .profile-about-heading h3{font-size:19px}.profile-about-editor #profileAboutText{min-height:135px;font-size:16px}.profile-about-editor .profile-about-footer{font-size:11px}}
