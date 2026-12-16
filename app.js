@@ -1673,13 +1673,14 @@ function openAccount(){
     <button class="profile-tab active" id="profileTabReviews" type="button" role="tab" aria-selected="true">Отзывы</button>
     <button class="profile-tab" id="profileTabListings" type="button" role="tab" aria-selected="false">Мои объявления <span>${ownListings.length}</span></button>
     <button class="profile-tab" id="profileTabInfo" type="button" role="tab" aria-selected="false">О себе</button>
+    <button class="profile-tab" id="profileTabFavorites" type="button" role="tab" aria-selected="false">Избранное <span>${favorites.length}</span></button>
    </div>
    <div id="profileTabContent"><div class="profile-section profile-empty-state"><span class="profile-empty-icon">☆</span><b>Пока нет отзывов</b><p>Здесь будут отображаться отзывы других пользователей после завершённых сделок.</p></div></div>
    ${isModerator?`<div class="profile-section"><h3>Инструменты модератора</h3><button class="primary full" id="goModeration">Модерация объявлений</button><button class="secondary full" id="goReports">Жалобы</button><button class="secondary full" id="goReviewModeration">Проверка отзывов</button></div>`:""}
    <button class="secondary full" id="logout">Выйти из аккаунта</button>
    <p class="form-error" id="profileError" role="status"></p>`;
   loadProfileReviews(u.id,$("profileTabContent"),$("accountContent").querySelector(".public-profile-rating"));
-  const tabButtons=[$("profileTabReviews"),$("profileTabListings"),$("profileTabInfo")];
+  const tabButtons=[$("profileTabReviews"),$("profileTabListings"),$("profileTabInfo"),$("profileTabFavorites")];
   const setProfileTab=tab=>{
    tabButtons.forEach((b,i)=>{b.classList.toggle("active",i===tab);b.setAttribute("aria-selected",String(i===tab))});
    const content=$("profileTabContent");
@@ -1743,6 +1744,31 @@ function openAccount(){
      $("wrap").classList.remove("subpage-hidden");
      showDetails(item);
     };
+   }else if(tab===3){
+    const favoriteListings=listings.filter(item=>favorites.includes(item.id));
+    if(!favoriteListings.length){
+     content.innerHTML='<div class="profile-section profile-empty-state"><span class="profile-empty-icon">♡</span><b>Пока ничего не добавлено</b><p>Сохраняй понравившиеся объявления сердечком — они появятся здесь.</p><button class="primary" id="profileBrowseListings" type="button">Смотреть объявления</button></div>';
+     $("profileBrowseListings").onclick=()=>{currentView="all";render();$("profilePage").classList.add("hidden");$("wrap").classList.remove("subpage-hidden");};
+    }else{
+     content.innerHTML='<div class="profile-listings">'+favoriteListings.map(item=>`<article class="profile-listing-card">
+      <div class="profile-listing-image">${item.photo?`<img src="${escapeHtml(item.photo)}" alt="">`:'<span>Фото нет</span>'}</div>
+      <div class="profile-listing-info"><b>${escapeHtml(item.title||"Без названия")}</b><strong>${money(item.price)}</strong><small>${escapeHtml(item.city||"")}</small>
+       <button class="secondary profile-open-listing" type="button" data-favorite-listing="${escapeHtml(String(item.id))}">Открыть объявление</button>
+       <button class="secondary profile-remove-favorite" type="button" data-remove-favorite="${escapeHtml(String(item.id))}">Убрать из избранного</button>
+      </div></article>`).join("")+'</div>';
+     content.onclick=event=>{
+      const remove=event.target.closest("[data-remove-favorite]");
+      if(remove){const id=remove.dataset.removeFavorite;favorites=favorites.filter(x=>String(x)!==String(id));localStorage.setItem("ryadom_favorites_v1",JSON.stringify(favorites));save();setProfileTab(3);return;}
+      const button=event.target.closest("[data-favorite-listing]");
+      if(!button)return;
+      const item=listings.find(x=>String(x.id)===String(button.dataset.favoriteListing));
+      if(!item)return;
+      detailReturnState={view:"favorites",category:"Все",subcategory:"",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"};
+      history.pushState(null,"",location.pathname+location.search+"#"+new URLSearchParams({listing:String(item.id),category:"Все",subcategory:"",view:"favorites",q:"",city:"",customCity:"",min:"",max:"",sort:"new",scroll:"0"}).toString());
+      if(window.matchMedia("(max-width:700px)").matches)$("profilePage").classList.add("hidden");
+      $("wrap").classList.remove("subpage-hidden");showDetails(item);
+     };
+    }
    }else{
     loadProfileReviews(u.id,content,$("accountContent").querySelector(".public-profile-rating"));
    }
@@ -1750,6 +1776,7 @@ function openAccount(){
   $("profileTabReviews").onclick=()=>setProfileTab(0);
   $("profileTabListings").onclick=()=>setProfileTab(1);
   $("profileTabInfo").onclick=()=>setProfileTab(2);
+  $("profileTabFavorites").onclick=()=>setProfileTab(3);
   $("changeAvatarButton").onclick=()=>$("avatarInput").click();
   let pendingAvatarFile=null,pendingAvatarUrl="";
   let cropState={scale:1,baseScale:1,x:0,y:0,width:0,height:0,drag:null};
