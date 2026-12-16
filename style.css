@@ -4716,3 +4716,46 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
   #listings.listings{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:11px!important}
   #listings .listing-photo-wrap{aspect-ratio:1.04/1!important}
 }
+
+
+/* Категории: компактный размер на всех устройствах */
+.categories .category{
+  min-height:64px!important;
+  padding:8px 10px!important;
+  gap:10px!important;
+  border-radius:14px!important;
+  font-size:12px!important;
+  line-height:1.25!important;
+}
+.categories .category .category-icon{
+  flex:0 0 42px!important;
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  border-radius:12px!important;
+}
+.categories .category .category-icon .category-art{
+  width:29px!important;
+  height:29px!important;
+}
+@media(max-width:700px){
+  .categories{gap:7px!important}
+  .categories .category{
+    min-height:56px!important;
+    padding:7px 8px!important;
+    gap:7px!important;
+    border-radius:12px!important;
+    font-size:11px!important;
+  }
+  .categories .category .category-icon{
+    flex-basis:36px!important;
+    width:36px!important;
+    height:36px!important;
+    min-width:36px!important;
+    border-radius:10px!important;
+  }
+  .categories .category .category-icon .category-art{
+    width:25px!important;
+    height:25px!important;
+  }
+}
