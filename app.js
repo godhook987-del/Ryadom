@@ -1684,29 +1684,43 @@ function openAccount(){
    tabButtons.forEach((b,i)=>{b.classList.toggle("active",i===tab);b.setAttribute("aria-selected",String(i===tab))});
    const content=$("profileTabContent");
    if(tab===2){
-    content.innerHTML=`<div class="profile-section profile-about-editor">
-     <div class="profile-about-heading"><div><h3>Расскажите о себе</h3><p class="muted">Коротко представьтесь, чтобы другим участникам было проще с вами познакомиться.</p></div></div>
-     <label class="profile-about-label" for="profileAboutText">О себе</label>
-     <textarea id="profileAboutText" maxlength="500" rows="5" placeholder="Например: Чем занимаетесь, что предлагаете или чем увлекаетесь. Что важно знать другим пользователям?">${escapeHtml(u.about||"")}</textarea>
-     <div class="profile-about-footer"><span>Не указывайте телефон, адрес и личные данные.</span><span id="profileAboutCount">${(u.about||"").length}/500</span></div>
-     <button class="primary full" id="saveProfileAbout" type="button">Сохранить</button>
-     <p class="form-error" id="profileAboutError" role="status"></p>
-    </div>`;
-    const aboutInput=$("profileAboutText"),aboutCount=$("profileAboutCount");
-    aboutInput.addEventListener("input",()=>{aboutCount.textContent=aboutInput.value.length+"/500";});
-    $("saveProfileAbout").onclick=async()=>{
-     const button=$("saveProfileAbout"),error=$("profileAboutError"),about=$("profileAboutText").value.trim();
-     button.disabled=true;button.textContent="Сохраняем…";error.textContent="";
-     try{
-      const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser?.user_metadata||{}),about}});
-      if(saveError)throw saveError;
-      authUser=data.user||authUser;u.about=about;save();
-      const {error:profileAboutError}=await supabaseClient.from("profiles").upsert({id:u.id,display_name:u.name||"Пользователь",about},{onConflict:"id"});
-      if(profileAboutError)throw profileAboutError;
-      error.textContent="Информация о себе сохранена.";
-     }catch(err){error.textContent=err.message||"Не удалось сохранить информацию."}
-     finally{button.disabled=false;button.textContent="Сохранить информацию"}
+    const renderAboutView=(message="")=>{
+     const hasAbout=Boolean((u.about||"").trim());
+     content.innerHTML=`<div class="profile-section profile-about-view">
+      <div class="profile-about-heading"><h3>О себе</h3><p class="muted">${hasAbout?"Немного информации о пользователе.":"Добавьте несколько слов о себе, чтобы другие участники могли с вами познакомиться."}</p></div>
+      ${hasAbout?`<div class="profile-about-text">${escapeHtml(u.about).replace(/\n/g,"<br>")}</div>`:'<div class="profile-about-empty">Пока вы ничего не рассказали о себе.</div>'}
+      <button class="secondary full profile-about-edit-button" id="editProfileAbout" type="button">${hasAbout?"Изменить":"Добавить информацию о себе"}</button>
+      <p class="form-error" id="profileAboutMessage" role="status">${message}</p>
+     </div>`;
+     $("editProfileAbout").onclick=renderAboutEditor;
     };
+    const renderAboutEditor=()=>{
+     content.innerHTML=`<div class="profile-section profile-about-editor">
+      <div class="profile-about-heading"><div><h3>Расскажите о себе</h3><p class="muted">Коротко представьтесь, чтобы другим участникам было проще с вами познакомиться.</p></div></div>
+      <label class="profile-about-label" for="profileAboutText">О себе</label>
+      <textarea id="profileAboutText" maxlength="500" rows="5" placeholder="Например: Чем занимаетесь, что предлагаете или чем увлекаетесь. Что важно знать другим пользователям?">${escapeHtml(u.about||"")}</textarea>
+      <div class="profile-about-footer"><span>Не указывайте телефон, адрес и личные данные.</span><span id="profileAboutCount">${(u.about||"").length}/500</span></div>
+      <button class="primary full" id="saveProfileAbout" type="button">Сохранить информацию</button>
+      <button class="secondary full" id="cancelProfileAbout" type="button">Отмена</button>
+      <p class="form-error" id="profileAboutError" role="status"></p>
+     </div>`;
+     const aboutInput=$("profileAboutText"),aboutCount=$("profileAboutCount");
+     aboutInput.addEventListener("input",()=>{aboutCount.textContent=aboutInput.value.length+"/500";});
+     $("cancelProfileAbout").onclick=renderAboutView;
+     $("saveProfileAbout").onclick=async()=>{
+      const button=$("saveProfileAbout"),error=$("profileAboutError"),about=aboutInput.value.trim();
+      button.disabled=true;button.textContent="Сохраняем…";error.textContent="";
+      try{
+       const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{...(authUser?.user_metadata||{}),about}});
+       if(saveError)throw saveError;
+       authUser=data.user||authUser;u.about=about;save();
+       const {error:profileAboutError}=await supabaseClient.from("profiles").upsert({id:u.id,display_name:u.name||"Пользователь",about},{onConflict:"id"});
+       if(profileAboutError)throw profileAboutError;
+       renderAboutView("Информация о себе сохранена.");
+      }catch(err){error.textContent=err.message||"Не удалось сохранить информацию.";button.disabled=false;button.textContent="Сохранить информацию";}
+     };
+    };
+    renderAboutView();
    }else if(tab===1){
     if(!ownListings.length){content.innerHTML='<div class="profile-section profile-empty-state"><b>Пока нет объявлений</b><p>Создай первое объявление — оно появится здесь.</p><button class="primary" id="profileCreateListing" type="button">Создать объявление</button></div>';const create=$("profileCreateListing");if(create)create.onclick=()=>openForm();return;}
     content.innerHTML='<div class="profile-listings">'+ownListings.map(item=>`<article class="profile-listing-card">
