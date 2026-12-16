@@ -4668,3 +4668,34 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
  .topbar .top-actions .profile-menu-wrap{order:4!important}
  .topbar .top-actions #openMessages{order:3!important}
 }
+
+
+/* Баннер: прозрачная зона клика без подсветки, рамки и эффектов на всех экранах */
+.hero .hero-copy{pointer-events:none!important}
+.hero .hero-cta,
+.hero .hero-cta:hover,
+.hero .hero-cta:active,
+.hero .hero-cta:focus,
+.hero .hero-cta:focus-visible{
+ position:absolute!important;
+ z-index:100!important;
+ left:3.8%!important;
+ bottom:4%!important;
+ width:20.5%!important;
+ height:17%!important;
+ min-height:0!important;
+ margin:0!important;
+ padding:0!important;
+ opacity:0!important;
+ visibility:visible!important;
+ pointer-events:auto!important;
+ cursor:pointer!important;
+ outline:0!important;
+ border:0!important;
+ border-radius:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+ filter:none!important;
+ transform:none!important;
+ -webkit-tap-highlight-color:transparent!important;
+}
