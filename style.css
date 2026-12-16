@@ -4503,3 +4503,20 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
  overflow-wrap:anywhere;
  line-height:1.65;
 }
+
+
+/* ПК: фиксированная верхняя панель не должна перекрывать баннер */
+@media (min-width: 701px) {
+  body > .topbar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    box-sizing: border-box !important;
+  }
+  body > main.wrap {
+    margin-top: 64px !important;
+  }
+}
