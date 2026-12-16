@@ -1663,8 +1663,11 @@ function openAccount(){
    </div>
    <div class="public-profile-rating"><span class="public-profile-stars">☆ ☆ ☆ ☆ ☆</span><b>Пока нет оценок</b><small>Отзывы появятся после завершённых сделок.</small></div>
    <div class="avatar-preview-panel hidden" id="avatarPreviewPanel">
-    <img id="avatarPendingPreview" alt="Предварительный просмотр фотографии">
-    <div class="avatar-preview-actions"><strong>Предпросмотр фотографии</strong><div><button class="secondary" id="cancelAvatarPreview" type="button">Отмена</button><button class="primary" id="saveAvatarPreview" type="button">Сохранить фото</button></div></div>
+    <strong>Выбери область фотографии</strong>
+    <div class="avatar-crop-window"><img id="avatarPendingPreview" alt="Предварительный просмотр области фотографии"></div>
+    <label class="avatar-crop-control">По горизонтали <input id="avatarCropX" type="range" min="0" max="100" value="50"></label>
+    <label class="avatar-crop-control">По вертикали <input id="avatarCropY" type="range" min="0" max="100" value="50"></label>
+    <div class="avatar-preview-actions"><span>Так фото будет выглядеть в круглом аватаре</span><div><button class="secondary" id="cancelAvatarPreview" type="button">Отмена</button><button class="primary" id="saveAvatarPreview" type="button">Сохранить фото</button></div></div>
    </div>
    <div class="profile-tabs profile-tabs-vertical" role="tablist" aria-label="Разделы профиля">
     <button class="profile-tab active" id="profileTabReviews" type="button" role="tab" aria-selected="true">Отзывы</button>
@@ -1737,10 +1740,18 @@ function openAccount(){
    if(file.size>50*1024*1024){errorBox.textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}
    if(pendingAvatarUrl)URL.revokeObjectURL(pendingAvatarUrl);
    pendingAvatarFile=file;pendingAvatarUrl=URL.createObjectURL(file);
-   $("avatarPendingPreview").src=pendingAvatarUrl;
+   const preview=$("avatarPendingPreview");
+   preview.onload=()=>{preview.style.objectPosition="50% 50%";$("avatarCropX").value="50";$("avatarCropY").value="50";};
+   preview.src=pendingAvatarUrl;
    $("avatarPreviewPanel").classList.remove("hidden");
-   errorBox.textContent="Проверь фотографию. Если всё хорошо — нажми «Сохранить фото».";
+   errorBox.textContent="Передвинь область по горизонтали и вертикали, чтобы выбрать нужную часть фото.";
   };
+  const updateAvatarCrop=()=>{
+   const preview=$("avatarPendingPreview");
+   preview.style.objectPosition=$("avatarCropX").value+"% "+$("avatarCropY").value+"%";
+  };
+  $("avatarCropX").oninput=updateAvatarCrop;
+  $("avatarCropY").oninput=updateAvatarCrop;
   $("cancelAvatarPreview").onclick=()=>{
    if(pendingAvatarUrl)URL.revokeObjectURL(pendingAvatarUrl);
    pendingAvatarUrl="";pendingAvatarFile=null;$("avatarInput").value="";
@@ -1752,7 +1763,18 @@ function openAccount(){
    $("profileError").textContent="Загружаем фотографию…";
    let uploadedPath="";
    try{
-    const avatarDataUrl=await compressImage(pendingAvatarFile,512,180*1024);
+    const sourceImage=new Image();
+    sourceImage.src=pendingAvatarUrl;
+    await new Promise((resolve,reject)=>{sourceImage.onload=resolve;sourceImage.onerror=()=>reject(new Error("Не удалось открыть фотографию."));});
+    const side=Math.min(sourceImage.naturalWidth,sourceImage.naturalHeight);
+    const cropX=(sourceImage.naturalWidth-side)*Number($("avatarCropX").value)/100;
+    const cropY=(sourceImage.naturalHeight-side)*Number($("avatarCropY").value)/100;
+    const cropCanvas=document.createElement("canvas");cropCanvas.width=1024;cropCanvas.height=1024;
+    cropCanvas.getContext("2d").drawImage(sourceImage,cropX,cropY,side,side,0,0,1024,1024);
+    const croppedBlob=await new Promise(resolve=>cropCanvas.toBlob(resolve,"image/jpeg",0.92));
+    if(!croppedBlob)throw new Error("Не удалось подготовить фотографию.");
+    const croppedFile=new File([croppedBlob],"avatar-cropped.jpg",{type:"image/jpeg"});
+    const avatarDataUrl=await compressImage(croppedFile,512,180*1024);
     const blob=await fetch(avatarDataUrl).then(response=>response.blob());
     const path=`${u.id}/profile/${crypto.randomUUID()}.jpg`;
     const {data:uploaded,error:uploadError}=await supabaseClient.storage.from("listing-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
