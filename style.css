@@ -4809,3 +4809,5 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 .profile-about-view .form-error{margin:12px 0 0;color:#168077}
 .profile-about-editor #cancelProfileAbout{margin-top:9px;min-height:44px;border-radius:12px}
 @media(max-width:700px){.profile-about-view{padding:17px!important}.profile-about-view .profile-about-heading h3{font-size:19px}}
+
+.profile-remove-favorite{margin-top:7px;color:#8b5555;border-color:#eadada}
