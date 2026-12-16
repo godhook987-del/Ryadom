@@ -4520,3 +4520,31 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
     margin-top: 64px !important;
   }
 }
+
+
+/* Счётчик уведомлений остаётся внутри круглой кнопки колокольчика */
+@media (min-width: 701px) {
+  .topbar .top-actions #openNotifications {
+    position: relative !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    max-width: 42px !important;
+    height: 42px !important;
+    flex: 0 0 42px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  .topbar .top-actions #openNotifications .message-count {
+    top: 1px !important;
+    right: 1px !important;
+    left: auto !important;
+    bottom: auto !important;
+    max-width: 23px !important;
+    min-width: 17px !important;
+    height: 17px !important;
+    padding: 0 3px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+  }
+}
