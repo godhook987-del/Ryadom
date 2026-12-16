@@ -4558,3 +4558,30 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 /* Карточки объявлений: название товара всегда выше цены на всех экранах */
 .listing-redesign .listing-title{order:1!important}
 .listing-redesign .listing-price{order:2!important}
+
+
+/* Мобильная шапка: колокольчик и профиль — одинаковые квадратные кнопки */
+@media (max-width:700px){
+  .topbar .top-actions #openNotifications,
+  .topbar .top-actions .profile-top-action{
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    flex:0 0 36px!important;
+    width:36px!important;
+    min-width:36px!important;
+    max-width:36px!important;
+    height:36px!important;
+    min-height:36px!important;
+    max-height:36px!important;
+    box-sizing:border-box!important;
+    padding:0!important;
+    border-radius:10px!important;
+  }
+  .topbar .top-actions #openNotifications .top-action-icon{
+    width:20px!important;height:20px!important;display:grid!important;place-items:center!important;
+  }
+  .topbar .top-actions #openNotifications .top-action-icon svg{
+    width:20px!important;height:20px!important;display:block!important;
+  }
+}
