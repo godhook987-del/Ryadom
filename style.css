@@ -4670,7 +4670,7 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 }
 
 
-/* Баннер: прозрачная зона клика без подсветки, рамки и эффектов на всех экранах */
+/* Баннер: вся область кликабельна на ПК, планшете и телефоне; без визуальных эффектов */
 .hero .hero-copy{pointer-events:none!important}
 .hero .hero-cta,
 .hero .hero-cta:hover,
@@ -4678,11 +4678,11 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 .hero .hero-cta:focus,
 .hero .hero-cta:focus-visible{
  position:absolute!important;
- z-index:100!important;
- left:3.8%!important;
- bottom:4%!important;
- width:20.5%!important;
- height:17%!important;
+ z-index:1000!important;
+ inset:0!important;
+ display:block!important;
+ width:100%!important;
+ height:100%!important;
  min-height:0!important;
  margin:0!important;
  padding:0!important;
