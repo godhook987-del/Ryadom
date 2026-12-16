@@ -1664,10 +1664,10 @@ function openAccount(){
    <div class="public-profile-rating"><span class="public-profile-stars">☆ ☆ ☆ ☆ ☆</span><b>Пока нет оценок</b><small>Отзывы появятся после завершённых сделок.</small></div>
    <div class="avatar-preview-panel hidden" id="avatarPreviewPanel">
     <strong>Выбери область фотографии</strong>
-    <div class="avatar-crop-window"><img id="avatarPendingPreview" alt="Предварительный просмотр области фотографии"></div>
-    <label class="avatar-crop-control">По горизонтали <input id="avatarCropX" type="range" min="0" max="100" value="50"></label>
-    <label class="avatar-crop-control">По вертикали <input id="avatarCropY" type="range" min="0" max="100" value="50"></label>
-    <div class="avatar-preview-actions"><span>Так фото будет выглядеть в круглом аватаре</span><div><button class="secondary" id="cancelAvatarPreview" type="button">Отмена</button><button class="primary" id="saveAvatarPreview" type="button">Сохранить фото</button></div></div>
+    <p class="avatar-crop-hint">Перемещай фото пальцем. Увеличивай или уменьшай его ползунком.</p>
+    <div class="avatar-crop-window" id="avatarCropWindow"><img id="avatarPendingPreview" alt="Предварительный просмотр кадрирования"></div>
+    <label class="avatar-crop-control avatar-zoom-control">Масштаб <input id="avatarCropZoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+    <div class="avatar-preview-actions"><span>Так фотография будет выглядеть в круглом аватаре</span><div><button class="secondary" id="cancelAvatarPreview" type="button">Отмена</button><button class="primary" id="saveAvatarPreview" type="button">Сохранить фото</button></div></div>
    </div>
    <div class="profile-tabs profile-tabs-vertical" role="tablist" aria-label="Разделы профиля">
     <button class="profile-tab active" id="profileTabReviews" type="button" role="tab" aria-selected="true">Отзывы</button>
@@ -1733,35 +1733,28 @@ function openAccount(){
   $("profileTabInfo").onclick=()=>setProfileTab(2);
   $("changeAvatarButton").onclick=()=>$("avatarInput").click();
   let pendingAvatarFile=null,pendingAvatarUrl="";
-  $("avatarInput").onchange=()=>{
-   const file=$("avatarInput").files?.[0];if(!file)return;
-   const errorBox=$("profileError");
-   if(!["image/jpeg","image/png","image/webp"].includes(file.type)){errorBox.textContent="Поддерживаются фотографии JPG, PNG и WebP."; $("avatarInput").value="";return}
-   if(file.size>50*1024*1024){errorBox.textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}
-   if(pendingAvatarUrl)URL.revokeObjectURL(pendingAvatarUrl);
-   pendingAvatarFile=file;pendingAvatarUrl=URL.createObjectURL(file);
-   const preview=$("avatarPendingPreview");
-   preview.onload=()=>{preview.style.objectPosition="50% 50%";$("avatarCropX").value="50";$("avatarCropY").value="50";};
-   preview.src=pendingAvatarUrl;
-   const cropPanel=$("avatarPreviewPanel");
-   cropPanel.classList.remove("hidden");
-   cropPanel.removeAttribute("hidden");
-   cropPanel.style.display="block";
-   cropPanel.scrollIntoView({behavior:"smooth",block:"center"});
-   errorBox.textContent="Выбери нужную область фото: перетаскивай фотографию или двигай ползунки, затем нажми «Сохранить фото».";
-  };
-  const updateAvatarCrop=()=>{
-   const preview=$("avatarPendingPreview");
-   preview.style.objectPosition=$("avatarCropX").value+"% "+$("avatarCropY").value+"%";
-  };
-  const cropWindow=$("avatarPreviewPanel").querySelector(".avatar-crop-window");
-  let cropDrag=null;
-  cropWindow.onpointerdown=event=>{cropDrag={x:event.clientX,y:event.clientY,cx:Number($("avatarCropX").value),cy:Number($("avatarCropY").value)};cropWindow.setPointerCapture?.(event.pointerId);event.preventDefault();};
-  cropWindow.onpointermove=event=>{if(!cropDrag)return;const rect=cropWindow.getBoundingClientRect();const dx=(event.clientX-cropDrag.x)/Math.max(1,rect.width)*100;const dy=(event.clientY-cropDrag.y)/Math.max(1,rect.height)*100;$("avatarCropX").value=String(Math.max(0,Math.min(100,cropDrag.cx+dx)));$("avatarCropY").value=String(Math.max(0,Math.min(100,cropDrag.cy+dy)));updateAvatarCrop();};
-  cropWindow.onpointerup=cropWindow.onpointercancel=()=>{cropDrag=null;};
-  $("avatarCropX").oninput=updateAvatarCrop;
-  $("avatarCropY").oninput=updateAvatarCrop;
-  $("cancelAvatarPreview").onclick=()=>{
+  let cropState={scale:1,baseScale:1,x:0,y:0,width:0,height:0,drag:null};
+   const cropWindow=$("avatarCropWindow"),cropImage=$("avatarPendingPreview"),zoomInput=$("avatarCropZoom");
+   const clampCrop=()=>{const rect=cropWindow.getBoundingClientRect(),w=cropState.width*cropState.scale,h=cropState.height*cropState.scale;cropState.x=Math.min(0,Math.max(rect.width-w,cropState.x));cropState.y=Math.min(0,Math.max(rect.height-h,cropState.y));};
+   const drawCrop=()=>{cropImage.style.width=(cropState.width*cropState.scale)+"px";cropImage.style.height=(cropState.height*cropState.scale)+"px";cropImage.style.left=cropState.x+"px";cropImage.style.top=cropState.y+"px";};
+   const setCropZoom=value=>{const rect=cropWindow.getBoundingClientRect(),cx=rect.width/2,cy=rect.height/2,sx=(cx-cropState.x)/cropState.scale,sy=(cy-cropState.y)/cropState.scale;cropState.scale=cropState.baseScale*Math.max(1,Math.min(3,Number(value)||1));cropState.x=cx-sx*cropState.scale;cropState.y=cy-sy*cropState.scale;clampCrop();drawCrop();};
+   $("avatarInput").onchange=()=>{
+    const file=$("avatarInput").files?.[0];if(!file)return;
+    const errorBox=$("profileError");
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){errorBox.textContent="Поддерживаются фотографии JPG, PNG и WebP."; $("avatarInput").value="";return}
+    if(file.size>50*1024*1024){errorBox.textContent="Файл больше 50 МБ. Выбери фотографию поменьше.";return}
+    if(pendingAvatarUrl)URL.revokeObjectURL(pendingAvatarUrl);
+    pendingAvatarFile=file;pendingAvatarUrl=URL.createObjectURL(file);
+    cropImage.onload=()=>{const rect=cropWindow.getBoundingClientRect();cropState.width=cropImage.naturalWidth;cropState.height=cropImage.naturalHeight;cropState.baseScale=Math.max(rect.width/cropState.width,rect.height/cropState.height);cropState.scale=cropState.baseScale;cropState.x=(rect.width-cropState.width*cropState.scale)/2;cropState.y=(rect.height-cropState.height*cropState.scale)/2;zoomInput.value="1";clampCrop();drawCrop();};
+    cropImage.src=pendingAvatarUrl;
+    const panel=$("avatarPreviewPanel");panel.classList.remove("hidden");panel.removeAttribute("hidden");panel.style.display="block";panel.scrollIntoView({behavior:"smooth",block:"center"});
+    errorBox.textContent="Передвинь фотографию в рамке и настрой масштаб. Затем сохрани результат.";
+   };
+   cropWindow.onpointerdown=event=>{cropState.drag={x:event.clientX,y:event.clientY,left:cropState.x,top:cropState.y};cropWindow.setPointerCapture?.(event.pointerId);event.preventDefault();};
+   cropWindow.onpointermove=event=>{if(!cropState.drag)return;cropState.x=cropState.drag.left+event.clientX-cropState.drag.x;cropState.y=cropState.drag.top+event.clientY-cropState.drag.y;clampCrop();drawCrop();};
+   cropWindow.onpointerup=cropWindow.onpointercancel=()=>{cropState.drag=null;};
+   zoomInput.oninput=()=>setCropZoom(zoomInput.value);
+   $("cancelAvatarPreview").onclick=()=>{
    if(pendingAvatarUrl)URL.revokeObjectURL(pendingAvatarUrl);
    pendingAvatarUrl="";pendingAvatarFile=null;$("avatarInput").value="";
    $("avatarPreviewPanel").classList.add("hidden");$("profileError").textContent="";
@@ -1775,9 +1768,9 @@ function openAccount(){
     const sourceImage=new Image();
     sourceImage.src=pendingAvatarUrl;
     await new Promise((resolve,reject)=>{sourceImage.onload=resolve;sourceImage.onerror=()=>reject(new Error("Не удалось открыть фотографию."));});
-    const side=Math.min(sourceImage.naturalWidth,sourceImage.naturalHeight);
-    const cropX=(sourceImage.naturalWidth-side)*Number($("avatarCropX").value)/100;
-    const cropY=(sourceImage.naturalHeight-side)*Number($("avatarCropY").value)/100;
+    const viewport=cropWindow.getBoundingClientRect(),side=viewport.width/cropState.scale;
+    const cropX=Math.max(0,Math.min(sourceImage.naturalWidth-side,-cropState.x/cropState.scale));
+    const cropY=Math.max(0,Math.min(sourceImage.naturalHeight-side,-cropState.y/cropState.scale));
     const cropCanvas=document.createElement("canvas");cropCanvas.width=1024;cropCanvas.height=1024;
     cropCanvas.getContext("2d").drawImage(sourceImage,cropX,cropY,side,side,0,0,1024,1024);
     const croppedBlob=await new Promise(resolve=>cropCanvas.toBlob(resolve,"image/jpeg",0.92));
