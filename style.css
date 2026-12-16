@@ -4797,3 +4797,15 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 .profile-about-editor #saveProfileAbout{min-height:48px;border-radius:12px;font-size:15px}
 .profile-about-editor .form-error{margin:10px 0 0}
 @media(max-width:700px){.profile-about-editor{padding:17px!important}.profile-about-editor .profile-about-heading h3{font-size:19px}.profile-about-editor #profileAboutText{min-height:135px;font-size:16px}.profile-about-editor .profile-about-footer{font-size:11px}}
+
+
+/* Просмотр информации «О себе» с отдельным переходом в режим редактирования */
+.profile-about-view{padding:22px!important}
+.profile-about-view .profile-about-heading h3{margin:0 0 7px;font-size:21px;color:#183b39}
+.profile-about-view .profile-about-heading .muted{margin:0 0 18px;color:#778783;font-size:14px;line-height:1.55}
+.profile-about-view .profile-about-text{padding:15px 0 20px;color:#263f3b;font-size:16px;line-height:1.7;overflow-wrap:anywhere;white-space:normal}
+.profile-about-view .profile-about-empty{padding:14px 0 20px;color:#899692;font-size:14px}
+.profile-about-view .profile-about-edit-button{min-height:46px;border-radius:12px}
+.profile-about-view .form-error{margin:12px 0 0;color:#168077}
+.profile-about-editor #cancelProfileAbout{margin-top:9px;min-height:44px;border-radius:12px}
+@media(max-width:700px){.profile-about-view{padding:17px!important}.profile-about-view .profile-about-heading h3{font-size:19px}}
