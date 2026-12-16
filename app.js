@@ -1684,11 +1684,16 @@ function openAccount(){
    tabButtons.forEach((b,i)=>{b.classList.toggle("active",i===tab);b.setAttribute("aria-selected",String(i===tab))});
    const content=$("profileTabContent");
    if(tab===2){
-    content.innerHTML=`<div class="profile-section"><h3>О себе</h3>
-     <p class="muted">Расскажите другим пользователям немного о себе. Эта информация будет видна в вашем профиле.</p>
-     <textarea id="profileAboutText" maxlength="500" rows="5" placeholder="Напишите несколько слов о себе…">${escapeHtml(u.about||"")}</textarea>
-     <button class="primary full" id="saveProfileAbout" type="button">Сохранить информацию</button>
-     <p class="form-error" id="profileAboutError" role="status"></p></div>`;
+    content.innerHTML=`<div class="profile-section profile-about-editor">
+     <div class="profile-about-heading"><div><h3>Расскажите о себе</h3><p class="muted">Коротко представьтесь, чтобы другим участникам было проще с вами познакомиться.</p></div></div>
+     <label class="profile-about-label" for="profileAboutText">О себе</label>
+     <textarea id="profileAboutText" maxlength="500" rows="5" placeholder="Например: Чем занимаетесь, что предлагаете или чем увлекаетесь. Что важно знать другим пользователям?">${escapeHtml(u.about||"")}</textarea>
+     <div class="profile-about-footer"><span>Не указывайте телефон, адрес и личные данные.</span><span id="profileAboutCount">${(u.about||"").length}/500</span></div>
+     <button class="primary full" id="saveProfileAbout" type="button">Сохранить</button>
+     <p class="form-error" id="profileAboutError" role="status"></p>
+    </div>`;
+    const aboutInput=$("profileAboutText"),aboutCount=$("profileAboutCount");
+    aboutInput.addEventListener("input",()=>{aboutCount.textContent=aboutInput.value.length+"/500";});
     $("saveProfileAbout").onclick=async()=>{
      const button=$("saveProfileAbout"),error=$("profileAboutError"),about=$("profileAboutText").value.trim();
      button.disabled=true;button.textContent="Сохраняем…";error.textContent="";
