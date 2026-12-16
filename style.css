@@ -4621,3 +4621,33 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
     border-radius:50%!important;overflow:hidden!important;
   }
 }
+
+
+/* Мобильная шапка: круги уведомлений и сообщений строго одинакового размера */
+@media(max-width:700px){
+  .topbar .top-actions #openNotifications,
+  .topbar .top-actions #openMessages{
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    flex:0 0 34px!important;
+    width:34px!important;
+    min-width:34px!important;
+    max-width:34px!important;
+    height:34px!important;
+    min-height:34px!important;
+    max-height:34px!important;
+    padding:0!important;
+    box-sizing:border-box!important;
+    border-radius:50%!important;
+  }
+  .topbar .top-actions #openNotifications .top-action-icon,
+  .topbar .top-actions #openMessages .top-action-icon{
+    width:19px!important;height:19px!important;
+    display:grid!important;place-items:center!important;
+  }
+  .topbar .top-actions #openNotifications .top-action-icon svg,
+  .topbar .top-actions #openMessages .top-action-icon svg{
+    display:block!important;width:19px!important;height:19px!important;
+  }
+}
