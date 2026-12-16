@@ -4699,3 +4699,20 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
  transform:none!important;
  -webkit-tap-highlight-color:transparent!important;
 }
+
+
+/* Главная: компактные стандартные карточки объявлений */
+@media (min-width: 1000px){
+  #listings.listings{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+  #listings .listing-photo-wrap{aspect-ratio:1.04/1!important}
+  #listings .listing-info{padding:10px 11px 9px!important}
+  #listings .listing-category{font-size:9px!important;margin-bottom:5px!important}
+  #listings .listing-redesign .listing-price,
+  #listings .listing-price{font-size:17px!important}
+  #listings .listing-title{font-size:12px!important;line-height:1.35!important;min-height:33px!important}
+  #listings .listing-footer{margin-top:8px!important;padding-top:7px!important}
+}
+@media (min-width:701px) and (max-width:999px){
+  #listings.listings{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:11px!important}
+  #listings .listing-photo-wrap{aspect-ratio:1.04/1!important}
+}
