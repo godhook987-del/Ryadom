@@ -4544,3 +4544,12 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
   white-space: nowrap !important;
   line-height: 15px !important;
 }
+
+
+/* Цены в объявлениях — спокойное начертание без жирного выделения, все экраны */
+.listing-price,
+.listing-redesign .listing-price,
+.detail-price,
+.detail-page-price{
+  font-weight:500!important;
+}
