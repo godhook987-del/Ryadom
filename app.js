@@ -1743,13 +1743,22 @@ function openAccount(){
    const preview=$("avatarPendingPreview");
    preview.onload=()=>{preview.style.objectPosition="50% 50%";$("avatarCropX").value="50";$("avatarCropY").value="50";};
    preview.src=pendingAvatarUrl;
-   $("avatarPreviewPanel").classList.remove("hidden");
-   errorBox.textContent="Передвинь область по горизонтали и вертикали, чтобы выбрать нужную часть фото.";
+   const cropPanel=$("avatarPreviewPanel");
+   cropPanel.classList.remove("hidden");
+   cropPanel.removeAttribute("hidden");
+   cropPanel.style.display="block";
+   cropPanel.scrollIntoView({behavior:"smooth",block:"center"});
+   errorBox.textContent="Выбери нужную область фото: перетаскивай фотографию или двигай ползунки, затем нажми «Сохранить фото».";
   };
   const updateAvatarCrop=()=>{
    const preview=$("avatarPendingPreview");
    preview.style.objectPosition=$("avatarCropX").value+"% "+$("avatarCropY").value+"%";
   };
+  const cropWindow=$("avatarPreviewPanel").querySelector(".avatar-crop-window");
+  let cropDrag=null;
+  cropWindow.onpointerdown=event=>{cropDrag={x:event.clientX,y:event.clientY,cx:Number($("avatarCropX").value),cy:Number($("avatarCropY").value)};cropWindow.setPointerCapture?.(event.pointerId);event.preventDefault();};
+  cropWindow.onpointermove=event=>{if(!cropDrag)return;const rect=cropWindow.getBoundingClientRect();const dx=(event.clientX-cropDrag.x)/Math.max(1,rect.width)*100;const dy=(event.clientY-cropDrag.y)/Math.max(1,rect.height)*100;$("avatarCropX").value=String(Math.max(0,Math.min(100,cropDrag.cx+dx)));$("avatarCropY").value=String(Math.max(0,Math.min(100,cropDrag.cy+dy)));updateAvatarCrop();};
+  cropWindow.onpointerup=cropWindow.onpointercancel=()=>{cropDrag=null;};
   $("avatarCropX").oninput=updateAvatarCrop;
   $("avatarCropY").oninput=updateAvatarCrop;
   $("cancelAvatarPreview").onclick=()=>{
