@@ -4553,3 +4553,8 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 .detail-page-price{
   font-weight:500!important;
 }
+
+
+/* Карточки объявлений: название товара всегда выше цены на всех экранах */
+.listing-redesign .listing-title{order:1!important}
+.listing-redesign .listing-price{order:2!important}
