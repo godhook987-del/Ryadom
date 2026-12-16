@@ -4661,3 +4661,10 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
  .topbar .top-actions .profile-menu-wrap{order:3!important}
  .topbar .top-actions #openMessages{order:4!important}
 }
+
+
+/* Мобильная шапка: профиль перед сообщениями */
+@media(max-width:700px){
+ .topbar .top-actions .profile-menu-wrap{order:4!important}
+ .topbar .top-actions #openMessages{order:3!important}
+}
