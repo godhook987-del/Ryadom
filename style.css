@@ -4651,3 +4651,13 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
     display:block!important;width:19px!important;height:19px!important;
   }
 }
+
+
+/* Мобильная шапка: сообщения располагаются после профиля */
+@media(max-width:700px){
+ .topbar .top-actions{display:flex!important;align-items:center!important}
+ .topbar .top-actions #openFormTop{order:1!important}
+ .topbar .top-actions #openNotifications{order:2!important}
+ .topbar .top-actions .profile-menu-wrap{order:3!important}
+ .topbar .top-actions #openMessages{order:4!important}
+}
