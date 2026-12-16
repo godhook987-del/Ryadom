@@ -2318,20 +2318,15 @@ async function initializeSupabaseAuth(){
  }
  document.documentElement.classList.remove("restore-subpage-pending","restore-desktop-subpage-pending","restore-desktop-listing-pending","restore-listing-pending");
 }
-// Не меняем открытый раздел при восстановлении вкладки или повороте экрана.
-// CTA в шапке: при введённом запросе показывает результаты, иначе переводит к поиску.
+// Кнопка на баннере только переводит к поиску, без анимаций и визуальных эффектов.
 const heroSearchLink=document.getElementById("heroSearchLink");
 heroSearchLink?.addEventListener("click",event=>{
  event.preventDefault();
+ const searchLine=document.querySelector(".search-line");
  const searchInput=document.getElementById("searchInput");
- if(!searchInput)return;
- if(searchInput.value.trim()){
-  render();
-  document.getElementById("listings")?.scrollIntoView({behavior:"smooth",block:"start"});
-  return;
- }
- searchInput.scrollIntoView({behavior:"smooth",block:"center"});
- window.setTimeout(()=>searchInput.focus({preventScroll:true}),220);
+ if(!searchLine||!searchInput)return;
+ searchLine.scrollIntoView({behavior:"auto",block:"center"});
+ searchInput.focus({preventScroll:true});
 });
 
 initializeSupabaseAuth();
