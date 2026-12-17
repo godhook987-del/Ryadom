@@ -2306,7 +2306,7 @@ async function initializeSupabaseAuth(){
   // Mobile only: open a directly linked listing before waiting for chats/moderator data.
   if(listingId && isMobileDevice){
    try{
-    const {data:earlyRow,error:earlyError}=await supabaseClient.from("listings").select("*").eq("id",listingId).maybeSingle();
+    const {data:earlyRow,error:earlyError}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls").eq("id",listingId).maybeSingle();
     if(earlyError)throw earlyError;
     if(earlyRow){
      const earlyListing=listingFromRow(earlyRow);
@@ -2371,7 +2371,7 @@ async function initializeSupabaseAuth(){
  if(listingId && !listingRestoredEarly){
   let linkedListing=listings.find(x=>String(x.id)===listingId);
   if(!linkedListing){
-   const {data:linkedRow,error:linkedError}=await supabaseClient.from("listings").select("*").eq("id",listingId).maybeSingle();
+   const {data:linkedRow,error:linkedError}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls").eq("id",listingId).maybeSingle();
    if(linkedError)console.error("Listing restore failed:",linkedError);
    if(linkedRow){
     linkedListing=listingFromRow(linkedRow);
