@@ -10,7 +10,7 @@ Deno.serve(async(req:Request)=>{
  try{
   const authHeader=req.headers.get("Authorization")||"",token=authHeader.startsWith("Bearer ")?authHeader.slice(7):"";
   if(!token)return reply({error:"Войдите в аккаунт повторно"},401,origin);
-  const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!;
   const userClient=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:authHeader}}});
   const {data:userData,error:userError}=await userClient.auth.getUser(token),user=userData?.user;
   if(userError||!user)return reply({error:"Сессия недействительна. Войдите снова."},401,origin);
