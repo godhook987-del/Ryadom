@@ -411,3 +411,15 @@ Read-only SQL-проверка `cron.job` подтвердила, что все 
 ### Уточнение Security Advisor
 
 Advisor сообщил о пяти SECURITY DEFINER RPC, доступных authenticated. Отдельная read-only проверка подтвердила: `anon` не имеет EXECUTE на эти функции; четыре публичных wrapper/helper имеют auth-проверки или проверку владельца/участника, а два внутренних private review RPC проверяют `auth.uid()` и статус модератора, фиксируют `search_path` и ограничивают допустимые статусы. Это ожидаемые привилегированные операции, а не основание автоматически отзывать EXECUTE. Оставляем WARN как предмет периодического контроля, не ломаем функциональность удалением нужных RPC.
+
+
+### Проверка восьми таблиц из предупреждения RLS Enabled No Policy
+
+Повторная проверка системных каталогов и эффективных прав подтвердила для всех восьми таблиц:
+- RLS включён;
+- policies отсутствуют;
+- роли `anon` и `authenticated` не имеют прямых SELECT, INSERT, UPDATE или DELETE privileges.
+
+Список: `private.review_risk_flags`, `private.ryadom_ip_rate_limit_secrets`, `private.ryadom_ip_rate_limits`, `public.account_deletions`, `public.moderators`, `public.push_private_config`, `public.push_subscriptions`, `public.user_action_limits`.
+
+Следовательно, текущее предупреждение Advisor для этих таблиц — сигнал о defense-in-depth/конфигурации, но проверенные публичные роли не могут читать или изменять их напрямую. Доступ через доверенные серверные функции/служебные роли остаётся отдельной привилегированной поверхностью и проверяется отдельно. Не добавлять пустые или широкие RLS policies только ради исчезновения предупреждения.
