@@ -322,3 +322,28 @@ test("orphaned-media cleanup failure is reported separately from account deletio
   assert.match(finalizeAccountDeletions, /catch\(cleanupError\)\{console\.error\("Orphaned media cleanup failed:"/);
   assert.match(finalizeAccountDeletions, /failed:results\.length-deleted/);
 });
+
+const accountDeletionRaceMigration = readFileSync(
+  resolve(root, "supabase/migrations/20261217170000_serialize_account_restore_and_finalization.sql"),
+  "utf8"
+);
+
+test("account deletion claim and restore cancellation serialize on the same database row", () => {
+  assert.match(accountDeletionRaceMigration, /ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'pending'/);
+  assert.match(accountDeletionRaceMigration, /UPDATE public\\.account_deletions[\\s\\S]*SET status = 'deleting'[\\s\\S]*scheduled_for <= now\\(\\)/);
+  assert.match(accountDeletionRaceMigration, /status IN \\('pending', 'deleting'\\)/);
+  assert.match(accountDeletionRaceMigration, /DELETE FROM public\\.account_deletions[\\s\\S]*status = 'pending'[\\s\\S]*scheduled_for > now\\(\\)/);
+  assert.match(accountDeletionRaceMigration, /auth\\.uid\\(\\)/);
+  assert.match(accountDeletionRaceMigration, /GRANT EXECUTE ON FUNCTION public\\.claim_account_deletion\\(uuid\\) TO service_role/);
+  assert.match(accountDeletionRaceMigration, /GRANT EXECUTE ON FUNCTION public\\.cancel_my_account_deletion\\(\\) TO authenticated/);
+  assert.match(accountDeletionRaceMigration, /REVOKE ALL ON FUNCTION public\\.claim_account_deletion\\(uuid\\) FROM authenticated/);
+});
+
+test("finalizer claims a due deletion before touching user media or records", () => {
+  const claim = finalizeAccountDeletions.indexOf('rpc("claim_account_deletion"');
+  const media = finalizeAccountDeletions.indexOf('await removeUserBucketFiles("listing-photos")');
+  assert.ok(claim >= 0 && media > claim);
+  assert.match(finalizeAccountDeletions, /if\\(claimed!==true\\)\\{results\\.push\\(\\{deleted:false,skipped:true\\}\\);continue;\\}/);
+  assert.match(finalizeAccountDeletions, /skipped,/);
+  assert.match(finalizeAccountDeletions, /failed:results\\.length-deleted-skipped/);
+});
