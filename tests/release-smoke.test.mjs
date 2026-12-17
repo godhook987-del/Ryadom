@@ -281,7 +281,7 @@ test("account deletion requires an allowed origin, POST and a verified user sess
   const method = deleteAccount.indexOf('if(req.method!=="POST")');
   const origin = deleteAccount.indexOf('if(!allowedOrigins.has(origin))');
   const userAuth = deleteAccount.indexOf('userClient.auth.getUser(token)');
-  const schedule = deleteAccount.indexOf('.from("account_deletions").upsert(');
+  const schedule = deleteAccount.indexOf('userClient.rpc("schedule_my_account_deletion")');
   assert.ok(method >= 0 && origin > method && userAuth > origin && schedule > userAuth);
   assert.match(deleteAccount, /if\(!token\)return reply\(\{error:"Войдите в аккаунт повторно"\},401,origin\)/);
   assert.match(deleteAccount, /Cache-Control":"no-store, max-age=0"/);
