@@ -101,3 +101,10 @@ test("legacy chat media is displayed only when its path belongs to the expected 
   assert.match(app, /if\(!validLegacyPath\)return \{text:isAudio\?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",storageBucket:"",isAudio\}/);
   assert.match(app, /storagePath:legacyPath,storageBucket:"listing-photos"/);
 });
+
+
+test("ordinary listing queries do not request internal moderation columns", () => {
+  assert.match(app, /const listingSelectFields="id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls"/);
+  assert.match(app, /const moderationSelectFields=isModerator\?",moderation_flags,moderation_level,moderation_checked_at,photo_review_status":""/);
+  assert.match(app, /select\(listingSelectFields\+moderationSelectFields\)/);
+});
