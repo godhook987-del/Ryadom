@@ -343,7 +343,7 @@ test("account deletion claim and restore cancellation serialize on the same data
 
 test("a deletion request cannot reset a finalizer claim", () => {
   assert.ok(accountDeletionRaceMigration.includes("FUNCTION public.schedule_my_account_deletion()"));
-  assert.ok(accountDeletionRaceMigration.includes("WHERE public.account_deletions.status = 'pending'"));
+  assert.ok(accountDeletionRaceMigration.includes("WHERE current_request.status = 'pending'"));
   assert.ok(accountDeletionRaceMigration.includes("GRANT EXECUTE ON FUNCTION public.schedule_my_account_deletion() TO authenticated"));
   assert.ok(deleteAccount.includes('schedule?.status==="deleting"'));
   assert.ok(deleteAccount.includes("Повторно запланировать его нельзя"));
