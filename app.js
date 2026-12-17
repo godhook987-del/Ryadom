@@ -34,12 +34,25 @@ function getListingPhotos(item){const photos=Array.isArray(item?.photoUrls)?item
 function listingFromRow(row){const photoUrls=Array.isArray(row.photo_urls)?row.photo_urls.filter(Boolean):(row.photo_url?[row.photo_url]:[]);return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,moderationFlags:Array.isArray(row.moderation_flags)?row.moderation_flags:[],moderationLevel:row.moderation_level||"clear",moderationCheckedAt:row.moderation_checked_at||null,photoReviewStatus:row.photo_review_status||"not_uploaded",photoModerationResult:null,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:photoUrls[0]||row.photo_url||"",photoUrls,views:0,bumpedAt:row.bumped_at?new Date(row.bumped_at).getTime():0})}
 async function loadListingsFromSupabase(){
  const listingSelectFields="id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls";
- const moderationSelectFields=isModerator?",moderation_flags,moderation_level,moderation_checked_at,photo_review_status":"";
- const {data,error}=await supabaseClient.from("listings").select(listingSelectFields+moderationSelectFields).order("created_at",{ascending:false});
+ const {data,error}=await supabaseClient.from("listings").select(listingSelectFields).order("created_at",{ascending:false});
  if(error)throw error;
  listings=(data||[]).map(listingFromRow);
  if(isModerator&&listings.length){
   const ids=listings.map(item=>item.id);
+  const {data:moderationRows,error:moderationError}=await supabaseClient.rpc("get_listing_moderation_details",{p_listing_ids:ids});
+  if(moderationError)console.warn("Listing moderation details could not be loaded:",moderationError.message);
+  else{
+   const moderationMap=new Map((moderationRows||[]).map(row=>[String(row.listing_id),row]));
+   listings.forEach(item=>{
+    const row=moderationMap.get(String(item.id));
+    if(row){
+     item.moderationFlags=Array.isArray(row.moderation_flags)?row.moderation_flags:[];
+     item.moderationLevel=row.moderation_level||"clear";
+     item.moderationCheckedAt=row.moderation_checked_at||null;
+     item.photoReviewStatus=row.photo_review_status||"not_uploaded";
+    }
+   });
+  }
   const {data:aiRows,error:aiError}=await supabaseClient.from("listing_photo_ai_results").select("listing_id,result,checked_at").in("listing_id",ids);
   if(aiError)console.warn("Photo AI results could not be loaded:",aiError.message);
   else{
@@ -949,9 +962,9 @@ function renderMessagesPage(){
    reviewButton.disabled=true;reviewButton.textContent="Проверяем…";
    try{
     const conversationId=selected.conversationId;
-    const {data:existing,error:checkError}=await supabaseClient.from("reviews").select("id").eq("conversation_id",conversationId).eq("reviewer_id",u.id).maybeSingle();
+    const {data:alreadyReviewed,error:checkError}=await supabaseClient.rpc("has_review_for_conversation",{p_conversation_id:conversationId});
     if(checkError)throw checkError;
-    if(existing){reviewButton.textContent="Отзыв уже оставлен";return;}
+    if(alreadyReviewed){reviewButton.textContent="Отзыв уже оставлен";return;}
     const panel=document.createElement("section");panel.className="profile-section chat-review-form";
     panel.innerHTML='<h3>Оставить отзыв о продавце</h3><p class="muted">Оцените общение и результат сделки.</p><form id="chatReviewForm"><label>Оценка<select name="rating" required><option value="5">★★★★★ — Отлично</option><option value="4">★★★★☆ — Хорошо</option><option value="3">★★★☆☆ — Нормально</option><option value="2">★★☆☆☆ — Плохо</option><option value="1">★☆☆☆☆ — Очень плохо</option></select></label><label>Результат сделки<select name="dealStatus"><option value="completed">Сделка состоялась</option><option value="not_completed">Продавец не вышел на связь после договорённости</option></select></label><label>Комментарий<textarea name="comment" maxlength="2000" rows="4" required placeholder="Расскажите о своём опыте…"></textarea></label><p class="small-note" id="chatReviewHint">Отзыв появится в профиле продавца.</p><p class="form-error" id="chatReviewError" role="status"></p><div class="owner-actions"><button class="primary" type="submit">Опубликовать отзыв</button><button class="secondary" type="button" id="cancelChatReview">Отмена</button></div></form>';
     const thread=page.querySelector("#chatThreadPage");thread.parentNode.insertBefore(panel,thread);
@@ -1433,7 +1446,7 @@ async function renderReviewModeration(){
   const rows=flags||[];
   const reviewIds=[...new Set(rows.map(x=>x.review_id).filter(Boolean))];
   const {data:reviews,error:reviewsError}=reviewIds.length
-   ?await supabaseClient.from("reviews").select("id,conversation_id,listing_id,reviewer_id,reviewed_user_id,rating,comment,deal_status,deal_status_reason,photo_paths,created_at").in("id",reviewIds)
+   ?await supabaseClient.rpc("get_review_moderation_details",{p_review_ids:reviewIds})
    :{data:[],error:null};
   if(reviewsError)throw reviewsError;
   const reviewMap=new Map((reviews||[]).map(r=>[r.id,r]));
@@ -1517,7 +1530,7 @@ async function renderReports(){
      }
      if(nextStatus==="in_review"){
       if(!r.listing_id)throw new Error("В этой жалобе не указано объявление.");
-      const {data:listingRow,error:listingError}=await supabaseClient.from("listings").select("*").eq("id",r.listing_id).maybeSingle();
+      const {data:listingRow,error:listingError}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls").eq("id",r.listing_id).maybeSingle();
       if(listingError)throw listingError;
       if(!listingRow)throw new Error("Объявление удалено или больше недоступно. Статус жалобы сохранён.");
       const listing=listingFromRow(listingRow);
