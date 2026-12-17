@@ -170,3 +170,10 @@ test("listing deletion requests are bounded before JSON parsing", () => {
   assert.match(deleteListing, /await readJsonBody\(req\)/);
   assert.match(deleteListing, /PayloadTooLargeError\) return reply\(\{ error: "Слишком большой запрос\." \}, 413/);
 });
+
+const applicationSource = readFileSync(resolve(root, "app.js"), "utf8");
+
+test("public profile review queries exclude internal conversation fields", () => {
+  assert.match(applicationSource, /from\("reviews"\)\.select\("id,reviewer_id,rating,comment,created_at,deal_status"\)/);
+  assert.doesNotMatch(applicationSource, /from\("reviews"\)\.select\("id,conversation_id,reviewer_id/);
+});
