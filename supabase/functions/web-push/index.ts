@@ -4,6 +4,24 @@ const allowedOrigins=new Set(["https://godhook987-del.github.io","https://ryadom
 const cors=(origin:string)=>({"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Vary":"Origin"});
 const reply=(data:unknown,status=200,origin="null")=>new Response(JSON.stringify(data),{status,headers:{...cors(origin),"Content-Type":"application/json","Cache-Control":"no-store, max-age=0"}});
 const admin=()=>createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
+class PayloadTooLargeError extends Error{}
+async function readJsonBody(req:Request,maxBytes=16384):Promise<any>{
+ const reader=req.body?.getReader();
+ if(!reader)throw new SyntaxError("Missing request body");
+ const chunks:Uint8Array[]=[];
+ let total=0;
+ while(true){
+  const {done,value}=await reader.read();
+  if(done)break;
+  total+=value.byteLength;
+  if(total>maxBytes){await reader.cancel();throw new PayloadTooLargeError("Request body too large")}
+  chunks.push(value);
+ }
+ const bytes=new Uint8Array(total);
+ let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
+ return JSON.parse(new TextDecoder().decode(bytes));
+}
 function isAllowedPushEndpoint(value:unknown):value is string{
  if(typeof value!=="string"||value.length>2048)return false;
  try{
@@ -22,7 +40,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return allowedOrigins.has(origin)?new Response("ok",{headers:cors(origin)}):new Response("Forbidden",{status:403});
  if(req.method!=="POST")return reply({error:"POST required"},405,origin);
  try{
-  const body=await req.json(),db=admin();
+  const body=await readJsonBody(req),db=admin();
   if(body.action==="notification_webhook"){
    const {data:cfg,error:ce}=await db.from("push_private_config").select("vapid_public_key,vapid_private_key,webhook_secret").eq("id",true).single();
    if(ce||!cfg||req.headers.get("x-webhook-secret")!==cfg.webhook_secret)return reply({error:"Forbidden"},403,origin);
@@ -65,5 +83,9 @@ Deno.serve(async(req:Request)=>{
    return reply({success:true},200,origin);
   }
   return reply({error:"Unknown action"},400,origin);
- }catch(e){console.error("web-push:",e);return reply({error:e instanceof Error?e.message:"Push error"},500,origin)}
+ }catch(e){
+  if(e instanceof PayloadTooLargeError)return reply({error:"Слишком большой запрос."},413,origin);
+  if(e instanceof SyntaxError)return reply({error:"Некорректный JSON."},400,origin);
+  console.error("web-push:",e);return reply({error:"Не удалось обработать push-запрос."},500,origin)
+ }
 });
