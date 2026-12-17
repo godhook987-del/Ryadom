@@ -385,3 +385,29 @@ Read-only SQL-проверка `cron.job` подтвердила, что все 
 - В PR #12 добавлен source-level тест, который фиксирует минимальный набор полей публичного профиля и не допускает возврата внутреннего `conversation_id` в этот запрос.
 
 Это устраняет ненужное чтение внутренних полей публичным экраном в текущем клиентском коде, но не отзывает SQL SELECT grants у роли anon. Для полной минимизации публичной SQL-поверхности всё ещё нужна отдельная проверенная миграция column grants с тестами PostgREST для anon и authenticated.
+
+
+## Повторная проверка публичных SQL-привилегий и Security Advisor (17.12.2026)
+
+Проверка `pg_class.relacl` и `has_table_privilege` подтвердила, что проблема не ограничивается отдельными column grants: у роли `anon` есть табличный `SELECT` на обе таблицы — `public.listings` и `public.reviews`. Поэтому простого `REVOKE SELECT(column)` недостаточно: табличное право продолжит давать чтение этих колонок.
+
+### Подтверждённые права и безопасный allowlist
+
+- `public.listings`: у `anon` и `authenticated` есть table-level SELECT. Для `anon` следует заменить табличный SELECT на column-level SELECT только для публичных полей, которые использует сайт: `id, owner_id, category, subcategory, title, description, price, city, status, created_at, bumped_at, photo_url, photo_urls`. Удалить из публичного allowlist внутренние moderation columns: `moderation_flags, moderation_level, moderation_checked_at, photo_review_status, photo_moderation_result, photo_moderation_checked_at`. Привилегии `authenticated` на время первого изменения оставить без изменения.
+- `public.reviews`: у `anon` и `authenticated` также есть table-level SELECT. Текущий публичный профиль запрашивает `id, reviewer_id, rating, comment, created_at, deal_status`, фильтрует по `reviewed_user_id` и сортирует по `created_at`. Поэтому минимальный публичный allowlist должен включать эти поля плюс `reviewed_user_id`. Не выдавать `anon` доступ к `conversation_id, deal_status_reason, photo_paths, listing_id, seller_response, seller_response_at` без отдельной подтверждённой публичной потребности. У `authenticated` пока оставить текущие права: чат и очередь модерации используют дополнительные поля.
+- В PR #12 заменены два публичных deep-link запроса объявлений, ранее использовавших `select("*")`, на явный список публичных полей. Оставшийся `select("*")` в обработке жалоб выполняется только в модераторском сценарии; перед миграцией прав всё равно нужно проверить его с authenticated moderator и anon.
+
+### Предлагаемая SQL-операция (не запускалась)
+
+Перед применением в отдельной тестовой среде миграция должна:
+1. Выполнить `REVOKE SELECT ON TABLE public.listings FROM anon` и выдать `GRANT SELECT (id, owner_id, category, subcategory, title, description, price, city, status, created_at, bumped_at, photo_url, photo_urls) ON TABLE public.listings TO anon`.
+2. Выполнить `REVOKE SELECT ON TABLE public.reviews FROM anon` и выдать `GRANT SELECT (id, reviewer_id, reviewed_user_id, rating, comment, created_at, deal_status) ON TABLE public.reviews TO anon`.
+3. Проверить `has_table_privilege('anon', ..., 'SELECT') = false` и `has_column_privilege` для каждого поля allowlist/denylist.
+4. Через PostgREST проверить публичную ленту, карточку объявления, deep link, профиль продавца и отзывы под anon; проверить очередь модерации, жалобы и отправку отзыва под authenticated.
+5. Убедиться, что все публичные query filters/order columns включены в allowlist; проверить запросы с `select("*")`, включая связанные/embedded ресурсы.
+
+Операция не применялась ни в production, ни в отдельной БД. Миграционный файл пока не создан: нужен штатный migration workflow, а не вручную придуманное имя файла.
+
+### Уточнение Security Advisor
+
+Advisor сообщил о пяти SECURITY DEFINER RPC, доступных authenticated. Отдельная read-only проверка подтвердила: `anon` не имеет EXECUTE на эти функции; четыре публичных wrapper/helper имеют auth-проверки или проверку владельца/участника, а два внутренних private review RPC проверяют `auth.uid()` и статус модератора, фиксируют `search_path` и ограничивают допустимые статусы. Это ожидаемые привилегированные операции, а не основание автоматически отзывать EXECUTE. Оставляем WARN как предмет периодического контроля, не ломаем функциональность удалением нужных RPC.
