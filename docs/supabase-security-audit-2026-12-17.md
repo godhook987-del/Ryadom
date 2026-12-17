@@ -423,3 +423,16 @@ Advisor сообщил о пяти SECURITY DEFINER RPC, доступных auth
 Список: `private.review_risk_flags`, `private.ryadom_ip_rate_limit_secrets`, `private.ryadom_ip_rate_limits`, `public.account_deletions`, `public.moderators`, `public.push_private_config`, `public.push_subscriptions`, `public.user_action_limits`.
 
 Следовательно, текущее предупреждение Advisor для этих таблиц — сигнал о defense-in-depth/конфигурации, но проверенные публичные роли не могут читать или изменять их напрямую. Доступ через доверенные серверные функции/служебные роли остаётся отдельной привилегированной поверхностью и проверяется отдельно. Не добавлять пустые или широкие RLS policies только ради исчезновения предупреждения.
+
+
+### Повторное использование существующего механизма rate limit
+
+Проверена функция `public.check_user_action_limit(p_action_type, p_max_actions, p_window_seconds)` и таблица `public.user_action_limits`:
+- таблица хранит только user_id, action_type и created_at; прямой доступ anon/authenticated отсутствует;
+- helper — SECURITY DEFINER, проверяет `auth.uid()`, берёт advisory transaction lock и атомарно считает/записывает действия;
+- прямой EXECUTE для anon/authenticated отсутствует;
+- сейчас helper разрешает только action types `listing`, `message`, `report`, поэтому повторную AI-модерацию он пока не ограничивает.
+
+Рекомендуемый следующий шаг — не открывать общий helper клиентам (его лимиты задаются параметрами вызывающего и их можно было бы подменить), а добавить отдельную узкую RPC `consume_photo_moderation_limit()` с фиксированным серверным лимитом. Она должна требовать `auth.uid()`, вызывать внутренний helper с константами, возвращать только boolean и иметь EXECUTE только у authenticated. Edge Function вызывает эту RPC через клиент с JWT пользователя после проверки владельца/модератора и до обращения к AI worker. При ошибке RPC — fail closed (503, AI worker не вызывается); при исчерпании квоты — 429. Нужно определить и нагрузочно проверить квоту; предварительный безопасный вариант — 5 проверок за час для владельца и отдельный более высокий лимит для модераторов.
+
+Это пока проектное решение, не миграция: production helper, grants, таблица и Edge Function не менялись. Реализация требует миграции, SQL тестов на подмену параметров/параллельные запросы и Deno runtime-тестов.
