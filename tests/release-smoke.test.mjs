@@ -129,3 +129,28 @@ test("push webhook JSON bodies are streamed with a strict size limit", () => {
   assert.match(webPush, /await readJsonBody\(req\)/);
   assert.match(webPush, /PayloadTooLargeError\)return reply\(\{error:"Слишком большой запрос\."\},413/);
 });
+
+
+const restoreAccount = readFileSync(resolve(root, "supabase/functions/restore-account/index.ts"), "utf8");
+const photoModeration = readFileSync(resolve(root, "supabase/functions/moderate-listing-photo/index.ts"), "utf8");
+
+test("account restoration never returns raw backend exception messages", () => {
+  assert.match(restoreAccount, /Restore account failed:/);
+  assert.match(restoreAccount, /Не удалось восстановить профиль\. Попробуйте позже\./);
+  assert.doesNotMatch(restoreAccount, /e instanceof Error\?e\.message/);
+});
+
+test("photo moderation request bodies are streamed with an 8 KiB limit", () => {
+  assert.match(photoModeration, /async function readJsonBody\(req: Request, maxBytes = 8192\)/);
+  assert.match(photoModeration, /total > maxBytes/);
+  assert.match(photoModeration, /PayloadTooLargeError/);
+  assert.match(photoModeration, /await readJsonBody\(req\)/);
+  assert.match(photoModeration, /}, 413, responseOrigin\)/);
+  assert.match(photoModeration, /imageUrl\.length > 2048/);
+});
+
+test("photo moderation does not expose raw AI provider errors to clients", () => {
+  assert.match(photoModeration, /AI worker failure:/);
+  assert.match(photoModeration, /AI-сервер не смог проверить фотографию\. Повторите позже\./);
+  assert.doesNotMatch(photoModeration, /details: workerData/);
+});
