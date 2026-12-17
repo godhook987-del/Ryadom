@@ -516,3 +516,21 @@ Supabase Advisor/list_tables помечает private.account_deletion_cron_secr
 - SELECT, INSERT, UPDATE, DELETE = false.
 
 Для service_role USAGE на private есть, но прямые SELECT/INSERT/UPDATE/DELETE на обе таблицы отсутствуют. Полные права есть у postgres (владельца/администратора). Следовательно, утверждение Advisor о прямом доступе anon/authenticated через клиентскую библиотеку не подтверждается текущими grants и недоступностью схемы private. Тем не менее выключенный RLS остаётся слабым defense-in-depth состоянием: не включать его автоматически, поскольку без соответствующих привилегированных policies это может сломать серверные функции; сначала определить владельцев и фактические SECURITY DEFINER пути, затем проверить поведение в отдельной БД.
+
+
+### Реализация атомарной защиты от гонки restore/finalizer в PR #12 (17.12.2026)
+
+В ветке release/readiness-hardening добавлена подготовка исправления (не применена к production):
+
+- Новая миграция 20261217170000_serialize_account_restore_and_finalization.sql добавляет account_deletions.status со значениями pending/deleting.
+- claim_account_deletion(uuid) атомарно переводит просроченную заявку в deleting. Вызов разрешён только service_role.
+- cancel_my_account_deletion() выполняется от имени текущего authenticated пользователя через auth.uid(); удаляет только pending-заявку, у которой scheduled_for ещё в будущем. Вызов разрешён только authenticated.
+- Финализатор получает claim до удаления Storage и связанных записей. Повторный cron может повторно claim-ить deleting-запись, поэтому частичный сбой остаётся восстанавливаемым.
+- Восстановление получает атомарный результат restored / finalizing / expired / not_found. Если claim финализатора выиграл гонку, пользователь получает HTTP 409 и ясное сообщение, что необратимая финализация уже началась.
+- Если восстановление первым удалило pending-заявку, claim финализатора возвращает false, и удаление не начинается.
+
+Семантика намеренно консервативная: после перехода в deleting восстановление невозможно, даже если финализатор позже упал. Это исключает ложное обещание восстановления после начала удаления; повторный cron продолжает очистку. В интерфейсе до production-релиза нужно убедиться, что HTTP 409 отображается корректно и не обещает успешное восстановление.
+
+Добавлены source-level regression assertions в tests/release-smoke.test.mjs. Они проверяют наличие атомарных RPC, grants, порядок claim перед удалением медиа и обработку состояний. Эти тесты не исполняют PostgreSQL транзакции, не моделируют две параллельные сессии и не проверяют Edge Function runtime. Перед применением миграции нужны отдельная тестовая БД, конкурентный integration test (restore выигрывает; finalizer выигрывает; finalizer падает после claim и повторяется), проверка Supabase RPC permissions и Deno runtime tests.
+
+Production Supabase не менялся: миграция не применялась, Edge Functions не развёртывались. PR #12 остаётся открытым и draft.
