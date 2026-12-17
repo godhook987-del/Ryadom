@@ -272,3 +272,53 @@ test("failed private chat signing never falls back to a public object URL", () =
   assert.doesNotMatch(signingBlock, /getPublicUrl|createPublicUrl/);
   assert.match(applicationSource, /storageBucket:"chat-media"/);
 });
+
+
+test("account deletion requires an allowed origin, POST and a verified user session before scheduling", () => {
+  const method = deleteAccount.indexOf('if(req.method!=="POST")');
+  const origin = deleteAccount.indexOf('if(!allowedOrigins.has(origin))');
+  const userAuth = deleteAccount.indexOf('userClient.auth.getUser(token)');
+  const schedule = deleteAccount.indexOf('.from("account_deletions").upsert(');
+  assert.ok(method >= 0 && origin > method && userAuth > origin && schedule > userAuth);
+  assert.match(deleteAccount, /if\(!token\)return reply\(\{error:"Войдите в аккаунт повторно"\},401,origin\)/);
+  assert.match(deleteAccount, /Cache-Control":"no-store, max-age=0"/);
+});
+
+test("final account deletion removes user media and related records before deleting Auth identity", () => {
+  const media = finalizeAccountDeletions.indexOf('await removeUserBucketFiles("listing-photos")');
+  const conversations = finalizeAccountDeletions.indexOf('.from("conversations").delete()');
+  const listings = finalizeAccountDeletions.indexOf('.from("listings").delete()');
+  const profile = finalizeAccountDeletions.indexOf('.from("profiles").delete()');
+  const auth = finalizeAccountDeletions.indexOf('admin.auth.admin.deleteUser(userId)');
+  const scheduleRow = finalizeAccountDeletions.indexOf('.from("account_deletions").delete()');
+  assert.ok(media >= 0 && conversations > media && listings > conversations);
+  assert.ok(profile > listings && auth > profile && scheduleRow > auth);
+  assert.match(finalizeAccountDeletions, /await removeUserBucketFiles\("chat-media"\)/);
+  assert.match(finalizeAccountDeletions, /await removeUserBucketFiles\("review-photos"\)/);
+  assert.match(finalizeAccountDeletions, /await removeBucketPrefix\("chat-media",prefix\)/);
+  assert.match(finalizeAccountDeletions, /await removeBucketPrefix\("listing-photos",prefix\)/);
+});
+
+test("partial account deletion failures keep the scheduling row for a later retry", () => {
+  const scheduleRow = finalizeAccountDeletions.indexOf('.from("account_deletions").delete()');
+  const perUserCatch = finalizeAccountDeletions.indexOf('catch(e){console.error("Final deletion failed for"');
+  assert.ok(perUserCatch > scheduleRow);
+  assert.match(finalizeAccountDeletions, /if\(requestError\)throw requestError/);
+  assert.match(finalizeAccountDeletions, /if\(conversationLookupError\)throw conversationLookupError/);
+  assert.match(finalizeAccountDeletions, /if\(r\.error\)throw r\.error/);
+  assert.match(finalizeAccountDeletions, /authUserAlreadyMissing/);
+});
+
+test("restore account verifies expiry before cancelling only the current user's request", () => {
+  const expiry = restoreAccount.indexOf('if(new Date(data.scheduled_for).getTime()<=Date.now())');
+  const cancel = restoreAccount.indexOf('.from("account_deletions").delete()');
+  assert.ok(expiry >= 0 && cancel > expiry);
+  assert.match(restoreAccount, /\.eq\("user_id",user\.id\)/);
+  assert.match(restoreAccount, /if\(!data\)return reply\(\{success:true,restored:false/);
+});
+
+test("orphaned-media cleanup failure is reported separately from account deletion results", () => {
+  assert.match(finalizeAccountDeletions, /mediaCleanupComplete=false/);
+  assert.match(finalizeAccountDeletions, /catch\(cleanupError\)\{console\.error\("Orphaned media cleanup failed:"/);
+  assert.match(finalizeAccountDeletions, /failed:results\.length-deleted/);
+});
