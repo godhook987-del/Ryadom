@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
+
+const root = process.cwd();
+const html = readFileSync(resolve(root, "index.html"), "utf8");
+const app = readFileSync(resolve(root, "app.js"), "utf8");
+const css = readFileSync(resolve(root, "style.css"), "utf8");
+
+test("the document declares Russian and a mobile viewport", () => {
+  assert.match(html, /<html\\s+lang=["']ru["']/i);
+  assert.match(html, /name=["']viewport["']/i);
+});
+
+test("static HTML IDs are unique", () => {
+  const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+  const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+  assert.deepEqual([...new Set(duplicates)], []);
+});
+
+test("local scripts, stylesheets and images referenced by HTML exist", () => {
+  const references = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)]
+    .map((match) => match[1])
+    .filter((value) => !/^(?:https?:|#|data:|mailto:|tel:)/i.test(value));
+
+  for (const reference of references) {
+    const cleanPath = decodeURIComponent(reference.split(/[?#]/, 1)[0]);
+    assert.ok(existsSync(resolve(root, cleanPath)), `Missing local resource: ${cleanPath}`);
+  }
+});
+
+test("browser code uses the public Supabase key, not a server secret", () => {
+  assert.match(app, /sb_publishable_/);
+  assert.doesNotMatch(app, /service_role|sb_secret_/i);
+  assert.doesNotMatch(html, /service_role|sb_secret_/i);
+});
+
+test("dynamic text has a central HTML escaping helper", () => {
+  assert.match(app, /function\\s+escapeHtml\\s*\\(/);
+  assert.match(app, /replace\\(\\/\\[&<>/);
+});
+
+test("no demo listings are presented as real inventory", () => {
+  assert.match(app, /const\\s+starterListings\\s*=\\s*\\[\\s*\\]/);
+});
+
+test("CSS does not contain literal escaped newline sequences", () => {
+  assert.equal(css.includes("\\\\n"), false, "Found literal \\\\n sequences in style.css");
+});
+
+test("no unresolved TODO/FIXME markers remain in release files", () => {
+  for (const [name, content] of [["index.html", html], ["app.js", app], ["style.css", css]]) {
+    assert.doesNotMatch(content, /TODO|FIXME|XXX/, `Unresolved marker in ${name}`);
+  }
+});
