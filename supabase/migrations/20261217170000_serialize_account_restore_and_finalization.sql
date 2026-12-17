@@ -110,13 +110,13 @@ BEGIN
     RAISE EXCEPTION 'Authentication required';
   END IF;
 
-  INSERT INTO public.account_deletions(user_id, requested_at, scheduled_for, status)
+  INSERT INTO public.account_deletions AS current_request(user_id, requested_at, scheduled_for, status)
   VALUES (auth.uid(), now(), v_scheduled_for, 'pending')
   ON CONFLICT (user_id) DO UPDATE
     SET requested_at = EXCLUDED.requested_at,
         scheduled_for = EXCLUDED.scheduled_for
-    WHERE public.account_deletions.status = 'pending'
-  RETURNING public.account_deletions.scheduled_for, public.account_deletions.status
+    WHERE current_request.status = 'pending'
+  RETURNING current_request.scheduled_for, current_request.status
        INTO v_scheduled_for, v_status;
 
   IF NOT FOUND THEN
