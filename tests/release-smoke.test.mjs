@@ -183,3 +183,30 @@ test("public listing restore queries request only public listing fields", () => 
   assert.doesNotMatch(applicationSource, /from\("listings"\)\.select\("\*"\)\.eq\("id",listingId\)/);
   assert.match(applicationSource, /select\("id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls"\)\.eq\("id",listingId\)/);
 });
+
+
+const moderationRateLimitMigration = readFileSync(
+  resolve(root, "supabase/migrations/20261217150000_add_photo_moderation_rate_limit.sql"),
+  "utf8"
+);
+
+test("AI photo moderation uses fixed server-side quotas and a private helper", () => {
+  assert.match(moderationRateLimitMigration, /'photo_moderation'/);
+  assert.match(moderationRateLimitMigration, /'photo_moderation_mod'/);
+  assert.match(moderationRateLimitMigration, /check_user_action_limit\('photo_moderation', 5, 3600\)/);
+  assert.match(moderationRateLimitMigration, /check_user_action_limit\('photo_moderation_mod', 30, 3600\)/);
+  assert.match(moderationRateLimitMigration, /REVOKE ALL ON FUNCTION public\.consume_photo_moderation_limit\(\) FROM PUBLIC/);
+  assert.match(moderationRateLimitMigration, /REVOKE ALL ON FUNCTION public\.consume_photo_moderation_limit\(\) FROM anon/);
+  assert.match(moderationRateLimitMigration, /GRANT EXECUTE ON FUNCTION public\.consume_photo_moderation_limit\(\) TO authenticated/);
+});
+
+test("AI photo moderation checks quota before calling the external AI worker and fails closed", () => {
+  const quotaCall = photoModeration.indexOf('userClient.rpc("consume_photo_moderation_limit")');
+  const workerCall = photoModeration.indexOf('fetch("https://ryadom-ai.godhook987.workers.dev/"');
+  assert.ok(quotaCall >= 0 && workerCall > quotaCall, "Quota must be checked before the AI worker");
+  assert.match(photoModeration, /limitAllowed !== true/);
+  assert.match(photoModeration, /Достигнут лимит проверок фотографий/);
+  assert.match(photoModeration, /Не удалось проверить лимит\. Попробуйте позже\./);
+  assert.match(photoModeration, /}, 503, responseOrigin\)/);
+  assert.match(photoModeration, /}, 429, responseOrigin\)/);
+});
