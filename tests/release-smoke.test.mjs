@@ -154,3 +154,19 @@ test("photo moderation does not expose raw AI provider errors to clients", () =>
   assert.match(photoModeration, /AI-сервер не смог проверить фотографию\. Повторите позже\./);
   assert.doesNotMatch(photoModeration, /details: workerData/);
 });
+
+
+const sellerPhone = readFileSync(resolve(root, "supabase/functions/get-seller-phone/index.ts"), "utf8");
+const deleteListing = readFileSync(resolve(root, "supabase/functions/delete-listing/index.ts"), "utf8");
+
+test("seller phone requests are bounded before JSON parsing", () => {
+  assert.match(sellerPhone, /async function readJsonBody\(req: Request, maxBytes = 4096\)/);
+  assert.match(sellerPhone, /await readJsonBody\(req\)/);
+  assert.match(sellerPhone, /PayloadTooLargeError\) return reply\(\{ error: "Слишком большой запрос\." \}, 413/);
+});
+
+test("listing deletion requests are bounded before JSON parsing", () => {
+  assert.match(deleteListing, /async function readJsonBody\(req: Request, maxBytes = 4096\)/);
+  assert.match(deleteListing, /await readJsonBody\(req\)/);
+  assert.match(deleteListing, /PayloadTooLargeError\) return reply\(\{ error: "Слишком большой запрос\." \}, 413/);
+});
