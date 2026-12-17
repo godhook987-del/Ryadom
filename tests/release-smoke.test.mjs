@@ -177,3 +177,9 @@ test("public profile review queries exclude internal conversation fields", () =>
   assert.match(applicationSource, /from\("reviews"\)\.select\("id,reviewer_id,rating,comment,created_at,deal_status"\)/);
   assert.doesNotMatch(applicationSource, /from\("reviews"\)\.select\("id,conversation_id,reviewer_id/);
 });
+
+
+test("public listing restore queries request only public listing fields", () => {
+  assert.doesNotMatch(applicationSource, /from\("listings"\)\.select\("\*"\)\.eq\("id",listingId\)/);
+  assert.match(applicationSource, /select\("id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls"\)\.eq\("id",listingId\)/);
+});
