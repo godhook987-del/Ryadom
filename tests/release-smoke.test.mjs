@@ -108,7 +108,7 @@ test("ordinary listing queries do not request internal moderation columns", () =
   assert.match(app, /const listingSelectFields="id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls"/);
   assert.doesNotMatch(app, /const moderationSelectFields=/);
   assert.match(app, /select\(listingSelectFields\)/);
-  assert.match(app, /rpc\("get_listing_moderation_details"/);
+  assert.match(app, /fetchRpcRowsInBatches\("get_listing_moderation_details","p_listing_ids",ids\)/);
 });
 
 
@@ -393,8 +393,8 @@ test("moderation-only listing and review details are returned through moderator-
   assert.ok(restrictedColumnMigration.includes("FUNCTION public.get_review_moderation_details(p_review_ids uuid[])"));
   assert.ok(restrictedColumnMigration.includes("public.is_current_user_moderator()"));
   assert.ok(restrictedColumnMigration.includes("f.status = 'pending'"));
-  assert.ok(app.includes('rpc("get_listing_moderation_details"'));
-  assert.ok(app.includes('rpc("get_review_moderation_details"'));
+  assert.ok(app.includes('fetchRpcRowsInBatches("get_listing_moderation_details","p_listing_ids",ids)'));
+  assert.ok(app.includes('fetchRpcRowsInBatches("get_review_moderation_details","p_review_ids",reviewIds)'));
   assert.ok(!app.includes('select("id,conversation_id,listing_id,reviewer_id,reviewed_user_id,rating,comment,deal_status,deal_status_reason,photo_paths,created_at")'));
 });
 
