@@ -50,6 +50,14 @@ test("CSS does not contain literal escaped newline sequences", () => {
   assert.equal(css.includes("\\n"), false, "Found literal backslash-n sequences in style.css");
 });
 
+test("photo viewer has a close control, direct click handler and Escape support", () => {
+  assert.match(app, /id="photoViewerClose"/);
+  assert.match(app, /\$\("photoViewerClose"\)\.onclick\s*=\s*closeViewer/);
+  assert.match(app, /if\(e\.key===["']Escape["']\)closeViewer\(\)/);
+  assert.match(css, /\.photo-viewer-close\s*\{/);
+  assert.match(css, /\.photo-viewer-open\s*\{/);
+});
+
 test("no unresolved TODO/FIXME markers remain in release files", () => {
   for (const [name, source] of [["index.html", html], ["app.js", app], ["style.css", css]]) {
     assert.doesNotMatch(source, /TODO|FIXME|XXX/, "Unresolved marker in " + name);
