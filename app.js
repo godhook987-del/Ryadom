@@ -32,12 +32,37 @@ let closeActivePhotoViewer=null;
 function normalizeListing(item){if(typeof item.views!=="number")item.views=0;item.photoUrls=Array.isArray(item.photoUrls)&&item.photoUrls.length?item.photoUrls:(item.photo?[item.photo]:[]);item.photo=item.photoUrls[0]||item.photo||"";return item}
 function getListingPhotos(item){const photos=Array.isArray(item?.photoUrls)?item.photoUrls:[];return [...new Set([...photos,...(item?.photo?[item.photo]:[])])].filter(Boolean).slice(0,10)}
 function listingFromRow(row){const photoUrls=Array.isArray(row.photo_urls)?row.photo_urls.filter(Boolean):(row.photo_url?[row.photo_url]:[]);return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,moderationFlags:Array.isArray(row.moderation_flags)?row.moderation_flags:[],moderationLevel:row.moderation_level||"clear",moderationCheckedAt:row.moderation_checked_at||null,photoReviewStatus:row.photo_review_status||"not_uploaded",photoModerationResult:null,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:photoUrls[0]||row.photo_url||"",photoUrls,views:0,bumpedAt:row.bumped_at?new Date(row.bumped_at).getTime():0})}
+async function fetchRpcRowsInBatches(functionName,argumentName,ids,batchSize=100){
+ const rows=[];
+ for(let offset=0;offset<ids.length;offset+=batchSize){
+  const {data,error}=await supabaseClient.rpc(functionName,{[argumentName]:ids.slice(offset,offset+batchSize)});
+  if(error)throw error;
+  rows.push(...(data||[]));
+ }
+ return rows;
+}
 async function loadListingsFromSupabase(){
- const {data,error}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls,moderation_flags,moderation_level,moderation_checked_at,photo_review_status").order("created_at",{ascending:false});
+ const listingSelectFields="id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls";
+ const {data,error}=await supabaseClient.from("listings").select(listingSelectFields).order("created_at",{ascending:false});
  if(error)throw error;
  listings=(data||[]).map(listingFromRow);
  if(isModerator&&listings.length){
   const ids=listings.map(item=>item.id);
+  try{
+   const moderationRows=await fetchRpcRowsInBatches("get_listing_moderation_details","p_listing_ids",ids);
+   const moderationMap=new Map(moderationRows.map(row=>[String(row.listing_id),row]));
+   listings.forEach(item=>{
+    const row=moderationMap.get(String(item.id));
+    if(row){
+     item.moderationFlags=Array.isArray(row.moderation_flags)?row.moderation_flags:[];
+     item.moderationLevel=row.moderation_level||"clear";
+     item.moderationCheckedAt=row.moderation_checked_at||null;
+     item.photoReviewStatus=row.photo_review_status||"not_uploaded";
+    }
+   });
+  }catch(moderationError){
+   console.warn("Listing moderation details could not be loaded:",moderationError.message);
+  }
   const {data:aiRows,error:aiError}=await supabaseClient.from("listing_photo_ai_results").select("listing_id,result,checked_at").in("listing_id",ids);
   if(aiError)console.warn("Photo AI results could not be loaded:",aiError.message);
   else{
@@ -595,7 +620,8 @@ function parseChatMessageBody(body="",expectedSenderId="",expectedConversationId
   const parts=legacyPath.split("/");
   const validLegacyFile=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|webm|ogg|m4a|mp3)$/i.test(parts[3]||"");
   const validLegacyPath=parts.length===4&&parts[0]===String(expectedSenderId)&&parts[1]==="chat"&&parts[2]===String(expectedConversationId)&&validLegacyFile;
-  return {text:String(payload.caption||""),imageUrl:isAudio?"":url.href,audioUrl:isAudio?url.href:"",storagePath:validLegacyPath?legacyPath:"",storageBucket:validLegacyPath?"listing-photos":"",isAudio};
+  if(!validLegacyPath)return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",storageBucket:"",isAudio};
+  return {text:String(payload.caption||""),imageUrl:isAudio?"":url.href,audioUrl:isAudio?url.href:"",storagePath:legacyPath,storageBucket:"listing-photos",isAudio};
  }catch(e){return {text:isAudio?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",storageBucket:"",isAudio}}
 }
 async function uploadChatImage(file,userId,conversationId){
@@ -946,9 +972,9 @@ function renderMessagesPage(){
    reviewButton.disabled=true;reviewButton.textContent="Проверяем…";
    try{
     const conversationId=selected.conversationId;
-    const {data:existing,error:checkError}=await supabaseClient.from("reviews").select("id").eq("conversation_id",conversationId).eq("reviewer_id",u.id).maybeSingle();
+    const {data:alreadyReviewed,error:checkError}=await supabaseClient.rpc("has_review_for_conversation",{p_conversation_id:conversationId});
     if(checkError)throw checkError;
-    if(existing){reviewButton.textContent="Отзыв уже оставлен";return;}
+    if(alreadyReviewed){reviewButton.textContent="Отзыв уже оставлен";return;}
     const panel=document.createElement("section");panel.className="profile-section chat-review-form";
     panel.innerHTML='<h3>Оставить отзыв о продавце</h3><p class="muted">Оцените общение и результат сделки.</p><form id="chatReviewForm"><label>Оценка<select name="rating" required><option value="5">★★★★★ — Отлично</option><option value="4">★★★★☆ — Хорошо</option><option value="3">★★★☆☆ — Нормально</option><option value="2">★★☆☆☆ — Плохо</option><option value="1">★☆☆☆☆ — Очень плохо</option></select></label><label>Результат сделки<select name="dealStatus"><option value="completed">Сделка состоялась</option><option value="not_completed">Продавец не вышел на связь после договорённости</option></select></label><label>Комментарий<textarea name="comment" maxlength="2000" rows="4" required placeholder="Расскажите о своём опыте…"></textarea></label><p class="small-note" id="chatReviewHint">Отзыв появится в профиле продавца.</p><p class="form-error" id="chatReviewError" role="status"></p><div class="owner-actions"><button class="primary" type="submit">Опубликовать отзыв</button><button class="secondary" type="button" id="cancelChatReview">Отмена</button></div></form>';
     const thread=page.querySelector("#chatThreadPage");thread.parentNode.insertBefore(panel,thread);
@@ -1429,11 +1455,10 @@ async function renderReviewModeration(){
   if(error)throw error;
   const rows=flags||[];
   const reviewIds=[...new Set(rows.map(x=>x.review_id).filter(Boolean))];
-  const {data:reviews,error:reviewsError}=reviewIds.length
-   ?await supabaseClient.from("reviews").select("id,conversation_id,listing_id,reviewer_id,reviewed_user_id,rating,comment,deal_status,deal_status_reason,photo_paths,created_at").in("id",reviewIds)
-   :{data:[],error:null};
-  if(reviewsError)throw reviewsError;
-  const reviewMap=new Map((reviews||[]).map(r=>[r.id,r]));
+  const reviews=reviewIds.length
+   ?await fetchRpcRowsInBatches("get_review_moderation_details","p_review_ids",reviewIds)
+   :[];
+  const reviewMap=new Map(reviews.map(r=>[r.id,r]));
   $("accountContent").innerHTML='<p class="eyebrow">МОДЕРАЦИЯ</p><h2>Проверка отзывов ('+rows.length+')</h2><p class="muted">Это сигналы риска, а не доказательство накрутки. Отзывы остаются опубликованными, пока модератор не примет решение.</p><div id="reviewModerationItems"></div><button class="secondary full" id="backToProfile">Назад в профиль</button>';
   $("backToProfile").onclick=()=>renderAccount();
   const list=$("reviewModerationItems");
@@ -1514,7 +1539,7 @@ async function renderReports(){
      }
      if(nextStatus==="in_review"){
       if(!r.listing_id)throw new Error("В этой жалобе не указано объявление.");
-      const {data:listingRow,error:listingError}=await supabaseClient.from("listings").select("*").eq("id",r.listing_id).maybeSingle();
+      const {data:listingRow,error:listingError}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls").eq("id",r.listing_id).maybeSingle();
       if(listingError)throw listingError;
       if(!listingRow)throw new Error("Объявление удалено или больше недоступно. Статус жалобы сохранён.");
       const listing=listingFromRow(listingRow);
@@ -1758,7 +1783,7 @@ function openAccount(){
       </div></article>`).join("")+'</div>';
      content.onclick=event=>{
       const remove=event.target.closest("[data-remove-favorite]");
-      if(remove){const id=remove.dataset.removeFavorite;favorites=favorites.filter(x=>String(x)!==String(id));localStorage.setItem("ryadom_favorites_v1",JSON.stringify(favorites));save();setProfileTab(3);return;}
+      if(remove){const id=remove.dataset.removeFavorite;favorites=favorites.filter(x=>String(x)!==String(id));safeLocalSet(FAVORITES_KEY,JSON.stringify(favorites));save();setProfileTab(3);return;}
       const button=event.target.closest("[data-favorite-listing]");
       if(!button)return;
       const item=listings.find(x=>String(x.id)===String(button.dataset.favoriteListing));
@@ -2136,7 +2161,19 @@ $("confirmAccountDeletion").onclick=async()=>{
  try{
   await unsubscribePushForCurrentUser();
   const {data,error}=await supabaseClient.functions.invoke("delete-account",{body:{}});
-  if(error)throw error;
+  if(error){
+   let failure=null;
+   try{const response=error.context;if(response&&typeof response.clone==="function")failure=await response.clone().json()}catch{}
+   if(failure?.finalizing){
+    $("deleteAccountDialog").classList.add("hidden");
+    await supabaseClient.auth.signOut({scope:"local"});
+    syncAuthUser(null);
+    showHomePage();
+    alert(failure.error||"Окончательное удаление уже началось. Повторно запланировать его нельзя.");
+    return;
+   }
+   throw error;
+  }
   if(!data?.success)throw new Error(data?.error||"Не удалось запланировать удаление.");
   $("deleteAccountDialog").classList.add("hidden");
   const date=new Date(data.scheduled_for).toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
@@ -2303,7 +2340,7 @@ async function initializeSupabaseAuth(){
   // Mobile only: open a directly linked listing before waiting for chats/moderator data.
   if(listingId && isMobileDevice){
    try{
-    const {data:earlyRow,error:earlyError}=await supabaseClient.from("listings").select("*").eq("id",listingId).maybeSingle();
+    const {data:earlyRow,error:earlyError}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls").eq("id",listingId).maybeSingle();
     if(earlyError)throw earlyError;
     if(earlyRow){
      const earlyListing=listingFromRow(earlyRow);
@@ -2341,8 +2378,13 @@ async function initializeSupabaseAuth(){
    if(authUser&&(event==="SIGNED_IN"||event==="INITIAL_SESSION")){
     try{
      const {data:restoreData,error:restoreError}=await supabaseClient.functions.invoke("restore-account",{body:{}});
-     if(restoreError)throw restoreError;
-     if(restoreData?.expired){alert(restoreData.error||"Срок восстановления истёк. Профиль будет удалён по расписанию.");await unsubscribePushForCurrentUser();await supabaseClient.auth.signOut({scope:"local"});syncAuthUser(null);showHomePage();}
+     let restoreFailure=null;
+     if(restoreError){
+      try{const response=restoreError.context;if(response&&typeof response.clone==="function")restoreFailure=await response.clone().json()}catch{}
+      if(!restoreFailure?.finalizing)throw restoreError;
+     }
+     if(restoreFailure?.finalizing){alert(restoreFailure.error||"Окончательное удаление уже началось. Восстановление больше недоступно.");await unsubscribePushForCurrentUser();await supabaseClient.auth.signOut({scope:"local"});syncAuthUser(null);showHomePage();}
+     else if(restoreData?.expired){alert(restoreData.error||"Срок восстановления истёк. Профиль будет удалён по расписанию.");await unsubscribePushForCurrentUser();await supabaseClient.auth.signOut({scope:"local"});syncAuthUser(null);showHomePage();}
      else if(restoreData?.restored)alert("Вы снова вошли в аккаунт. Запланированное удаление отменено, профиль восстановлен. Push-уведомления на этом устройстве отключены. При необходимости включите их снова в настройках.");
     }catch(restoreError){console.warn("Account restoration check failed:",restoreError);alert("Не удалось проверить восстановление аккаунта. Обновите страницу и попробуйте войти снова.")}
    }
@@ -2368,7 +2410,7 @@ async function initializeSupabaseAuth(){
  if(listingId && !listingRestoredEarly){
   let linkedListing=listings.find(x=>String(x.id)===listingId);
   if(!linkedListing){
-   const {data:linkedRow,error:linkedError}=await supabaseClient.from("listings").select("*").eq("id",listingId).maybeSingle();
+   const {data:linkedRow,error:linkedError}=await supabaseClient.from("listings").select("id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls").eq("id",listingId).maybeSingle();
    if(linkedError)console.error("Listing restore failed:",linkedError);
    if(linkedRow){
     linkedListing=listingFromRow(linkedRow);

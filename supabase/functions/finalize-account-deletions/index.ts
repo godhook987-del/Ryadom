@@ -33,6 +33,11 @@ Deno.serve(async(req:Request)=>{
   for(const row of rows||[]){
    const userId=row.user_id;
    try{
+    // Claim is an atomic database transition shared with restore-account.
+    // A claimed request is irreversible but remains eligible for retry after partial failure.
+    const {data:claimed,error:claimError}=await admin.rpc("claim_account_deletion",{p_user_id:userId});
+    if(claimError)throw claimError;
+    if(claimed!==true){results.push({deleted:false,skipped:true});continue;}
     async function removeBucketPrefix(bucketName:string,prefix:string):Promise<void>{
      const bucket=admin.storage.from(bucketName),paths:string[]=[];
      async function collect(folder:string):Promise<void>{
@@ -89,8 +94,24 @@ Deno.serve(async(req:Request)=>{
    }catch(e){console.error("Final deletion failed for",userId,e);results.push({user_id:userId,deleted:false,error:e instanceof Error?e.message:String(e)})}
   }
   let mediaCleanup:{bucket:string,removed:number}[]=[];
-  try{mediaCleanup=await cleanupOrphanedMedia(admin)}
-  catch(cleanupError){console.error("Orphaned media cleanup failed:",cleanupError)}
-  return Response.json({success:true,processed:results.length,results,mediaCleanup});
- }catch(e){console.error("Final deletion batch failed",e);return Response.json({error:e instanceof Error?e.message:"Finalization failed"},{status:500})}
+  let mediaCleanupComplete=false;
+  try{
+   mediaCleanup=await cleanupOrphanedMedia(admin);
+   mediaCleanupComplete=true;
+  }catch(cleanupError){console.error("Orphaned media cleanup failed:",cleanupError)}
+  const deleted=results.filter((result:any)=>result.deleted===true).length;
+  const skipped=results.filter((result:any)=>result.skipped===true).length;
+  return Response.json({
+   success:true,
+   processed:results.length,
+   deleted,
+   failed:results.length-deleted-skipped,
+   skipped,
+   mediaCleanupComplete,
+   mediaCleanup
+  });
+ }catch(e){
+  console.error("Final deletion batch failed",e);
+  return Response.json({error:"Не удалось завершить пакет удаления."},{status:500});
+ }
 });
