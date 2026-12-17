@@ -348,3 +348,11 @@ test("finalizer claims a due deletion before touching user media or records", ()
   assert.ok(finalizeAccountDeletions.includes("failed:results.length-deleted-skipped"));
   assert.ok(finalizeAccountDeletions.includes("skipped,"));
 });
+
+
+test("client signs out locally when final account deletion has already been claimed", () => {
+  assert.ok(applicationSource.includes("restoreFailure?.finalizing"));
+  assert.ok(applicationSource.includes('response.clone().json()'));
+  assert.ok(applicationSource.includes('supabaseClient.auth.signOut({scope:"local"})'));
+  assert.ok(applicationSource.includes("Окончательное удаление уже началось"));
+});
