@@ -32,6 +32,15 @@ let closeActivePhotoViewer=null;
 function normalizeListing(item){if(typeof item.views!=="number")item.views=0;item.photoUrls=Array.isArray(item.photoUrls)&&item.photoUrls.length?item.photoUrls:(item.photo?[item.photo]:[]);item.photo=item.photoUrls[0]||item.photo||"";return item}
 function getListingPhotos(item){const photos=Array.isArray(item?.photoUrls)?item.photoUrls:[];return [...new Set([...photos,...(item?.photo?[item.photo]:[])])].filter(Boolean).slice(0,10)}
 function listingFromRow(row){const photoUrls=Array.isArray(row.photo_urls)?row.photo_urls.filter(Boolean):(row.photo_url?[row.photo_url]:[]);return normalizeListing({id:row.id,title:row.title,price:Number(row.price)||0,category:row.category||"Другое",subcategory:row.subcategory||"",description:row.description||"",city:row.city||"",ownerId:row.owner_id,status:row.status,moderationFlags:Array.isArray(row.moderation_flags)?row.moderation_flags:[],moderationLevel:row.moderation_level||"clear",moderationCheckedAt:row.moderation_checked_at||null,photoReviewStatus:row.photo_review_status||"not_uploaded",photoModerationResult:null,createdAt:row.created_at?new Date(row.created_at).getTime():Date.now(),date:row.created_at?new Date(row.created_at).toLocaleDateString("ru-RU"):"Недавно",phone:"",photo:photoUrls[0]||row.photo_url||"",photoUrls,views:0,bumpedAt:row.bumped_at?new Date(row.bumped_at).getTime():0})}
+async function fetchRpcRowsInBatches(functionName,argumentName,ids,batchSize=100){
+ const rows=[];
+ for(let offset=0;offset<ids.length;offset+=batchSize){
+  const {data,error}=await supabaseClient.rpc(functionName,{[argumentName]:ids.slice(offset,offset+batchSize)});
+  if(error)throw error;
+  rows.push(...(data||[]));
+ }
+ return rows;
+}
 async function loadListingsFromSupabase(){
  const listingSelectFields="id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls";
  const {data,error}=await supabaseClient.from("listings").select(listingSelectFields).order("created_at",{ascending:false});
@@ -39,10 +48,9 @@ async function loadListingsFromSupabase(){
  listings=(data||[]).map(listingFromRow);
  if(isModerator&&listings.length){
   const ids=listings.map(item=>item.id);
-  const {data:moderationRows,error:moderationError}=await supabaseClient.rpc("get_listing_moderation_details",{p_listing_ids:ids});
-  if(moderationError)console.warn("Listing moderation details could not be loaded:",moderationError.message);
-  else{
-   const moderationMap=new Map((moderationRows||[]).map(row=>[String(row.listing_id),row]));
+  try{
+   const moderationRows=await fetchRpcRowsInBatches("get_listing_moderation_details","p_listing_ids",ids);
+   const moderationMap=new Map(moderationRows.map(row=>[String(row.listing_id),row]));
    listings.forEach(item=>{
     const row=moderationMap.get(String(item.id));
     if(row){
@@ -52,6 +60,8 @@ async function loadListingsFromSupabase(){
      item.photoReviewStatus=row.photo_review_status||"not_uploaded";
     }
    });
+  }catch(moderationError){
+   console.warn("Listing moderation details could not be loaded:",moderationError.message);
   }
   const {data:aiRows,error:aiError}=await supabaseClient.from("listing_photo_ai_results").select("listing_id,result,checked_at").in("listing_id",ids);
   if(aiError)console.warn("Photo AI results could not be loaded:",aiError.message);
@@ -1445,11 +1455,10 @@ async function renderReviewModeration(){
   if(error)throw error;
   const rows=flags||[];
   const reviewIds=[...new Set(rows.map(x=>x.review_id).filter(Boolean))];
-  const {data:reviews,error:reviewsError}=reviewIds.length
-   ?await supabaseClient.rpc("get_review_moderation_details",{p_review_ids:reviewIds})
-   :{data:[],error:null};
-  if(reviewsError)throw reviewsError;
-  const reviewMap=new Map((reviews||[]).map(r=>[r.id,r]));
+  const reviews=reviewIds.length
+   ?await fetchRpcRowsInBatches("get_review_moderation_details","p_review_ids",reviewIds)
+   :[];
+  const reviewMap=new Map(reviews.map(r=>[r.id,r]));
   $("accountContent").innerHTML='<p class="eyebrow">МОДЕРАЦИЯ</p><h2>Проверка отзывов ('+rows.length+')</h2><p class="muted">Это сигналы риска, а не доказательство накрутки. Отзывы остаются опубликованными, пока модератор не примет решение.</p><div id="reviewModerationItems"></div><button class="secondary full" id="backToProfile">Назад в профиль</button>';
   $("backToProfile").onclick=()=>renderAccount();
   const list=$("reviewModerationItems");
