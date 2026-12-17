@@ -1758,7 +1758,7 @@ function openAccount(){
       </div></article>`).join("")+'</div>';
      content.onclick=event=>{
       const remove=event.target.closest("[data-remove-favorite]");
-      if(remove){const id=remove.dataset.removeFavorite;favorites=favorites.filter(x=>String(x)!==String(id));localStorage.setItem("ryadom_favorites_v1",JSON.stringify(favorites));save();setProfileTab(3);return;}
+      if(remove){const id=remove.dataset.removeFavorite;favorites=favorites.filter(x=>String(x)!==String(id));safeLocalSet(FAVORITES_KEY,JSON.stringify(favorites));save();setProfileTab(3);return;}
       const button=event.target.closest("[data-favorite-listing]");
       if(!button)return;
       const item=listings.find(x=>String(x.id)===String(button.dataset.favoriteListing));
