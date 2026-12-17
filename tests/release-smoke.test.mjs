@@ -95,3 +95,9 @@ test("private chat media is delivered through short-lived signed URLs", () => {
   assert.match(app, /storage\.from\(parsed\.storageBucket\|\|"chat-media"\)\.createSignedUrl\(parsed\.storagePath,3600\)/);
   assert.match(app, /storageBucket:"chat-media"/);
 });
+
+
+test("legacy chat media is displayed only when its path belongs to the expected sender and conversation", () => {
+  assert.match(app, /if\(!validLegacyPath\)return \{text:isAudio\?"Голосовое недоступно":"Изображение недоступно",imageUrl:"",audioUrl:"",storagePath:"",storageBucket:"",isAudio\}/);
+  assert.match(app, /storagePath:legacyPath,storageBucket:"listing-photos"/);
+});
