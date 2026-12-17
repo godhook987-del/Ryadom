@@ -256,3 +256,16 @@ test("account restoration removes only a still-pending deletion request", () => 
   assert.match(restoreAccount, /new Date\(data\.scheduled_for\)\.getTime\(\)<=Date\.now\(\)/);
   assert.match(restoreAccount, /if\(cancelError\)throw cancelError/);
 });
+
+
+test("private chat attachment URLs are refreshed from storage on each message load", () => {
+  assert.match(applicationSource, /storage\.from\(parsed\.storageBucket\|\|"chat-media"\)\.createSignedUrl\(parsed\.storagePath,3600\)/);
+  assert.match(applicationSource, /if\(parsed\.isAudio\)audioUrl=data\.signedUrl;else imageUrl=data\.signedUrl/);
+});
+
+test("failed private chat signing never falls back to a public object URL", () => {
+  const messageLoader = applicationSource.match(/const messages=await Promise\.all\(rows\.map\(async m=>\{[\s\S]*?\n \}\)\);/)?.[0] || "";
+  assert.match(messageLoader, /catch\(error\)\{console\.warn\("Private chat media unavailable:"/);
+  assert.doesNotMatch(messageLoader, /getPublicUrl|createPublicUrl/);
+  assert.match(applicationSource, /storageBucket:"chat-media"/);
+});
