@@ -94,3 +94,43 @@ GRANT EXECUTE ON FUNCTION public.cancel_my_account_deletion() TO authenticated;
 
 COMMENT ON COLUMN public.account_deletions.status IS
   'pending can be restored; deleting is an irreversible finalizer claim and remains retryable after partial failure.';
+
+
+CREATE OR REPLACE FUNCTION public.schedule_my_account_deletion()
+RETURNS TABLE(scheduled_for timestamptz, status text)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth
+AS $$
+DECLARE
+  v_scheduled_for timestamptz := now() + interval '30 days';
+  v_status text;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required';
+  END IF;
+
+  INSERT INTO public.account_deletions(user_id, requested_at, scheduled_for, status)
+  VALUES (auth.uid(), now(), v_scheduled_for, 'pending')
+  ON CONFLICT (user_id) DO UPDATE
+    SET requested_at = EXCLUDED.requested_at,
+        scheduled_for = EXCLUDED.scheduled_for
+    WHERE public.account_deletions.status = 'pending'
+  RETURNING public.account_deletions.scheduled_for, public.account_deletions.status
+       INTO v_scheduled_for, v_status;
+
+  IF NOT FOUND THEN
+    SELECT d.scheduled_for, d.status
+      INTO v_scheduled_for, v_status
+      FROM public.account_deletions AS d
+     WHERE d.user_id = auth.uid();
+  END IF;
+
+  RETURN QUERY SELECT v_scheduled_for, v_status;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.schedule_my_account_deletion() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.schedule_my_account_deletion() FROM anon;
+REVOKE ALL ON FUNCTION public.schedule_my_account_deletion() FROM service_role;
+GRANT EXECUTE ON FUNCTION public.schedule_my_account_deletion() TO authenticated;
