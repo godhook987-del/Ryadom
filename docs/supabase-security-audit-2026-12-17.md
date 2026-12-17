@@ -534,3 +534,6 @@ Supabase Advisor/list_tables помечает private.account_deletion_cron_secr
 Добавлены source-level regression assertions в tests/release-smoke.test.mjs. Они проверяют наличие атомарных RPC, grants, порядок claim перед удалением медиа и обработку состояний. Эти тесты не исполняют PostgreSQL транзакции, не моделируют две параллельные сессии и не проверяют Edge Function runtime. Перед применением миграции нужны отдельная тестовая БД, конкурентный integration test (restore выигрывает; finalizer выигрывает; finalizer падает после claim и повторяется), проверка Supabase RPC permissions и Deno runtime tests.
 
 Production Supabase не менялся: миграция не применялась, Edge Functions не развёртывались. PR #12 остаётся открытым и draft.
+
+
+Дополнительная защита того же протокола: endpoint повторного планирования удаления теперь вызывает schedule_my_account_deletion() вместо прямого upsert. SQL-функция обновляет существующую заявку только пока status='pending'. Если финализатор уже перевёл её в deleting, повторное нажатие «Удалить аккаунт» не сможет сдвинуть scheduled_for в будущее и тем самым остановить cron. Endpoint возвращает HTTP 409 для уже начатой финализации. Это закрывает ещё один race/перезапись состояния, выявленный при анализе после первоначальной реализации claim.
