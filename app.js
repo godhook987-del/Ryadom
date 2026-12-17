@@ -2139,7 +2139,19 @@ $("confirmAccountDeletion").onclick=async()=>{
  try{
   await unsubscribePushForCurrentUser();
   const {data,error}=await supabaseClient.functions.invoke("delete-account",{body:{}});
-  if(error)throw error;
+  if(error){
+   let failure=null;
+   try{const response=error.context;if(response&&typeof response.clone==="function")failure=await response.clone().json()}catch{}
+   if(failure?.finalizing){
+    $("deleteAccountDialog").classList.add("hidden");
+    await supabaseClient.auth.signOut({scope:"local"});
+    syncAuthUser(null);
+    showHomePage();
+    alert(failure.error||"Окончательное удаление уже началось. Повторно запланировать его нельзя.");
+    return;
+   }
+   throw error;
+  }
   if(!data?.success)throw new Error(data?.error||"Не удалось запланировать удаление.");
   $("deleteAccountDialog").classList.add("hidden");
   const date=new Date(data.scheduled_for).toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
