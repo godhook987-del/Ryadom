@@ -6,6 +6,36 @@ const allowedOrigins = new Set([
   "https://ryadom.deploya.ru"
 ]);
 
+class PayloadTooLargeError extends Error {}
+
+async function readJsonBody(req: Request, maxBytes = 4096): Promise<Record<string, unknown>> {
+  const reader = req.body?.getReader();
+  if (!reader) throw new SyntaxError("Missing request body");
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new PayloadTooLargeError("Request body too large");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new SyntaxError("Expected a JSON object");
+  }
+  return parsed as Record<string, unknown>;
+}
+
 function cors(origin: string) {
   return {
     "Access-Control-Allow-Origin": origin,
@@ -78,7 +108,7 @@ Deno.serve(async (req: Request) => {
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
     if (!token) return reply({ error: "Войдите в аккаунт." }, 401, origin);
 
-    const body = await req.json().catch(() => ({}));
+    const body = await readJsonBody(req);
     const listingId = body?.listingId;
     if (!isUuid(listingId)) return reply({ error: "Некорректное объявление." }, 400, origin);
 
@@ -172,6 +202,8 @@ Deno.serve(async (req: Request) => {
       cleanupPending: cleanupErrors.length > 0
     }, 200, origin);
   } catch (error) {
+    if (error instanceof PayloadTooLargeError) return reply({ error: "Слишком большой запрос." }, 413, origin);
+    if (error instanceof SyntaxError) return reply({ error: "Некорректный JSON." }, 400, origin);
     console.error("Delete listing failed:", error);
     return reply({ error: "Не удалось удалить объявление и связанные файлы. Попробуйте ещё раз." }, 500, origin);
   }
