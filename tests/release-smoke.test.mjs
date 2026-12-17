@@ -403,3 +403,11 @@ test("review eligibility check does not expose conversation IDs through direct t
   assert.ok(app.includes('rpc("has_review_for_conversation"'));
   assert.ok(!app.includes('.eq("conversation_id",conversationId).eq("reviewer_id",u.id)'));
 });
+
+test("moderation RPC reads are split into batches no larger than the database limit", () => {
+  assert.match(app, /async function fetchRpcRowsInBatches\(functionName,argumentName,ids,batchSize=100\)/);
+  assert.match(app, /offset\+=batchSize/);
+  assert.match(app, /ids\.slice\(offset,offset\+batchSize\)/);
+  assert.match(app, /fetchRpcRowsInBatches\("get_listing_moderation_details","p_listing_ids",ids\)/);
+  assert.match(app, /fetchRpcRowsInBatches\("get_review_moderation_details","p_review_ids",reviewIds\)/);
+});
