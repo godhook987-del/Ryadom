@@ -372,3 +372,33 @@ test("client handles a deletion request that reaches finalization before schedul
   assert.ok(applicationSource.includes('alert(failure.error||"Окончательное удаление уже началось.'));
   assert.ok(applicationSource.includes('showHomePage();'));
 });
+
+const restrictedColumnMigration = readFileSync(
+  resolve(root, "supabase/migrations/20261217183000_restrict_public_and_moderation_column_access.sql"),
+  "utf8"
+);
+
+test("public SQL reads cannot expose listing or review moderation internals", () => {
+  assert.ok(restrictedColumnMigration.includes("REVOKE SELECT ON TABLE public.listings FROM anon, authenticated"));
+  assert.ok(restrictedColumnMigration.includes("REVOKE SELECT ON TABLE public.reviews FROM anon, authenticated"));
+  for (const field of ["moderation_flags", "moderation_level", "moderation_checked_at", "photo_review_status", "photo_moderation_result", "photo_moderation_checked_at", "conversation_id", "deal_status_reason", "photo_paths"]) {
+    assert.ok(restrictedColumnMigration.includes(field), "Missing restricted field: " + field);
+  }
+  assert.ok(restrictedColumnMigration.includes("GRANT SELECT ("));
+});
+
+test("moderation-only listing and review details are returned through moderator-checked RPCs", () => {
+  assert.ok(restrictedColumnMigration.includes("FUNCTION public.get_listing_moderation_details(p_listing_ids uuid[])"));
+  assert.ok(restrictedColumnMigration.includes("FUNCTION public.get_review_moderation_details(p_review_ids uuid[])"));
+  assert.ok(restrictedColumnMigration.includes("public.is_current_user_moderator()"));
+  assert.ok(restrictedColumnMigration.includes("f.status = 'pending'"));
+  assert.ok(app.includes('rpc("get_listing_moderation_details"'));
+  assert.ok(app.includes('rpc("get_review_moderation_details"'));
+  assert.ok(!app.includes('select("id,conversation_id,listing_id,reviewer_id,reviewed_user_id,rating,comment,deal_status,deal_status_reason,photo_paths,created_at")'));
+});
+
+test("review eligibility check does not expose conversation IDs through direct table reads", () => {
+  assert.ok(restrictedColumnMigration.includes("FUNCTION public.has_review_for_conversation(p_conversation_id uuid)"));
+  assert.ok(app.includes('rpc("has_review_for_conversation"'));
+  assert.ok(!app.includes('.eq("conversation_id",conversationId).eq("reviewer_id",u.id)'));
+});
