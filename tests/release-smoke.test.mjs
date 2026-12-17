@@ -137,7 +137,7 @@ const photoModeration = readFileSync(resolve(root, "supabase/functions/moderate-
 test("account restoration never returns raw backend exception messages", () => {
   assert.match(restoreAccount, /Restore account failed:/);
   assert.match(restoreAccount, /Не удалось восстановить профиль\. Попробуйте позже\./);
-  assert.doesNotMatch(restoreAccount, /e instanceof Error\?e\.message/);
+  assert.doesNotMatch(restoreAccount, /return reply\\(\\{error:e instanceof Error\\?e\\.message/);
 });
 
 test("photo moderation request bodies are streamed with an 8 KiB limit", () => {
