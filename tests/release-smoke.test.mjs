@@ -42,6 +42,11 @@ test("dynamic text has a central HTML escaping helper", () => {
   assert.match(app, /&#039;/);
 });
 
+test("favorite removal uses the guarded local-storage helper", () => {
+  assert.match(app, /safeLocalSet\(FAVORITES_KEY,JSON\.stringify\(favorites\)\)/);
+  assert.doesNotMatch(app, /localStorage\.setItem\(["']ryadom_favorites_v1/);
+});
+
 test("no demo listings are presented as real inventory", () => {
   assert.match(app, /const\s+starterListings\s*=\s*\[\s*\]/);
 });
