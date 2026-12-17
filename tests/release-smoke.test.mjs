@@ -365,3 +365,10 @@ test("client signs out locally when final account deletion has already been clai
   assert.ok(applicationSource.includes('supabaseClient.auth.signOut({scope:"local"})'));
   assert.ok(applicationSource.includes("Окончательное удаление уже началось"));
 });
+
+test("client handles a deletion request that reaches finalization before scheduling", () => {
+  assert.ok(applicationSource.includes("failure?.finalizing"));
+  assert.ok(applicationSource.includes('failure=await response.clone().json()'));
+  assert.ok(applicationSource.includes('alert(failure.error||"Окончательное удаление уже началось.'));
+  assert.ok(applicationSource.includes('showHomePage();'));
+});
