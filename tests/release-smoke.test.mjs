@@ -7,6 +7,7 @@ const root = process.cwd();
 const html = readFileSync(resolve(root, "index.html"), "utf8");
 const app = readFileSync(resolve(root, "app.js"), "utf8");
 const css = readFileSync(resolve(root, "style.css"), "utf8");
+const webPush = readFileSync(resolve(root, "supabase/functions/web-push/index.ts"), "utf8");
 
 test("the document declares Russian and a mobile viewport", () => {
   assert.match(html, /<html\s+lang=["']ru["']/i);
@@ -107,4 +108,15 @@ test("ordinary listing queries do not request internal moderation columns", () =
   assert.match(app, /const listingSelectFields="id,owner_id,category,subcategory,title,description,price,city,status,created_at,bumped_at,photo_url,photo_urls"/);
   assert.match(app, /const moderationSelectFields=isModerator\?",moderation_flags,moderation_level,moderation_checked_at,photo_review_status":""/);
   assert.match(app, /select\(listingSelectFields\+moderationSelectFields\)/);
+});
+
+
+test("push subscriptions accept only HTTPS endpoints from known browser push providers", () => {
+  assert.match(webPush, /function isAllowedPushEndpoint\(value:unknown\)/);
+  assert.match(webPush, /host==="fcm\.googleapis\.com"/);
+  assert.match(webPush, /host==="updates\.push\.services\.mozilla\.com"/);
+  assert.match(webPush, /host==="web\.push\.apple\.com"/);
+  assert.match(webPush, /host\.endsWith\("\.notify\.windows\.com"\)/);
+  assert.match(webPush, /if\(!isAllowedPushEndpoint\(sub\?\.endpoint\)/);
+  assert.match(webPush, /validSubs=subs\.filter\(row=>isAllowedPushEndpoint\(row\.subscription\?\.endpoint\)\)/);
 });
