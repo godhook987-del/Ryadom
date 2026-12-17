@@ -120,3 +120,12 @@ test("push subscriptions accept only HTTPS endpoints from known browser push pro
   assert.match(webPush, /if\(!isAllowedPushEndpoint\(sub\?\.endpoint\)/);
   assert.match(webPush, /validSubs=subs\.filter\(row=>isAllowedPushEndpoint\(row\.subscription\?\.endpoint\)\)/);
 });
+
+
+test("push webhook JSON bodies are streamed with a strict size limit", () => {
+  assert.match(webPush, /async function readJsonBody\(req:Request,maxBytes=16384\)/);
+  assert.match(webPush, /total>maxBytes/);
+  assert.match(webPush, /new PayloadTooLargeError/);
+  assert.match(webPush, /await readJsonBody\(req\)/);
+  assert.match(webPush, /PayloadTooLargeError\)return reply\(\{error:"Слишком большой запрос\."\},413/);
+});
