@@ -210,3 +210,49 @@ test("AI photo moderation checks quota before calling the external AI worker and
   assert.match(photoModeration, /}, 503, responseOrigin\)/);
   assert.match(photoModeration, /}, 429, responseOrigin\)/);
 });
+
+
+const deleteAccount = readFileSync(resolve(root, "supabase/functions/delete-account/index.ts"), "utf8");
+const finalizeAccountDeletions = readFileSync(
+  resolve(root, "supabase/functions/finalize-account-deletions/index.ts"),
+  "utf8"
+);
+
+test("account deletion is scheduled before push cleanup and session revocation", () => {
+  const schedule = deleteAccount.indexOf('.from("account_deletions").upsert(');
+  const pushCleanup = deleteAccount.indexOf('.from("push_subscriptions").delete()');
+  const revoke = deleteAccount.indexOf('admin.auth.admin.signOut(token)');
+  assert.ok(schedule >= 0 && pushCleanup > schedule && revoke > pushCleanup);
+  assert.match(deleteAccount, /30\*24\*60\*60\*1000/);
+  assert.match(deleteAccount, /sessions_revoked:!revokeError/);
+  assert.match(deleteAccount, /push_subscriptions_cleared:!pushCleanupError/);
+});
+
+test("final account deletion authenticates the cron request before processing records", () => {
+  const verify = finalizeAccountDeletions.indexOf('rpc("verify_account_deletion_cron"');
+  const selectDue = finalizeAccountDeletions.indexOf('.from("account_deletions").select("user_id")');
+  assert.ok(verify >= 0 && selectDue > verify);
+  assert.match(finalizeAccountDeletions, /if\(verifyError\|\|valid!==true\)return new Response\("Unauthorized",\{status:401\}\)/);
+});
+
+test("final account deletion processes a bounded batch and preserves failed records for retry", () => {
+  assert.match(finalizeAccountDeletions, /\.limit\(50\)/);
+  assert.match(finalizeAccountDeletions, /if\(requestError\)throw requestError/);
+  assert.match(finalizeAccountDeletions, /catch\(e\)\{console\.error\("Final deletion failed for",userId,e\);results\.push\(\{user_id:userId,deleted:false/);
+  assert.match(finalizeAccountDeletions, /authUserAlreadyMissing/);
+});
+
+test("final account deletion response exposes aggregate results, not user IDs or backend errors", () => {
+  assert.match(finalizeAccountDeletions, /processed:results\.length/);
+  assert.match(finalizeAccountDeletions, /deleted,/);
+  assert.match(finalizeAccountDeletions, /failed:results\.length-deleted/);
+  assert.match(finalizeAccountDeletions, /mediaCleanupComplete/);
+  assert.doesNotMatch(finalizeAccountDeletions, /processed:results\.length,results,/);
+  assert.match(finalizeAccountDeletions, /Не удалось завершить пакет удаления\./);
+  assert.doesNotMatch(finalizeAccountDeletions, /Finalization failed\}\,\{status:500/);
+});
+
+test("account restoration removes only a still-pending deletion request", () => {
+  assert.match(restoreAccount, /new Date\(data\.scheduled_for\)\.getTime\(\)<=Date\.now\(\)/);
+  assert.match(restoreAccount, /if\(cancelError\)throw cancelError/);
+});
