@@ -123,6 +123,18 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Fixed server-side quota: 5 checks/hour for owners, 30/hour for moderators.
+    // Fail closed if the quota service is unavailable; never call the paid AI worker
+    // when the server-side check cannot be completed.
+    const { data: limitAllowed, error: limitError } = await userClient.rpc("consume_photo_moderation_limit");
+    if (limitError) {
+      console.error("Photo moderation rate limit check failed:", limitError.message);
+      return json({ error: "Не удалось проверить лимит. Попробуйте позже." }, 503, responseOrigin);
+    }
+    if (limitAllowed !== true) {
+      return json({ error: "Достигнут лимит проверок фотографий. Попробуйте позже." }, 429, responseOrigin);
+    }
+
     const workerResponse = await fetch("https://ryadom-ai.godhook987.workers.dev/", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": `Bearer ${aiSecret}` },
