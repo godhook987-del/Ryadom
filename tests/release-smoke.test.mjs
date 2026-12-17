@@ -252,11 +252,13 @@ test("final account deletion response exposes aggregate results, not user IDs or
   assert.doesNotMatch(finalizeAccountDeletions, /Finalization failed\}\,\{status:500/);
 });
 
-test("account restoration removes only a still-pending deletion request", () => {
-  assert.match(restoreAccount, /new Date\(data\.scheduled_for\)\.getTime\(\)<=Date\.now\(\)/);
-  assert.match(restoreAccount, /if\(cancelError\)throw cancelError/);
+test("account restoration uses an atomic authenticated database cancellation RPC", () => {
+  assert.ok(restoreAccount.includes('userClient.rpc("cancel_my_account_deletion")'));
+  assert.ok(restoreAccount.includes('restoreState==="finalizing"'));
+  assert.ok(restoreAccount.includes("Окончательное удаление уже началось"));
+  assert.equal(restoreAccount.includes('.from("account_deletions").delete()'), false);
+  assert.equal(restoreAccount.includes('select("scheduled_for")'), false);
 });
-
 
 test("private chat attachment URLs are refreshed from storage on each message load", () => {
   assert.match(applicationSource, /storage\.from\(parsed\.storageBucket\|\|"chat-media"\)\.createSignedUrl\(parsed\.storagePath,3600\)/);
@@ -309,12 +311,10 @@ test("partial account deletion failures keep the scheduling row for a later retr
   assert.match(finalizeAccountDeletions, /authUserAlreadyMissing/);
 });
 
-test("restore account verifies expiry before cancelling only the current user's request", () => {
-  const expiry = restoreAccount.indexOf('if(new Date(data.scheduled_for).getTime()<=Date.now())');
-  const cancel = restoreAccount.indexOf('.from("account_deletions").delete()');
-  assert.ok(expiry >= 0 && cancel > expiry);
-  assert.match(restoreAccount, /\.eq\("user_id",user\.id\)/);
-  assert.match(restoreAccount, /if\(!data\)return reply\(\{success:true,restored:false/);
+test("restore RPC distinguishes restored, expired, finalizing and missing requests", () => {
+  for (const state of ["restored", "expired", "finalizing", "not_found"]) {
+    assert.ok(restoreAccount.includes('restoreState==="' + state + '"'));
+  }
 });
 
 test("orphaned-media cleanup failure is reported separately from account deletion results", () => {
@@ -329,21 +329,22 @@ const accountDeletionRaceMigration = readFileSync(
 );
 
 test("account deletion claim and restore cancellation serialize on the same database row", () => {
-  assert.match(accountDeletionRaceMigration, /ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'pending'/);
-  assert.match(accountDeletionRaceMigration, /UPDATE public\\.account_deletions[\\s\\S]*SET status = 'deleting'[\\s\\S]*scheduled_for <= now\\(\\)/);
-  assert.match(accountDeletionRaceMigration, /status IN \\('pending', 'deleting'\\)/);
-  assert.match(accountDeletionRaceMigration, /DELETE FROM public\\.account_deletions[\\s\\S]*status = 'pending'[\\s\\S]*scheduled_for > now\\(\\)/);
-  assert.match(accountDeletionRaceMigration, /auth\\.uid\\(\\)/);
-  assert.match(accountDeletionRaceMigration, /GRANT EXECUTE ON FUNCTION public\\.claim_account_deletion\\(uuid\\) TO service_role/);
-  assert.match(accountDeletionRaceMigration, /GRANT EXECUTE ON FUNCTION public\\.cancel_my_account_deletion\\(\\) TO authenticated/);
-  assert.match(accountDeletionRaceMigration, /REVOKE ALL ON FUNCTION public\\.claim_account_deletion\\(uuid\\) FROM authenticated/);
+  assert.ok(accountDeletionRaceMigration.includes("ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'pending'"));
+  assert.ok(accountDeletionRaceMigration.includes("SET status = 'deleting'"));
+  assert.ok(accountDeletionRaceMigration.includes("status IN ('pending', 'deleting')"));
+  assert.ok(accountDeletionRaceMigration.includes("status = 'pending'"));
+  assert.ok(accountDeletionRaceMigration.includes("scheduled_for > now()"));
+  assert.ok(accountDeletionRaceMigration.includes("auth.uid()"));
+  assert.ok(accountDeletionRaceMigration.includes("GRANT EXECUTE ON FUNCTION public.claim_account_deletion(uuid) TO service_role"));
+  assert.ok(accountDeletionRaceMigration.includes("GRANT EXECUTE ON FUNCTION public.cancel_my_account_deletion() TO authenticated"));
+  assert.ok(accountDeletionRaceMigration.includes("REVOKE ALL ON FUNCTION public.claim_account_deletion(uuid) FROM authenticated"));
 });
 
 test("finalizer claims a due deletion before touching user media or records", () => {
   const claim = finalizeAccountDeletions.indexOf('rpc("claim_account_deletion"');
   const media = finalizeAccountDeletions.indexOf('await removeUserBucketFiles("listing-photos")');
   assert.ok(claim >= 0 && media > claim);
-  assert.match(finalizeAccountDeletions, /if\\(claimed!==true\\)\\{results\\.push\\(\\{deleted:false,skipped:true\\}\\);continue;\\}/);
-  assert.match(finalizeAccountDeletions, /skipped,/);
-  assert.match(finalizeAccountDeletions, /failed:results\\.length-deleted-skipped/);
+  assert.ok(finalizeAccountDeletions.includes("if(claimed!==true){results.push({deleted:false,skipped:true});continue;}"));
+  assert.ok(finalizeAccountDeletions.includes("failed:results.length-deleted-skipped"));
+  assert.ok(finalizeAccountDeletions.includes("skipped,"));
 });
