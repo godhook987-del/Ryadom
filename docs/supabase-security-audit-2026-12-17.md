@@ -179,3 +179,50 @@ Advisor отметил 5 функций, исполняемых от имени 
 6. Отдельно решить, должны ли аватары оставаться публичными; если нет, нужен переход на private bucket и signed URLs для профилей.
 
 Этот риск добавлен в план миграции. Production-файлы и настройки не менялись.
+
+
+## Проверка EXECUTE grants, Storage и фоновых задач (17.12.2026)
+
+Проведена дополнительная read-only проверка каталогов PostgreSQL.
+
+### SECURITY DEFINER: фактические EXECUTE grants
+
+Проверены права EXECUTE отдельно для anon, authenticated и service_role у всех SECURITY DEFINER функций в public:
+
+- anon не имеет EXECUTE ни на одну из просмотренных функций.
+- authenticated имеет EXECUTE только на пять RPC: delete_message_for_everyone(uuid), get_email_change_available_at(), get_review_moderation_queue(), is_current_user_moderator(), moderate_review_risk_flag(uuid,text).
+- service_role имеет EXECUTE на consume_phone_reveal_limit(uuid), get_orphaned_media_paths(text,timestamptz) и verify_account_deletion_cron(text).
+- Триггерные функции и вспомогательные функции не доступны этим ролям напрямую через EXECUTE.
+- Для пяти authenticated RPC повторно проверены проверки auth.uid()/модератора и фиксированный search_path; подробности выше.
+
+Это хороший результат минимизации прямых вызовов. Однако функции с EXECUTE у authenticated остаются частью публичной поверхности API и требуют регрессионных тестов. Не следует расширять их grants без отдельной проверки.
+
+### Storage bucket settings
+
+Актуальные параметры:
+- chat-media: private, лимит 12 MiB, JPG/PNG/WebP и аудиоформаты.
+- listing-photos: public, лимит 50 MiB, JPG/PNG/WebP.
+- review-photos: public, лимит 8 MiB, JPG/PNG/WebP.
+
+Для chat-media политика чтения проверяет участие пользователя в беседе. Политика загрузки дополнительно требует, чтобы первый сегмент пути совпадал с auth.uid(), второй сегмент был chat, а третий — ID существующей беседы, участником которой является пользователь. Удаление ограничено тем же каталогом/диалогом.
+
+Для review-photos публичное чтение задано явно. Загрузка ограничена автором отзыва и путём с user ID и review ID. Сам bucket public, поэтому доступ к уже загруженным объектам публичен по URL.
+
+Для listing-photos bucket public. Политики управления объектами ограничивают действия владельца собственным каталогом, но public bucket не является приватным хранилищем: известный публичный URL позволяет получить объект. В нём сейчас также находятся аватары и исторические chat-вложения. Не использовать его для секретных или приватных файлов.
+
+### Cron jobs
+
+Найдены три задания:
+- ryadom-finalize-account-deletions — ежедневно в 03:15; вызывает Edge Function finalize-account-deletions и передаёт cron secret из Vault в заголовке.
+- ryadom_ip_rate_limit_cleanup — каждый час; удаляет устаревшие IP rate-limit записи старше 48 часов.
+- cleanup-user-action-limits — ежедневно в 03:17; вызывает cleanup_old_user_action_limits().
+
+Секреты Vault и содержимое пользовательских данных не читались. Сам факт наличия cron job не доказывает успешное выполнение по расписанию; для релиза нужно проверить историю запусков/ошибки и логи соответствующих Edge Functions.
+
+### Триггеры
+
+Проверены активные триггеры на auth.users, listings, conversations, messages, notifications, profiles, reports и reviews. Обнаружены ожидаемые защитные триггеры для смены email, владельца/статуса объявления, блокировок чатов, лимитов действий, уведомлений, профилей и отзывов. Эта выборка описывает установленные триггеры, но не заменяет анализ полного тела каждой функции и тесты с разными ролями.
+
+### Вывод
+
+В этой дополнительной выборке не обнаружено прямого EXECUTE-доступа anon к SECURITY DEFINER функциям public. Основной подтверждённый риск Storage остаётся прежним: listing-photos и review-photos публичны, а старые chat-вложения и аватары в listing-photos требуют отдельного решения. Изменения production не выполнялись; запросы были только читающими.
