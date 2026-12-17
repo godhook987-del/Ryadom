@@ -33,6 +33,11 @@ Deno.serve(async(req:Request)=>{
   for(const row of rows||[]){
    const userId=row.user_id;
    try{
+    // Claim is an atomic database transition shared with restore-account.
+    // A claimed request is irreversible but remains eligible for retry after partial failure.
+    const {data:claimed,error:claimError}=await admin.rpc("claim_account_deletion",{p_user_id:userId});
+    if(claimError)throw claimError;
+    if(claimed!==true){results.push({deleted:false,skipped:true});continue;}
     async function removeBucketPrefix(bucketName:string,prefix:string):Promise<void>{
      const bucket=admin.storage.from(bucketName),paths:string[]=[];
      async function collect(folder:string):Promise<void>{
@@ -95,11 +100,13 @@ Deno.serve(async(req:Request)=>{
    mediaCleanupComplete=true;
   }catch(cleanupError){console.error("Orphaned media cleanup failed:",cleanupError)}
   const deleted=results.filter((result:any)=>result.deleted===true).length;
+  const skipped=results.filter((result:any)=>result.skipped===true).length;
   return Response.json({
    success:true,
    processed:results.length,
    deleted,
-   failed:results.length-deleted,
+   failed:results.length-deleted-skipped,
+   skipped,
    mediaCleanupComplete,
    mediaCleanup
   });
