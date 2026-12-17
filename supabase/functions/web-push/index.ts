@@ -4,6 +4,19 @@ const allowedOrigins=new Set(["https://godhook987-del.github.io","https://ryadom
 const cors=(origin:string)=>({"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Vary":"Origin"});
 const reply=(data:unknown,status=200,origin="null")=>new Response(JSON.stringify(data),{status,headers:{...cors(origin),"Content-Type":"application/json","Cache-Control":"no-store, max-age=0"}});
 const admin=()=>createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
+function isAllowedPushEndpoint(value:unknown):value is string{
+ if(typeof value!=="string"||value.length>2048)return false;
+ try{
+  const endpoint=new URL(value),host=endpoint.hostname.toLowerCase();
+  if(endpoint.protocol!=="https:"||endpoint.username||endpoint.password||endpoint.port)return false;
+  return host==="fcm.googleapis.com"||
+   host==="updates.push.services.mozilla.com"||
+   host==="push.services.mozilla.com"||
+   host==="web.push.apple.com"||
+   host==="notify.windows.com"||
+   host.endsWith(".notify.windows.com");
+ }catch{return false}
+}
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")||"";
  if(req.method==="OPTIONS")return allowedOrigins.has(origin)?new Response("ok",{headers:cors(origin)}):new Response("Forbidden",{status:403});
@@ -22,11 +35,13 @@ Deno.serve(async(req:Request)=>{
    const conversationId=record.link?.conversation_id?String(record.link.conversation_id):"";
    const targetUrl="./?openMessages=1"+(conversationId?"&conversationId="+encodeURIComponent(conversationId):"");
    const payload=JSON.stringify({title:record.title||"Рядом",body:"У вас новое сообщение. Откройте Рядом, чтобы прочитать.",url:targetUrl,tag:"ryadom-"+record.id});
-   const results=await Promise.allSettled(subs.map(async row=>{
+   const validSubs=subs.filter(row=>isAllowedPushEndpoint(row.subscription?.endpoint));
+   const skipped=subs.length-validSubs.length;
+   const results=await Promise.allSettled(validSubs.map(async row=>{
     try{await webpush.sendNotification(row.subscription,payload,{TTL:120,urgency:"high"});return true}
     catch(e){const statusCode=typeof e==="object"&&e!==null&&"statusCode" in e?Number(e.statusCode):0;if(statusCode===404||statusCode===410)await db.from("push_subscriptions").delete().eq("id",row.id);throw e}
    }));
-   const sent=results.filter(x=>x.status==="fulfilled").length,failed=results.filter(x=>x.status==="rejected").length;
+   const sent=results.filter(x=>x.status==="fulfilled").length,failed=results.filter(x=>x.status==="rejected").length+skipped;
    console.log("Push delivery complete",{user_id:record.user_id,sent,failed});
    return reply({sent,failed},200,origin);
   }
@@ -38,7 +53,7 @@ Deno.serve(async(req:Request)=>{
   if(authError||!user)return reply({error:"Сессия истекла. Войдите снова."},401,origin);
   if(body.action==="subscribe"){
    const sub=body.subscription;
-   if(!sub?.endpoint?.startsWith("https://")||!sub?.keys?.p256dh||!sub?.keys?.auth)return reply({error:"Некорректная push-подписка."},400,origin);
+   if(!isAllowedPushEndpoint(sub?.endpoint)||typeof sub?.keys?.p256dh!=="string"||typeof sub?.keys?.auth!=="string"||sub.keys.p256dh.length>256||sub.keys.auth.length>256)return reply({error:"Некорректная push-подписка."},400,origin);
    const {error}=await db.from("push_subscriptions").upsert({user_id:user.id,endpoint:sub.endpoint,subscription:sub,user_agent:req.headers.get("user-agent")||null,updated_at:new Date().toISOString()},{onConflict:"endpoint"});
    if(error)throw error;
    return reply({success:true},200,origin);
