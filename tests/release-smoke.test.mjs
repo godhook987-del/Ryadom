@@ -82,3 +82,16 @@ test("user-controlled text is escaped in the main dynamic UI templates", () => {
     assert.ok(app.includes(fragment), "Missing HTML escaping at a user-content rendering point: " + fragment);
   }
 });
+
+test("new chat media uploads use the private chat-media bucket", () => {
+  const imageUpload = app.match(/async function uploadChatImage\([\s\S]*?\n \}/)?.[0] || "";
+  const audioUpload = app.match(/async function uploadChatAudio\([\s\S]*?\n \}/)?.[0] || "";
+  assert.match(imageUpload, /storage\.from\(["']chat-media["']\)\.upload/);
+  assert.match(audioUpload, /storage\.from\(["']chat-media["']\)\.upload/);
+  assert.doesNotMatch(imageUpload + audioUpload, /storage\.from\(["']listing-photos["']\)/);
+});
+
+test("private chat media is delivered through short-lived signed URLs", () => {
+  assert.match(app, /storage\.from\(parsed\.storageBucket\|\|"chat-media"\)\.createSignedUrl\(parsed\.storagePath,3600\)/);
+  assert.match(app, /storageBucket:"chat-media"/);
+});
