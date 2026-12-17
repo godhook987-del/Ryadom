@@ -2344,8 +2344,13 @@ async function initializeSupabaseAuth(){
    if(authUser&&(event==="SIGNED_IN"||event==="INITIAL_SESSION")){
     try{
      const {data:restoreData,error:restoreError}=await supabaseClient.functions.invoke("restore-account",{body:{}});
-     if(restoreError)throw restoreError;
-     if(restoreData?.expired){alert(restoreData.error||"Срок восстановления истёк. Профиль будет удалён по расписанию.");await unsubscribePushForCurrentUser();await supabaseClient.auth.signOut({scope:"local"});syncAuthUser(null);showHomePage();}
+     let restoreFailure=null;
+     if(restoreError){
+      try{const response=restoreError.context;if(response&&typeof response.clone==="function")restoreFailure=await response.clone().json()}catch{}
+      if(!restoreFailure?.finalizing)throw restoreError;
+     }
+     if(restoreFailure?.finalizing){alert(restoreFailure.error||"Окончательное удаление уже началось. Восстановление больше недоступно.");await unsubscribePushForCurrentUser();await supabaseClient.auth.signOut({scope:"local"});syncAuthUser(null);showHomePage();}
+     else if(restoreData?.expired){alert(restoreData.error||"Срок восстановления истёк. Профиль будет удалён по расписанию.");await unsubscribePushForCurrentUser();await supabaseClient.auth.signOut({scope:"local"});syncAuthUser(null);showHomePage();}
      else if(restoreData?.restored)alert("Вы снова вошли в аккаунт. Запланированное удаление отменено, профиль восстановлен. Push-уведомления на этом устройстве отключены. При необходимости включите их снова в настройках.");
     }catch(restoreError){console.warn("Account restoration check failed:",restoreError);alert("Не удалось проверить восстановление аккаунта. Обновите страницу и попробуйте войти снова.")}
    }
