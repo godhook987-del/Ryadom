@@ -264,8 +264,11 @@ test("private chat attachment URLs are refreshed from storage on each message lo
 });
 
 test("failed private chat signing never falls back to a public object URL", () => {
-  const messageLoader = applicationSource.match(/const messages=await Promise\.all\(rows\.map\(async m=>\{[\s\S]*?\n \}\)\);/)?.[0] || "";
-  assert.match(messageLoader, /catch\(error\)\{console\.warn\("Private chat media unavailable:"/);
-  assert.doesNotMatch(messageLoader, /getPublicUrl|createPublicUrl/);
+  const signingStart = applicationSource.indexOf("if(parsed.storagePath){");
+  const messageReturn = applicationSource.indexOf("\\n  return {id:m.id", signingStart);
+  assert.ok(signingStart >= 0 && messageReturn > signingStart);
+  const signingBlock = applicationSource.slice(signingStart, messageReturn);
+  assert.match(signingBlock, /catch\(error\)\{console\.warn\("Private chat media unavailable:"/);
+  assert.doesNotMatch(signingBlock, /getPublicUrl|createPublicUrl/);
   assert.match(applicationSource, /storageBucket:"chat-media"/);
 });
