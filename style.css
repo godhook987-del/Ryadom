@@ -4811,3 +4811,20 @@ html,body,body *{font-family:'RyadomGolos',sans-serif!important}
 @media(max-width:700px){.profile-about-view{padding:17px!important}.profile-about-view .profile-about-heading h3{font-size:19px}}
 
 .profile-remove-favorite{margin-top:7px;color:#8b5555;border-color:#eadada}
+
+
+/* Категория «Услуги»: знак ₽ по масштабу остальных пиктограмм и ниже по центру */
+.categories .category[data-category="Услуги"] .category-art{
+  width:20px!important;
+  height:20px!important;
+  object-fit:contain!important;
+  transform:translateY(3px)!important;
+  transform-origin:center center!important;
+}
+@media(max-width:700px){
+  .categories .category[data-category="Услуги"] .category-art{
+    width:18px!important;
+    height:18px!important;
+    transform:translateY(3px)!important;
+  }
+}
