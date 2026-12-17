@@ -218,12 +218,13 @@ const finalizeAccountDeletions = readFileSync(
   "utf8"
 );
 
-test("account deletion is scheduled before push cleanup and session revocation", () => {
-  const schedule = deleteAccount.indexOf('.from("account_deletions").upsert(');
+test("account deletion uses the atomic scheduling RPC before push cleanup and session revocation", () => {
+  const schedule = deleteAccount.indexOf('userClient.rpc("schedule_my_account_deletion")');
   const pushCleanup = deleteAccount.indexOf('.from("push_subscriptions").delete()');
   const revoke = deleteAccount.indexOf('admin.auth.admin.signOut(token)');
   assert.ok(schedule >= 0 && pushCleanup > schedule && revoke > pushCleanup);
-  assert.match(deleteAccount, /30\*24\*60\*60\*1000/);
+  assert.ok(deleteAccount.includes('schedule?.status==="deleting"'));
+  assert.ok(deleteAccount.includes("scheduled_for:schedule.scheduled_for"));
   assert.match(deleteAccount, /sessions_revoked:!revokeError/);
   assert.match(deleteAccount, /push_subscriptions_cleared:!pushCleanupError/);
 });
@@ -338,6 +339,14 @@ test("account deletion claim and restore cancellation serialize on the same data
   assert.ok(accountDeletionRaceMigration.includes("GRANT EXECUTE ON FUNCTION public.claim_account_deletion(uuid) TO service_role"));
   assert.ok(accountDeletionRaceMigration.includes("GRANT EXECUTE ON FUNCTION public.cancel_my_account_deletion() TO authenticated"));
   assert.ok(accountDeletionRaceMigration.includes("REVOKE ALL ON FUNCTION public.claim_account_deletion(uuid) FROM authenticated"));
+});
+
+test("a deletion request cannot reset a finalizer claim", () => {
+  assert.ok(accountDeletionRaceMigration.includes("FUNCTION public.schedule_my_account_deletion()"));
+  assert.ok(accountDeletionRaceMigration.includes("WHERE public.account_deletions.status = 'pending'"));
+  assert.ok(accountDeletionRaceMigration.includes("GRANT EXECUTE ON FUNCTION public.schedule_my_account_deletion() TO authenticated"));
+  assert.ok(deleteAccount.includes('schedule?.status==="deleting"'));
+  assert.ok(deleteAccount.includes("Повторно запланировать его нельзя"));
 });
 
 test("finalizer claims a due deletion before touching user media or records", () => {
