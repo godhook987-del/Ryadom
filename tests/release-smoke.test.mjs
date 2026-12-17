@@ -68,3 +68,17 @@ test("no unresolved TODO/FIXME markers remain in release files", () => {
     assert.doesNotMatch(source, /TODO|FIXME|XXX/, "Unresolved marker in " + name);
   }
 });
+
+test("user-controlled text is escaped in the main dynamic UI templates", () => {
+  for (const fragment of [
+    "escapeHtml(item.title)",
+    "escapeHtml(item.description||",
+    "escapeHtml(n.title)",
+    "escapeHtml(n.body||",
+    "escapeHtml(r.comment||",
+    "escapeHtml(u.about)",
+    "escapeHtml(profile.avatar_url)"
+  ]) {
+    assert.ok(app.includes(fragment), "Missing HTML escaping at a user-content rendering point: " + fragment);
+  }
+});
